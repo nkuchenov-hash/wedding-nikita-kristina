@@ -91,3 +91,20 @@
  #guest-rsvp input[type=checkbox],#guest-rsvp input[type=radio]{width:32px!important;height:32px!important;flex-basis:32px!important}
  #guest-rsvp fieldset label{min-height:48px!important;font-size:17px!important}
 }
+
+/* Event selection doubles as a compact editorial itinerary. */
+#guest-rsvp .guest-schedule-intro{font-size:17px!important;line-height:1.45!important;margin:0 0 8px!important;text-align:left!important}
+#guest-rsvp .guest-program-note{display:grid;gap:0;border:0;padding:0}
+#guest-rsvp .guest-schedule-row{display:grid!important;grid-template-columns:58px minmax(0,1fr) 32px;align-items:center;gap:14px!important;padding:18px 10px!important;border-bottom:1px solid #87927855;margin:0!important;min-height:84px!important}
+#guest-rsvp .guest-date{display:grid;gap:0!important;text-align:center;color:#435637;border-right:1px solid #87927855;padding-right:10px}
+#guest-rsvp .guest-date strong{font:400 40px/.95 var(--serif,serif)}
+#guest-rsvp .guest-date small{text-align:center!important;font-size:16px!important}
+#guest-rsvp .guest-event-text{display:grid;gap:4px!important;min-width:0}
+#guest-rsvp .guest-event-text strong{font:500 22px/1.15 var(--serif,serif)}
+#guest-rsvp .guest-event-text small{text-align:left!important;font-size:16px!important;line-height:1.35}
+#guest-rsvp .guest-main-day{background:#e5e9d8;border:1px solid #869573;border-radius:12px;margin-top:12px!important;padding-block:20px!important}
+#guest-rsvp .guest-main-label{font-weight:bold;color:#435637}
+#guest-rsvp .guest-free-day{grid-template-columns:58px minmax(0,1fr) 32px}
+#guest-rsvp .guest-companion{display:grid;gap:16px;padding:12px 0 4px 16px;border-left:2px solid #87927888;margin:4px 0 0 14px}
+#guest-rsvp .guest-companion legend{font-size:18px}
+@media(max-width:700px){#guest-rsvp .guest-schedule-row,#guest-rsvp .guest-free-day{grid-template-columns:48px minmax(0,1fr) 32px;gap:10px!important;padding-inline:8px!important}#guest-rsvp .guest-date strong{font-size:34px}#guest-rsvp .guest-event-text strong{font-size:20px}}
