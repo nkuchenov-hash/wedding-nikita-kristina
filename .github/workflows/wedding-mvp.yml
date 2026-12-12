@@ -488,6 +488,9 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),false);
+              assert.match(await p.$eval('#guest-rsvp .guest-yes-reaction',e=>e.innerText),/Как здорово!/);
+              const spacing=await p.evaluate(()=>{const form=document.querySelector('#guest-rsvp'),extra=form.querySelector('.guest-extra'),paper=document.querySelector('.rsvp-content');return {formGap:parseFloat(getComputedStyle(form).rowGap),extraGap:parseFloat(getComputedStyle(extra).rowGap),paperPadding:parseFloat(getComputedStyle(paper).paddingLeft),overflow:form.scrollWidth>form.clientWidth+1}});
+              assert.ok(spacing.formGap>=30&&spacing.extraGap>=30&&spacing.paperPadding>=24&&!spacing.overflow,JSON.stringify(spacing));
               assert.match(await p.$eval('#guest-rsvp .guest-program-note',e=>e.innerText),/Главный день нашей свадьбы/);
               assert.equal(await p.$('#guest-rsvp input[name=drink]'),null);
               assert.equal(await p.$eval('#guest-rsvp input[name=registration_interest]',e=>!e.disabled),true);
