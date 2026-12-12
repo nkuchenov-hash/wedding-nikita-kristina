@@ -388,7 +388,7 @@ jobs:
               await p.$eval('.close',b=>b.click());
               await p.evaluate(()=>weddingMvp.replacePhoto('day-18',document.querySelector('[data-photo-slot=day-20]').src));
               assert.equal(await p.$eval('[data-photo-slot=day-18]',i=>i.src),await p.$eval('[data-photo-slot=day-20]',i=>i.src));
-              assert.deepEqual(await p.$$eval('.day h3',els=>els.map(e=>e.textContent)),['18 июня','19 июня','20 июня']);
+              assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>e.textContent)),['18 июня','19 июня','20 июня']);
               assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
               assert.equal(await p.$eval('.hero-date',e=>e.textContent),'18 — 20 июня 2027');
               assert.match(await p.$eval('.day:last-child',e=>document.querySelectorAll('.day')[2].innerText),/Александровский парк/);
@@ -396,7 +396,7 @@ jobs:
               await p.click('.mvp-language [data-lang=en]');
               assert.equal(await p.$eval('html',e=>e.lang),'en');
               assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),"We're getting married!");
-              assert.deepEqual(await p.$eval('.day h3',els=>els.map(e=>e.textContent)),['18 June','19 June','20 June']);
+              assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>e.textContent)),['18 June','19 June','20 June']);
               assert.equal(await p.$eval('.hero-place-mobile',e=>e.textContent),'Saint Petersburg');
               assert.equal(await p.$eval('.hero-place-desktop',e=>e.textContent),'Saint Petersburg');
               assert.match(await p.$eval('.hero-cta',e=>e.textContent.trim()),/^RSVP\s*→$/);
