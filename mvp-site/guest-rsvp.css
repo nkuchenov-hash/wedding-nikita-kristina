@@ -262,3 +262,32 @@ html.programme-view body .programme-detail .pd-fact strong {
   font-weight:600!important;
   font-synthesis:weight style!important;
 }
+
+
+/* Single mobile body-text scale across the guest-facing site.
+   Secondary metadata and compact navigation retain their own 16px role. */
+@media(max-width:700px){
+  html body{--mvp-body-size:18px;font-size:var(--mvp-body-size)!important}
+  html body .welcome .welcome-text p,
+  html body .program .day-copy p,
+  html body .rsvp .rsvp-content>p,
+  html body .details p,
+  html body .locations p,
+  html body #guest-rsvp label,
+  html body #guest-rsvp fieldset label,
+  html body #guest-rsvp .guest-program-note p,
+  html body #guest-rsvp .guest-delegated-help,
+  html body #guest-rsvp .guest-yes-reaction p,
+  html body #guest-rsvp :is(input[type=text],textarea,select),
+  html body #guest-rsvp :is(.guest-submit,.guest-add-person,.guest-day-link,.guest-remove-person),
+  html body .programme-day-link,
+  html.programme-view body .programme-detail .programme-description :is(.pd-lead,.pd-section p,.pd-steps p,.pd-item p,.pd-note p,.pd-end p,.pd-link){
+    font-size:var(--mvp-body-size)!important;
+    line-height:1.55!important;
+  }
+  html body #guest-rsvp :is(.guest-event-text small,.guest-events label small),
+  html body .program .day-copy small{
+    font-size:16px!important;
+    line-height:1.4!important;
+  }
+}
