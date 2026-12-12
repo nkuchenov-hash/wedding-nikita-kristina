@@ -206,3 +206,32 @@ html.programme-view .program h2{white-space:normal!important;text-wrap:balance;f
 #guest-rsvp .guest-delegated-days{display:grid;gap:12px}
 #guest-rsvp .guest-delegated-days p{font:500 22px/1.3 var(--serif,serif)!important;text-align:left!important;margin:10px 0 0!important}
 @media(max-width:700px){#guest-rsvp legend:not(.guest-sr-only),#guest-rsvp .guest-field>span,#guest-rsvp .guest-schedule-intro{font-size:23px!important}#guest-rsvp .guest-companion legend,#guest-rsvp .guest-companion .guest-field>span,#guest-rsvp .guest-delegated-person .guest-field>span{font-size:20px!important}#guest-rsvp .guest-delegated-person{padding:12px!important}}
+
+/* Center the existing bridge illustration in the programme-to-RSVP transition.
+   Let its intrinsic aspect ratio determine the height; keep equal clear space on both sides. */
+html:not(.programme-view) .bridge-scene {
+  position:relative!important;
+  inset:auto!important;
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  width:93.4%!important;
+  max-width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  padding:clamp(30px,4vw,60px) 0!important;
+  overflow:visible!important;
+}
+html:not(.programme-view) .bridge-scene img {
+  position:relative!important;
+  inset:auto!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  max-width:100%!important;
+  margin:0 auto!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
