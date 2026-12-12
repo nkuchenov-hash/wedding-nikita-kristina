@@ -128,7 +128,7 @@ jobs:
           # Bilingual guest interface; keep illustrations and the rest of the approved layout intact.
           html=html.replace('</nav><button class="menu"', '</nav><div class="mvp-language" role="group" aria-label="Язык / Language"><button type="button" lang="ru" data-lang="ru" aria-pressed="true">RU</button><button type="button" lang="en" data-lang="en" aria-pressed="false">EN</button></div><button class="menu"',1)
           assert html.count('class="mvp-language"')==1
-          assert 'Марьино' not in re.search(r'<div class="hero-text">.*?</div></section>|<div class="hero-text">.*?</p></div>',html,re.S).group(0)
+          assert 'Марьино' not in html.split('<section class="hero"',1)[1].split('</section>',1)[0], 'Obsolete hero place'
           with css.open('a') as f:
               f.write("""
           .hero .mvp-language{position:absolute;top:12px;right:16px;z-index:25;display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid #fff8e888;border-radius:22px;background:#253c2de6;color:#fff9ed;font:500 16px/1.2 system-ui,sans-serif;box-shadow:0 2px 10px #18241835;isolation:isolate}
