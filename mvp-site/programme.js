@@ -143,3 +143,71 @@
  update();new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  window.addEventListener('click',e=>{const a=e.target.closest('.mvp-compact-nav-link,.guest-day-link,.programme-day-link,.hero-cta');if(!a)return;const text=a.textContent.trim(),isProgram=['Программа','Schedule'].includes(text)||a.matches('.guest-day-link,.programme-day-link');if(isProgram){e.preventDefault();e.stopImmediatePropagation();if(page&&['Программа','Schedule'].includes(text))return;go('program.html',a.matches('.guest-day-link,.programme-day-link')?'17':'20');return}if(page&&(['Главная','Home','Ответить','RSVP','Локации','Locations'].includes(text)||a.matches('.hero-cta'))){e.preventDefault();e.stopImmediatePropagation();go('./',null,a.matches('.hero-cta')||['Ответить','RSVP'].includes(text)?'guest-rsvp':['Локации','Locations'].includes(text)?'locations':'')}},true);
 })();
+
+;(()=>{
+  const hero=document.querySelector('.hero'),trigger=hero?.querySelector('button.menu'),nav=hero?.querySelector('nav'),links=[...document.querySelectorAll('.mvp-compact-nav-link')];
+  if(!trigger||!nav||links.length!==4||!('showModal' in HTMLDialogElement.prototype))return;
+  const mobile=matchMedia('(max-width:700px)'),root=document.documentElement;
+  const style=document.createElement('style');
+  style.textContent=`
+@media(max-width:700px){
+  html.mvp-mobile-nav-ready .hero nav.nav{display:none!important}
+  html.mvp-mobile-nav-open,html.mvp-mobile-nav-open body{overflow:hidden!important;overscroll-behavior:none}
+}
+#mobile-wedding-menu:not([open]){display:none!important}
+#mobile-wedding-menu[open]{
+  position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;
+  max-height:none!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;
+  box-sizing:border-box!important;padding:0!important;background:#30442e!important;color:#faf4e5!important;
+  box-shadow:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+  text-align:left!important;transform:none!important;
+}
+#mobile-wedding-menu::backdrop{background:#30442e!important}
+#mobile-wedding-menu *{box-sizing:border-box}
+#mobile-wedding-menu .mwm-inner{display:flex;flex-direction:column;flex:1;min-height:100%;width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));}
+#mobile-wedding-menu .mwm-top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
+#mobile-wedding-menu .mwm-languages{display:flex;gap:3px;align-items:center;border:1px solid #f8f1e580;border-radius:999px;padding:3px}
+#mobile-wedding-menu button{font-family:inherit;cursor:pointer;color:inherit}
+#mobile-wedding-menu .mwm-language{font:500 16px/1.2 system-ui,sans-serif!important;min-width:45px;min-height:44px;border:0;border-radius:999px;background:transparent;color:inherit;padding:8px}
+#mobile-wedding-menu .mwm-language[aria-pressed=true]{background:#faf4e5;color:#30442e}
+#mobile-wedding-menu .mwm-close{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;border:1px solid #faf4e580;background:transparent;color:inherit;font:400 30px/1 system-ui,sans-serif!important;padding:0}
+#mobile-wedding-menu .mwm-list{display:flex!important;flex-direction:column!important;justify-content:center;align-items:stretch!important;flex:1;gap:0!important;width:100%!important;padding:40px 0!important;margin:0!important;position:static!important;inset:auto!important;background:none!important;border:0!important;box-shadow:none!important}
+#mobile-wedding-menu .mwm-link{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left!important;padding:20px 0!important;min-height:64px;border:0;border-bottom:1px solid #faf4e540;border-radius:0;background:transparent;color:#faf4e5!important;font:600 clamp(29px,8vw,42px)/1.2 var(--serif,serif)!important;letter-spacing:-.01em!important;text-decoration:none}
+#mobile-wedding-menu .mwm-link[aria-current=page]{color:#e1e9c7!important}
+#mobile-wedding-menu .mwm-arrow{font:400 24px/1 system-ui,sans-serif;opacity:.7}
+#mobile-wedding-menu .mwm-footer{font:400 18px/1.45 var(--serif,serif)!important;color:#faf4e5cc;text-align:left;margin:0;padding:0}
+#mobile-wedding-menu button:focus-visible{outline:2px solid #faf4e5;outline-offset:3px}
+@media(max-height:480px){#mobile-wedding-menu .mwm-list{padding:20px 0!important}#mobile-wedding-menu .mwm-link{padding:12px 0!important;min-height:48px}}
+`;
+  document.head.append(style);
+  const dlg=document.createElement('dialog');dlg.id='mobile-wedding-menu';dlg.setAttribute('aria-modal','true');
+  dlg.innerHTML='<div class="mwm-inner"><div class="mwm-top"><div class="mwm-languages" role="group" aria-label="Язык / Language"><button class="mwm-language" type="button" lang="ru" data-menu-lang="ru">RU</button><button class="mwm-language" type="button" lang="en" data-menu-lang="en">EN</button></div><button class="mwm-close" type="button" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><nav class="mwm-list"></nav><p class="mwm-footer"></p></div>';
+  document.body.append(dlg);
+  const closeBtn=dlg.querySelector('.mwm-close'),list=dlg.querySelector('.mwm-list');
+  const proxies=links.map((original,i)=>{
+    const btn=document.createElement('button');btn.type='button';btn.className='mwm-link';
+    const text=document.createElement('span'),arrow=document.createElement('span');arrow.className='mwm-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='→';btn.append(text,arrow);
+    btn.addEventListener('click',()=>{closeMenu(false);original.click()});list.append(btn);return {btn,text,original,i};
+  });
+  function refresh(){
+    const en=root.lang==='en';
+    dlg.setAttribute('aria-label',en?'Navigation':'Навигация');list.setAttribute('aria-label',en?'Navigation':'Навигация');closeBtn.setAttribute('aria-label',en?'Close menu':'Закрыть меню');
+    trigger.setAttribute('aria-label',en?'Open menu':'Открыть меню');
+    for(const {btn,text,original} of proxies){text.textContent=original.textContent.trim();if(original.hasAttribute('aria-current'))btn.setAttribute('aria-current',original.getAttribute('aria-current'));else btn.removeAttribute('aria-current')}
+    for(const b of dlg.querySelectorAll('[data-menu-lang]'))b.setAttribute('aria-pressed',String(b.dataset.menuLang===root.lang));
+    dlg.querySelector('.mwm-footer').textContent=en?'17–20 June 2027 · Saint Petersburg':'17–20 июня 2027 · Санкт-Петербург';
+  }
+  function openMenu(){if(!mobile.matches||dlg.open)return;refresh();dlg.showModal();root.classList.add('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','true');closeBtn.focus({preventScroll:true})}
+  function closeMenu(restore=true){if(dlg.open)dlg.close();root.classList.remove('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','false');if(restore&&mobile.matches)trigger.focus({preventScroll:true})}
+  trigger.setAttribute('aria-controls',dlg.id);trigger.setAttribute('aria-expanded','false');
+  // Intercept the old mobile dropdown before its own event handler executes.
+  document.addEventListener('click',e=>{if(!mobile.matches||!trigger.contains(e.target))return;e.preventDefault();e.stopImmediatePropagation();openMenu()},true);
+  closeBtn.addEventListener('click',()=>closeMenu());
+  dlg.addEventListener('cancel',e=>{e.preventDefault();closeMenu()});
+  dlg.addEventListener('close',()=>{if(!dlg.open){root.classList.remove('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','false')}});
+  dlg.querySelectorAll('[data-menu-lang]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.mvp-language [data-lang="'+b.dataset.menuLang+'"]')?.click();refresh()}));
+  mobile.addEventListener('change',e=>{if(!e.matches)closeMenu(false)});
+  new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['lang']});
+  root.classList.add('mvp-mobile-nav-ready');refresh();
+})();
