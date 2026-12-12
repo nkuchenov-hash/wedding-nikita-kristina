@@ -39,6 +39,8 @@ jobs:
           python3 mvp-site/apply-welcome-spacing.py
           cat mvp-site/hero-polish.css >> _mvp/style.css
           cat mvp-site/welcome-editorial.css >> _mvp/style.css
+          cat mvp-site/shadow-editor.css >> _mvp/style.css
+          cat mvp-site/shadow-editor.js >> _mvp/script.js
           cp mvp-site/compare.html _mvp/compare.html
           test -s _mvp/index.html
           node --check _mvp/script.js
@@ -161,6 +163,25 @@ jobs:
                 console.log('COMPACT_NAV',JSON.stringify(nav));
                 assert.ok(nav.length===5 && nav.every(e=>e.size<=18 && e.size>=14));
                 assert.ok(Math.max(...nav.map(e=>e.right))-Math.min(...nav.map(e=>e.left))<=width*.66,JSON.stringify(nav));
+              }
+              if(name==='desktop'){
+                const ed=await b.newPage();
+                await ed.setViewport({width:1366,height:768});
+                await ed.goto('http://127.0.0.1:4178/?shadows=1',{waitUntil:'domcontentloaded'});
+                await ed.waitForSelector('.shadow-editor');
+                await ed.$eval('#se-opacity',e=>{e.value=37;e.dispatchEvent(new Event('input',{bubbles:true}))});
+                assert.equal(await ed.$eval('.welcome-shadow-upper',e=>getComputedStyle(e).opacity),'0.37');
+                await ed.$eval('#se-x',e=>{e.value=115;e.dispatchEvent(new Event('input',{bubbles:true}))});
+                assert.equal(await ed.$eval('.welcome-shadow-upper',e=>e.style.left),'115%');
+                await ed.click('[data-branch="1"]');
+                await ed.$eval('#se-opacity',e=>{e.value=12;e.dispatchEvent(new Event('input',{bubbles:true}))});
+                assert.equal(await ed.$eval('.welcome-shadow-lower',e=>getComputedStyle(e).opacity),'0.12');
+                await ed.reload({waitUntil:'domcontentloaded'});
+                await ed.waitForSelector('.shadow-editor');
+                assert.equal(await ed.$eval('.welcome-shadow-upper',e=>getComputedStyle(e).opacity),'0.37');
+                assert.equal(await ed.$eval('.welcome-shadow-lower',e=>getComputedStyle(e).opacity),'0.12');
+                await ed.close();
+                assert.equal(await p.$('.shadow-editor'),null);
               }
               assert.equal(await p.evaluate(sel=>document.querySelectorAll(sel).length,'.day'),3);
               assert.equal(await p.evaluate(sel=>document.querySelectorAll(sel).length,'img[data-photo-slot]'),6);
