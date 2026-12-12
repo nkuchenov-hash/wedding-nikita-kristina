@@ -412,7 +412,9 @@ jobs:
               await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.getClientRects().length),true);
               assert.equal(await p.$eval('#reply',d=>d.open),false);
-              assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),3);
+              assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),2);
+              assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=attendance]').length),2);
+              assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
               await p.evaluate(()=>weddingMvp.replacePhoto('day-18',document.querySelector('[data-photo-slot=day-20]').src));
               assert.equal(await p.$eval('[data-photo-slot=day-18]',i=>i.src),await p.$eval('[data-photo-slot=day-20]',i=>i.src));
               assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>e.textContent)),['17 июня','18 июня','19 июня','20 июня']);
@@ -429,7 +431,7 @@ jobs:
               assert.match(await p.$eval('.hero-cta',e=>e.textContent.trim()),/^RSVP\s*→$/);
               assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
               await p.$eval('.hero-cta',b=>b.click());
-              assert.equal(await p.$eval('#guest-rsvp legend',e=>e.textContent),'Which events will you join?');
+              assert.equal(await p.$eval('#guest-rsvp legend',e=>e.textContent),'Will you be able to join us?');
               assert.equal(await p.$eval('#reply',d=>d.open),false);
               await p.reload({waitUntil:'domcontentloaded'});
               assert.equal(await p.$eval('html',e=>e.lang),'en');
@@ -440,6 +442,9 @@ jobs:
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Дорогой Фредис!/);
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Фредис/);
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
+              await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
+              assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),false);
+              assert.match(await p.$eval('#guest-rsvp .guest-program-note',e=>e.innerText),/Главный день нашей свадьбы — 20 июня/);
               await p.$eval('#guest-rsvp input[value=none]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
               await p.$eval('#guest-rsvp button[type=submit]',e=>e.click());
