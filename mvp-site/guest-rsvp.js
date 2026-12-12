@@ -53,7 +53,7 @@
     const invited=registrationMode==='invited';
     registration.innerHTML=`
       <label class="guest-schedule-row guest-reg"><span class="guest-date"><strong>17</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Официальная регистрация" data-en="Wedding registration">Официальная регистрация</strong><small data-ru="Усадьба Марьино" data-en="Maryino Estate">Усадьба Марьино</small><small class="guest-reg-note" data-ru="${invited?'Будем ждать тебя на регистрации.':'Если тебе хочется разделить с нами и этот день, отметь это в анкете. Обсудим детали отдельно.'}" data-en="${invited?'We look forward to seeing you at the registration.':'If you would like to share this day with us too, let us know in the RSVP. We’ll discuss the details separately.'}"></small></span><input type="checkbox" name="${invited?'event':'registration_interest'}" value="17"></label>
-      <a class="guest-day-link" href="day-17.html" data-ru="Подробнее о 17 июня и как добраться" data-en="More about 17 June and getting there">Подробнее о 17 июня и как добраться</a>`;
+      <a class="guest-day-link" href="program.html?day=17" data-ru="Подробнее о 17 июня и как добраться" data-en="More about 17 June and getting there">Подробнее о 17 июня и как добраться</a>`;
   }
   const mainRegistration=document.querySelector('[data-photo-slot="day-17"]')?.closest('.day-shell');
   if(mainRegistration){
@@ -62,7 +62,7 @@
     const desc=dayCopy?.querySelector('p');
     if(desc&&guest?.registration==='invited')desc.innerHTML=document.documentElement.lang==='en'?'Official wedding registration':'Официальная регистрация';
     if(dayCopy&&registrationMode!=='hidden'){
-      const link=document.createElement('a');link.className='programme-day-link';link.href='day-17.html';dayCopy.append(link);
+      const link=document.createElement('a');link.className='programme-day-link';link.href='program.html?day=17';dayCopy.append(link);
     }
   }
   const oldButton=section.querySelector('.rsvp-cta');
@@ -91,7 +91,7 @@
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
-    const detailUrl=new URL('day-17.html',location.href);
+    const detailUrl=new URL('program.html?day=17',location.href);
     if(guest)detailUrl.searchParams.set('guest',key);
     detailUrl.searchParams.set('lang',en?'en':'ru');
     for(const link of document.querySelectorAll('.guest-day-link,.programme-day-link')){
