@@ -211,6 +211,19 @@ jobs:
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'.png',fullPage:true});
               if(name==='desktop'){
                 await p.evaluate(()=>document.querySelector('.welcome-collage').scrollIntoView({block:'center',behavior:'instant'}));
+
+                await p.waitForFunction(()=>document.querySelector('.welcome-shadow-layer').classList.contains('is-visible'));
+                const shadowState=()=>p.evaluate(()=>['upper','lower'].map(kind=>{
+                  const branch=document.querySelector('.welcome-shadow-'+kind),r=branch.getBoundingClientRect();
+                  return {kind,transform:getComputedStyle(branch).transform,pieces:[...branch.querySelectorAll('img')].map(i=>[getComputedStyle(i).transform,getComputedStyle(i).rotate]),running:branch.getAnimations().some(a=>a.playState==='running'),root:r.right,viewport:innerWidth};
+                }));
+                const shadowBefore=await shadowState();
+                await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/welcome-shadows-a.png'});
+                await new Promise(r=>setTimeout(r,950));
+                const shadowAfter=await shadowState();
+                console.log('BOTH_SHADOW_BRANCHES',JSON.stringify({shadowBefore,shadowAfter}));
+                assert.ok(shadowBefore.every((v,i)=>v.running&&v.root>v.viewport+35&&v.transform!==shadowAfter[i].transform&&v.pieces.some((piece,k)=>piece.join()!==shadowAfter[i].pieces[k].join())),JSON.stringify({shadowBefore,shadowAfter}));
+                await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/welcome-shadows-b.png'});
                 const card=await p.$('.welcome-card-estate');const cb=await card.boundingBox();
                 await p.mouse.move(cb.x+cb.width*.35,cb.y+cb.height*.35);
                 await new Promise(r=>setTimeout(r,800));
@@ -316,4 +329,11 @@ jobs:
           cmp /tmp/mvp-live.css _mvp/style.css
           curl -fsSL --retry 3 --max-time 20 "$BASE/compare.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-compare.html
           cmp /tmp/mvp-live-compare.html _mvp/compare.html
+          for kind in upper lower; do
+            for n in 0 1 2; do
+              asset="welcome-shadow-$kind-$n-v18.png"
+              curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-shadow.png
+              cmp /tmp/mvp-live-shadow.png "_mvp/assets/$asset"
+            done
+          done
           echo ONLINE_MVP_VERIFIED

@@ -178,3 +178,30 @@
  .welcome-photo-view button:focus{outline:none}
  .welcome-photo-view button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 }
+
+/* Shadow textures have transparent borders. Keep their root outside the page,
+   retain the raster proportions, and give both branches independent wind motion. */
+@media(min-width:701px){
+ .welcome-shadow-branch{
+  right:clamp(-112px,-7.8vw,-65px);
+  width:clamp(340px,39vw,620px);height:auto;aspect-ratio:640/420;
+  transform-origin:94% 50%;
+  animation:welcome-shadow-bough 12.7s ease-in-out -2.1s infinite;
+  animation-play-state:paused;
+ }
+ .welcome-shadow-upper{top:3.5%;--sway-a:1.2deg;--sway-b:-1.5deg}
+ .welcome-shadow-lower{bottom:3.5%;width:clamp(320px,36vw,580px);--sway-a:-2.7deg;--sway-b:3.1deg;animation-duration:15.3s;animation-delay:-4.8s}
+ .welcome-shadow-layer.is-visible .welcome-shadow-branch{animation-play-state:running}
+ .welcome-shadow-branch .welcome-shadow-piece{object-fit:contain}
+ .welcome-shadow-lower .welcome-shadow-piece:nth-child(1){--a:-1.8deg;--b:2.2deg;--f:.35deg;--g:-.4deg}
+ .welcome-shadow-lower .welcome-shadow-piece:nth-child(2){--a:-2.5deg;--b:2.8deg;--f:.6deg;--g:-.5deg}
+ .welcome-shadow-lower .welcome-shadow-piece:nth-child(3){--a:-3.2deg;--b:3deg;--f:.75deg;--g:-.6deg}
+}
+@keyframes welcome-shadow-bough{
+ 0%,100%{transform:rotate(0deg)}
+ 22%{transform:rotate(var(--sway-a))}
+ 43%{transform:rotate(calc(var(--sway-a)*.3))}
+ 66%{transform:rotate(var(--sway-b))}
+ 85%{transform:rotate(calc(var(--sway-b)*.4))}
+}
+@media(prefers-reduced-motion:reduce){.welcome-shadow-layer .welcome-shadow-branch{animation:none!important}}

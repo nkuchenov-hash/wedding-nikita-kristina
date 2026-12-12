@@ -195,7 +195,7 @@ for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',
     W,H=640,420
     args=[convert,str(source_file),'-trim','+repage']
     if flip:args+=['-flop']
-    args+=['-resize','640x372','-background','none','-gravity','east','-extent',f'{W}x{H}','-alpha','on','-depth','8','rgba:-']
+    args+=['-resize','608x360','-background','none','-gravity','center','-extent',f'{W}x{H}','-alpha','on','-depth','8','rgba:-']
     rgba=subprocess.check_output(args)
     assert len(rgba)==W*H*4
     parts=[bytearray(W*H*4) for i in range(3)]
@@ -205,7 +205,7 @@ for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',
             u=x/(W-1);j=(y*W+x)*4
             alpha=rgba[j+3]/255.
             # Fade all potentially exposed edges except the off-screen root.
-            edge=smoothstep(v/.15)*smoothstep((1-v)/.17)*smoothstep(u/.075)
+            edge=smoothstep((v-.025)/.19)*smoothstep((.975-v)/.19)*smoothstep((u-.025)/.10)*smoothstep((.975-u)/.12)
             root=smoothstep((u-.36)/.49)
             upper=1-smoothstep((v-.34)/.35)
             weights=[root,(1-root)*upper,(1-root)*(1-upper)]
@@ -216,6 +216,9 @@ for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',
         subprocess.run([convert,'-size',f'{W}x{H}','-depth','8','rgba:-','-channel','A','-blur','0x2.6','+channel','-strip','PNG32:'+str(dest)],input=raw,check=True)
         assert dest.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
         assert dest.stat().st_size<400000
+        # All texture borders must be transparent, including the branch root.
+        edge_alpha=subprocess.check_output([convert,str(dest),'-alpha','extract','-depth','8','gray:-'])
+        assert max(edge_alpha[:W]+edge_alpha[-W:]+edge_alpha[::W]+edge_alpha[W-1::W])<=2, dest
 script.write_text(script.read_text()+'\n'+"\n// Visibility only: no requestAnimationFrame, no animation-related JS.\n(()=>{\n const section=document.querySelector('.welcome');\n if(!section||section.querySelector('.welcome-shadow-layer'))return;\n const layer=document.createElement('div');layer.className='welcome-shadow-layer';layer.setAttribute('aria-hidden','true');\n for(const kind of ['upper','lower']){\n  const branch=document.createElement('div');branch.className='welcome-shadow-branch welcome-shadow-'+kind;\n  for(let i=0;i<3;i++){const img=document.createElement('img');img.className='welcome-shadow-piece';img.alt='';img.decoding='async';img.src='assets/welcome-shadow-'+kind+'-'+i+'-v18.png';img.draggable=false;branch.append(img)}\n  layer.append(branch);\n }\n section.prepend(layer);\n function align(){const r=section.getBoundingClientRect();layer.style.setProperty('--shadow-left',(-r.left)+'px');layer.style.setProperty('--shadow-width',document.documentElement.clientWidth+'px')}\n align();window.addEventListener('resize',align,{passive:true});\n if('ResizeObserver'in window)new ResizeObserver(align).observe(section);\n let visible=true;\n function sync(){layer.classList.toggle('is-visible',visible&&!document.hidden)}\n document.addEventListener('visibilitychange',sync);\n if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'0px'}).observe(section);\n sync();\n})();\n")
 
 # Approved panorama replacement, 2026-11-26. Preserve the exact previous
