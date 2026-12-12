@@ -235,3 +235,30 @@ html:not(.programme-view) .bridge-scene img {
   object-fit:contain!important;
   object-position:center!important;
 }
+
+
+/* Consistent, readable heading weights across the guest-facing MVP.
+   Keep the existing typefaces, sizes, line heights and layout. */
+html body :is(h1,h2,h3,h4,h5,h6),
+html body .hero .hero-text h1,
+html body .hero .hero-announcement,
+html body .welcome .welcome-text h2,
+html body .program .day-copy h3,
+html body .rsvp .rsvp-content h2,
+html.programme-view body .programme-detail .programme-description h3,
+html.programme-view body .programme-detail .pd-section h4,
+html.programme-view body .programme-detail .programme-description h5,
+html body #guest-rsvp .guest-yes-reaction h3 {
+  font-weight:700!important;
+  font-synthesis:weight style!important;
+}
+html body #guest-rsvp legend:not(.guest-sr-only),
+html body #guest-rsvp .guest-field>span,
+html body #guest-rsvp .guest-schedule-intro,
+html body #guest-rsvp .guest-delegated-days p,
+html body #guest-rsvp .guest-event-text strong,
+html body #guest-rsvp .guest-date strong,
+html.programme-view body .programme-detail .pd-fact strong {
+  font-weight:600!important;
+  font-synthesis:weight style!important;
+}
