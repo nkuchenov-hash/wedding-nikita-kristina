@@ -291,3 +291,18 @@ html.programme-view body .programme-detail .pd-fact strong {
     line-height:1.4!important;
   }
 }
+
+
+/* Display calligraphy is delicate by design. Never synthesize a bold face
+   for the decorative italic titles; reserve heavier weights for functional headings. */
+html body .hero .hero-text h1,
+html body .welcome .welcome-text h2,
+html body .program h2,
+html body .program .day-copy h3,
+html body .rsvp .rsvp-content h2,
+html body #guest-rsvp .guest-yes-reaction h3,
+html.programme-view body .programme-detail .programme-description h3 {
+  font-weight:400!important;
+  font-synthesis:style!important;
+  -webkit-text-stroke:0!important;
+}
