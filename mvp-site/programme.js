@@ -165,7 +165,7 @@ html:not(.programme-view) body .program .day-copy small{font-size:16px!important
      const image=shell.querySelector('[data-photo-slot^="day-"]'),day=image?.dataset.photoSlot?.slice(4),copy=shell.querySelector('.day-copy');
      if(!dates.includes(day)||!copy)continue;
      copy.querySelectorAll('.programme-day-link').forEach(a=>a.remove());
-     const hit=document.createElement('a');hit.className='day-card-hit';shell.append(hit);
+     const hit=document.createElement('a');hit.className='day-card-hit';shell.prepend(hit);
      hit.addEventListener('click',e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopPropagation();go('program.html',day)});
      cards.push({day,copy,hit});
    }
