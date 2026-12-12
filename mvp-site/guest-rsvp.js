@@ -58,7 +58,15 @@
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
     if(sectionHeading){
-      sectionHeading.textContent=guest?(en?'Fredis, shall we celebrate together?':'Фредис, отпразднуем вместе?'):(en?'Will you celebrate with us?':'Отпразднуем вместе?');
+      sectionHeading.textContent=en?'Looking forward to seeing you!':'Ждём встречи!';
+      let intro=section.querySelector('.guest-intro');
+      if(!intro){
+        intro=document.createElement('p');intro.className='guest-intro';
+        const content=section.querySelector('.rsvp-content')||section;
+        const previous=[...content.children].find(e=>e.tagName==='P'&&e!==intro);
+        if(previous)previous.replaceWith(intro);else sectionHeading.after(intro);
+      }
+      intro.textContent=guest?(en?'Fredis, we’d love to share this special day with you. Let us know if you can make it.':'Фредис, нам очень хочется разделить с тобой этот особенный день. Расскажи, получится ли у тебя приехать.'):(en?'We’d love to share this special day with you. Let us know if you can make it.':'Нам очень хочется разделить с вами этот особенный день. Расскажите, получится ли у вас приехать.');
       sectionHeading.id='guest-rsvp-heading';
       form.querySelector('.guest-attendance').setAttribute('aria-labelledby',sectionHeading.id);
       form.querySelector('.guest-attendance legend').hidden=true;
