@@ -97,7 +97,7 @@ jobs:
           # Add registration using the existing approved event-card template.
           first=re.search(r'<div class="day-shell"[^>]*>\s*<article class="day">.*?</article>\s*</div>',html,re.S)
           assert first, 'Schedule card template missing'
-          registration=first.group(0).replace('day-18','day-17').replace('day-petersburg-reference.png','day-maryino-reference.png').replace('Петербургская набережная','Усадебный парк').replace('18 июня','17 июня').replace('Вечер в городе<br>и развод мостов','Регистрация<br>для близких').replace('</svg>Санкт-Петербург</small>','</svg>Усадьба Марьино</small>')
+          registration=first.group(0).replace('day-18','day-17').replace('day-petersburg-reference.png','day-maryino-reference.png').replace('Петербургская набережная','Усадебный парк').replace('18 июня','17 июня').replace('Вечер в городе<br>и развод мостов','Официальная регистрация<br>для близких').replace('</svg>Санкт-Петербург</small>','</svg>Усадьба Марьино</small>')
           assert '17 июня' in registration and 'Усадьба Марьино' in registration
           html=html[:first.start()]+registration+html[first.start():]
           html=html.replace('18 — 20 июня 2027','17 — 20 июня 2027').replace('Приглашаем вас провести с нами три дня в Санкт-Петербурге. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.','Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.').replace('18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.','17 июня — регистрация в Марьино для близких. 18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
@@ -172,7 +172,7 @@ jobs:
               'Главная':'Home','Программа':'Schedule','Локации':'Locations','Детали':'Details','Ответить':'RSVP',
               'Ответить на приглашение':'RSVP','Дорогие друзья!':'Dear friends!',
               'Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.':'Join us for these special days. On 20 June, we will celebrate our wedding in Alexandrovsky Park.',
-              'Программа наших дней':'Wedding weekend','17 июня':'17 June','Регистрация':'Wedding registration','для близких':'For close family and friends','Усадьба Марьино':'Maryino Estate','Усадебный парк':'Estate park','18 июня':'18 June','19 июня':'19 June','20 июня':'20 June',
+              'Программа наших дней':'Wedding weekend','17 июня':'17 June','Официальная регистрация':'Official wedding registration','для близких':'For close family and friends','Усадьба Марьино':'Maryino Estate','Усадебный парк':'Estate park','18 июня':'18 June','19 июня':'19 June','20 июня':'20 June',
               'Вечер в городе':'An evening in the city','и развод мостов':'and the opening of the drawbridges',
               'Свободный день':'Free day','и отдых':'and relaxation',
               'Торжественная часть':'Wedding celebration','и свадебный банкет':'and reception',
@@ -440,6 +440,16 @@ jobs:
               assert.equal(await p.$('.rsvp-cta'),null);
               assert.equal(await p.$('#reply'),null);
               assert.equal(await p.$eval('#guest-rsvp .guest-attendance',e=>!!e.getClientRects().length),true);
+              const flow=await p.evaluate(()=>{
+                const rect=e=>e.getBoundingClientRect();
+                const program=rect(document.querySelector('.program')),rsvp=rect(document.querySelector('.rsvp')),form=rect(document.querySelector('#guest-rsvp')),heading=rect(document.querySelector('.rsvp h2'));
+                const cards=[...document.querySelectorAll('.day-shell')].map(e=>{const r=rect(e),copy=e.querySelector('.day-copy'),s=getComputedStyle(copy);return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,paddingTop:parseFloat(s.paddingTop),paddingBottom:parseFloat(s.paddingBottom),contentBottom:Math.max(...[...copy.children].map(c=>rect(c).bottom)),copyBottom:rect(copy).bottom}});
+                return {programBottom:program.bottom,rsvpTop:rsvp.top,formTop:form.top,headingBottom:heading.bottom,cards};
+              });
+              console.log('PROGRAM_RSVP_FLOW',JSON.stringify(flow));
+              assert.ok(flow.programBottom<=flow.rsvpTop+1&&flow.rsvpTop-Math.max(...flow.cards.map(c=>c.bottom))>=60,JSON.stringify(flow));
+              assert.ok(flow.formTop>=flow.headingBottom&&flow.cards.every(c=>c.paddingTop>=16&&c.paddingBottom>=20&&c.contentBottom<=c.copyBottom-8),JSON.stringify(flow));
+              await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-programme-rsvp.png',fullPage:true});
               await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),2);
               assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=attendance]').length),2);
