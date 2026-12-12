@@ -138,6 +138,45 @@
  function selectDay(day,notify){if(!dates.includes(day))return;selected=day;const u=new URL(location.href);u.searchParams.set('day',day);history.replaceState(null,'',u);render();if(notify&&window.parent!==window&&typeof window.parent.syncWeddingDay==='function')window.parent.syncWeddingDay(day,window)}
  window.setWeddingProgrammeDay=day=>selectDay(day,false);render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
+
+ // Invitation overview: one semantic link per card, with no duplicated CTA.
+ if(!page){
+   const cardStyle=document.createElement('style');cardStyle.textContent=`
+html:not(.programme-view) body .program .day-shell{cursor:pointer}
+html:not(.programme-view) body .program .day-copy{align-items:flex-start!important;justify-content:center!important;text-align:left!important;gap:8px!important;padding:20px 24px 24px!important}
+html:not(.programme-view) body .program .day-copy h3{font-size:clamp(18px,1.8vw,22px)!important;font-weight:500!important;line-height:1.2!important;letter-spacing:0!important;color:#526147!important;text-align:left!important;-webkit-text-stroke:0!important}
+html:not(.programme-view) body .program .day-copy p{font-size:clamp(23px,2.1vw,30px)!important;font-weight:600!important;font-style:normal!important;line-height:1.23!important;letter-spacing:-.015em!important;color:#2d3e2a!important;text-align:left!important;text-wrap:pretty!important}
+html:not(.programme-view) body .program .day-copy small{font-size:16px!important;line-height:1.35!important;margin:3px 0 0!important;padding:0!important;color:#5a6450!important;text-align:left!important;opacity:1!important;letter-spacing:0!important}
+html:not(.programme-view) body .program .day-copy .day-sprig{display:none!important}
+html:not(.programme-view) body .program .day-copy .programme-day-link{display:none!important}
+html:not(.programme-view) body .program .day-shell .day-card-hit{position:absolute!important;inset:0!important;z-index:10!important;display:block!important;border-radius:inherit!important;background:transparent!important;cursor:pointer;touch-action:manipulation;text-decoration:none!important}
+html:not(.programme-view) body .program .day-shell .day-card-hit:focus-visible{outline:2px solid #536746!important;outline-offset:4px}
+html:not(.programme-view) body .program .day-shell:active .day-card-hit{background:#30442e09!important}
+@media(max-width:700px){
+html:not(.programme-view) body .program .day-copy{padding:18px 14px 22px!important;gap:9px!important;min-height:182px!important}
+html:not(.programme-view) body .program .day-copy h3{font-size:18px!important}
+html:not(.programme-view) body .program .day-copy p{font-size:22px!important;line-height:1.22!important}
+html:not(.programme-view) body .program .day-copy small{font-size:16px!important;line-height:1.35!important}
+}
+@media(max-width:350px){html:not(.programme-view) body .program .day-copy{padding-inline:10px!important}html:not(.programme-view) body .program .day-copy p{font-size:20px!important}}
+`;document.head.append(cardStyle);
+   const cards=[];
+   for(const shell of program.querySelectorAll('.day-shell')){
+     const image=shell.querySelector('[data-photo-slot^="day-"]'),day=image?.dataset.photoSlot?.slice(4),copy=shell.querySelector('.day-copy');
+     if(!dates.includes(day)||!copy)continue;
+     copy.querySelectorAll('.programme-day-link').forEach(a=>a.remove());
+     const hit=document.createElement('a');hit.className='day-card-hit';shell.append(hit);
+     hit.addEventListener('click',e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopPropagation();go('program.html',day)});
+     cards.push({day,copy,hit});
+   }
+   function refreshCards(){for(const {day,copy,hit} of cards){
+     hit.href=url('program.html',day);
+     const title=copy.querySelector('p')?.textContent.trim().replace(/\s+/g,' ')||'';
+     hit.setAttribute('aria-label',day+t(' июня — ',' June — ')+title);
+     if(day==='19'){const place=copy.querySelector('small');if(place){place.classList.remove('empty-location');place.textContent=t('Санкт-Петербург','Saint Petersburg')}}
+   }}
+   refreshCards();new MutationObserver(refreshCards).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ }
  const nav=[...document.querySelectorAll('.mvp-compact-nav-link')];
  function update(){for(const a of document.querySelectorAll('.guest-day-link,.programme-day-link'))a.href=url('program.html','17');for(const a of nav){const text=a.textContent.trim();if(['Программа','Schedule'].includes(text)){a.href=url('program.html','20');if(page)a.setAttribute('aria-current','page')}else if(page){if(['Главная','Home'].includes(text))a.href=url('./');if(['Ответить','RSVP'].includes(text))a.href=url('./',null,'guest-rsvp');if(['Локации','Locations'].includes(text))a.href=url('./',null,'locations')}}}
  update();new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
