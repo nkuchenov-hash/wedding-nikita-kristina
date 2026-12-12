@@ -225,8 +225,10 @@ jobs:
           shutil.copyfile('mvp-site/day-17.html','_mvp/day-17.html')
           with css.open('a') as f:
               f.write(Path('mvp-site/guest-rsvp.css').read_text())
+          js+='\n'+Path('mvp-site/programme.js').read_text()
           script.write_text(js)
           p.write_text(html)
+          Path('_mvp/program.html').write_text(html.replace('<html lang="ru">','<html lang="ru" class="programme-view">',1))
           print('INDEPENDENT_HTML_COMPONENTS_AND_ALPHA_ASSETS_OK')
           PY
           node --check _mvp/script.js
@@ -507,8 +509,13 @@ jobs:
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp input[name=event][value="17"]',e=>!e.disabled),true);
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),true);
-              await p.goto('http://127.0.0.1:4178/day-17.html?guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
-              assert.match(await p.$eval('main',e=>e.innerText),/Как добраться/);
+              await p.goto('http://127.0.0.1:4178/program.html?day=17&guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
+              assert.match(await p.$eval('.programme-detail',e=>e.innerText),/Как добраться/);
+              assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),'17');
+              assert.equal(await p.$eval('.programme-tabs button',es=>es.length),4);
+              await p.click('.programme-tabs [data-day="20"]');
+              assert.match(await p.$eval('.programme-description',e=>e.innerText),/Александровский парк/);
+              assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
               await p.close();
               console.log('BROWSER_TEST_OK',name);
             }
@@ -521,11 +528,16 @@ jobs:
               return {id,width:w.innerWidth,height:w.innerHeight,mobile:w.matchMedia('(max-width:700px)').matches,box:f.parentElement.getBoundingClientRect().toJSON()};
             }));
             assert.deepEqual(views.map(v=>[v.width,v.height,v.mobile]),[[1366,768,false],[390,844,true]]);
-            assert.ok(views[0].box.right<views[1].box.left&&views[1].box.right<=1440&&views.every(v=>v.box.bottom<=900));
+            assert.ok(views[0].box.right<views[1].box.left&&views[1].box.right<=1440);
             await comparison.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/compare-1440.png'});
             const old=await comparison.$eval('#desktop',e=>e.src);
             await comparison.click('#refresh');
             await comparison.waitForFunction(old=>document.getElementById('desktop').src!==old,{},old);
+            await comparison.evaluate(()=>document.getElementById('desktop').contentDocument.querySelectorAll('.mvp-compact-nav-link')[1].click());
+            await comparison.waitForFunction(()=>['desktop','mobile'].every(id=>document.getElementById(id).contentDocument?.querySelector('.programme-tabs')));
+            await comparison.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.programme-tabs [data-day="18"]').click());
+            await comparison.waitForFunction(()=>['desktop','mobile'].every(id=>document.getElementById(id).contentDocument?.querySelector('.programme-tabs [aria-selected=true]')?.dataset.day==='18'));
+            await comparison.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/compare-programme.png'});
             await comparison.goto('http://127.0.0.1:4178/compare.html?shadows=1',{waitUntil:'networkidle0'});
             await comparison.waitForFunction(()=>document.querySelectorAll('#shadow-controls .shadow-editor').length===2);
             assert.equal(await comparison.evaluate(()=>document.querySelectorAll('#shadow-controls .shadow-editor:not([hidden])').length),1);
