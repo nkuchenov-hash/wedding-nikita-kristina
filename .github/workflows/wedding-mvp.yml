@@ -259,10 +259,21 @@ jobs:
                 await ed.click('[data-branch="1"]');
                 await ed.$eval('#se-opacity',e=>{e.value=12;e.dispatchEvent(new Event('input',{bubbles:true}))});
                 assert.equal(await ed.$eval('.welcome-shadow-lower',e=>getComputedStyle(e).opacity),'0.12');
+                await ed.click('[data-branch="2"]');
+                assert.equal(await ed.$eval('.welcome-shadow-third',e=>getComputedStyle(e).opacity),'0');
+                await ed.click('#se-visible');
+                await ed.$eval('#se-opacity',e=>{e.value=24;e.dispatchEvent(new Event('input',{bubbles:true}))});
+                assert.equal(await ed.$eval('.welcome-shadow-third',e=>getComputedStyle(e).opacity),'0.24');
+                await ed.click('[data-source="fourth"]');
+                await ed.waitForFunction(()=>[...document.querySelectorAll('.welcome-shadow-third img')].every(i=>i.complete&&i.naturalWidth===640&&i.src.includes('shadow-fourth-')));
+                await ed.click('[data-branch="3"]');
+                assert.equal(await ed.$eval('.welcome-shadow-fourth',e=>getComputedStyle(e).opacity),'0');
                 await ed.reload({waitUntil:'domcontentloaded'});
                 await ed.waitForSelector('.shadow-editor');
                 assert.equal(await ed.$eval('.welcome-shadow-upper',e=>getComputedStyle(e).opacity),'0.37');
                 assert.equal(await ed.$eval('.welcome-shadow-lower',e=>getComputedStyle(e).opacity),'0.12');
+                assert.equal(await ed.$eval('.welcome-shadow-third',e=>getComputedStyle(e).opacity),'0.24');
+                assert.equal(await ed.$eval('.welcome-shadow-fourth',e=>getComputedStyle(e).opacity),'0');
                 await ed.close();
                 assert.equal(await p.$('.shadow-editor'),null);
               }
@@ -499,9 +510,9 @@ jobs:
           cmp /tmp/mvp-live.css _mvp/style.css
           curl -fsSL --retry 3 --max-time 20 "$BASE/compare.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-compare.html
           cmp /tmp/mvp-live-compare.html _mvp/compare.html
-          for kind in upper lower; do
+          for kind in upper lower third fourth; do
             for n in 0 1 2; do
-              asset="welcome-shadow-$kind-$n-v21.png"
+              asset="welcome-shadow-$kind-$n-v22.png"
               curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-shadow.png
               cmp /tmp/mvp-live-shadow.png "_mvp/assets/$asset"
             done

@@ -4,3 +4,5 @@
 
 /* Shared comparison sidebar, outside both preview frames. */
 .shadow-dock .shadow-editor{position:static;width:100%;max-height:none;box-shadow:none;border:0;border-radius:0;background:transparent}.shadow-dock .shadow-editor[hidden]{display:none!important}.shadow-dock .shadow-editor header{padding:7px 0;background:transparent}.shadow-dock .se-body{padding:8px 0}.shadow-dock #se-fold{display:none}.shadow-dock .se-thumb img{max-width:none}.shadow-dock .se-row{flex-wrap:wrap}
+
+.se-slot-grid,.se-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.se-source-grid .se-thumb{height:52px}.se-slot-grid button{font-size:12px}.welcome.se-active,.welcome.se-active *{user-select:none;-webkit-user-select:none}.welcome-shadow-third{top:28%;--sway-a:1.6deg;--sway-b:-1.3deg;animation-delay:-5.2s}.welcome-shadow-fourth{bottom:28%;--sway-a:-1.7deg;--sway-b:2deg;animation-delay:-7.1s}.welcome-shadow-layer.se-mode .welcome-shadow-branch[data-enabled="false"]{pointer-events:none}
