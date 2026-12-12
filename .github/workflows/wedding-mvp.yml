@@ -219,7 +219,10 @@ jobs:
           })();
           """
           # Inline RSVP and personal greeting, isolated from the main site.
-          js+=Path('mvp-site/guest-rsvp.js').read_text()
+          js+=Path('mvp-site/guest-previews.js').read_text()+'\n'+Path('mvp-site/guest-rsvp.js').read_text()
+          import shutil
+          shutil.copyfile('mvp-site/guest-previews.js','_mvp/guest-previews.js')
+          shutil.copyfile('mvp-site/day-17.html','_mvp/day-17.html')
           with css.open('a') as f:
               f.write(Path('mvp-site/guest-rsvp.css').read_text())
           script.write_text(js)
@@ -485,6 +488,7 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),false);
               assert.match(await p.$eval('#guest-rsvp .guest-program-note',e=>e.innerText),/Главный день нашей свадьбы/);
               assert.equal(await p.$('#guest-rsvp input[name=drink]'),null);
+              assert.equal(await p.$eval('#guest-rsvp input[name=registration_interest]',e=>!e.disabled),true);
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),false);
               await p.$eval('#guest-rsvp input[name=party][value=plus-one]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-companion',e=>e.hidden),false);
@@ -498,6 +502,13 @@ jobs:
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Dear Fredis!/);
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Fredis/);
+              await p.goto('http://127.0.0.1:4178/?guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
+              assert.match(await p.$eval('.welcome-text',e=>e.innerText),/бабушка Люба/);
+              await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
+              assert.equal(await p.$eval('#guest-rsvp input[name=event][value="17"]',e=>!e.disabled),true);
+              assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),true);
+              await p.goto('http://127.0.0.1:4178/day-17.html?guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
+              assert.match(await p.$eval('main',e=>e.innerText),/Как добраться/);
               await p.close();
               console.log('BROWSER_TEST_OK',name);
             }
