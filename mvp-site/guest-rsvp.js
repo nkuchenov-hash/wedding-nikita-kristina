@@ -52,7 +52,7 @@
   else {
     const invited=registrationMode==='invited';
     registration.innerHTML=`
-      <label class="guest-schedule-row guest-reg"><span class="guest-date"><strong>17</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Официальная регистрация" data-en="Wedding registration">Официальная регистрация</strong><small data-ru="Усадьба Марьино" data-en="Maryino Estate">Усадьба Марьино</small><small class="guest-reg-note" data-ru="${invited?'Будем ждать тебя на регистрации.':'В этот день мы регистрируем брак в кругу близких. Если тебе особенно хочется присоединиться, дай нам знать.'}" data-en="${invited?'We look forward to seeing you at the registration.':'We’re registering our marriage with close family and friends. If you would especially like to join us, let us know.'}"></small></span><input type="checkbox" name="${invited?'event':'registration_interest'}" value="17"></label>
+      <label class="guest-schedule-row guest-reg"><span class="guest-date"><strong>17</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Официальная регистрация" data-en="Wedding registration">Официальная регистрация</strong><small data-ru="Усадьба Марьино" data-en="Maryino Estate">Усадьба Марьино</small><small class="guest-reg-note" data-ru="${invited?'Будем ждать тебя на регистрации.':'Если тебе хочется разделить с нами и этот день, отметь это в анкете. Обсудим детали отдельно.'}" data-en="${invited?'We look forward to seeing you at the registration.':'If you would like to share this day with us too, let us know in the RSVP. We’ll discuss the details separately.'}"></small></span><input type="checkbox" name="${invited?'event':'registration_interest'}" value="17"></label>
       <a class="guest-day-link" href="day-17.html" data-ru="Подробнее о 17 июня и как добраться" data-en="More about 17 June and getting there">Подробнее о 17 июня и как добраться</a>`;
   }
   const mainRegistration=document.querySelector('[data-photo-slot="day-17"]')?.closest('.day-shell');
@@ -60,7 +60,7 @@
     if(registrationMode==='hidden')mainRegistration.hidden=true;
     const dayCopy=mainRegistration.querySelector('.day-copy');
     const desc=dayCopy?.querySelector('p');
-    if(desc&&guest?.registration==='invited')desc.innerHTML=document.documentElement.lang==='en'?'Official wedding registration<br>with our family':'Официальная регистрация<br>в кругу семьи';
+    if(desc&&guest?.registration==='invited')desc.innerHTML=document.documentElement.lang==='en'?'Official wedding registration':'Официальная регистрация';
     if(dayCopy&&registrationMode!=='hidden'){
       const link=document.createElement('a');link.className='programme-day-link';link.href='day-17.html';dayCopy.append(link);
     }
@@ -100,7 +100,7 @@
     }
     if(mainRegistration&&guest?.registration==='invited'){
       const desc=mainRegistration.querySelector('.day-copy p');
-      if(desc)desc.innerHTML=en?'Official wedding registration<br>with our family':'Официальная регистрация<br>в кругу семьи';
+      if(desc)desc.innerHTML=en?'Official wedding registration':'Официальная регистрация';
     }
     if(sectionHeading){
       sectionHeading.textContent=en?'Looking forward to seeing you!':'Ждём встречи!';
