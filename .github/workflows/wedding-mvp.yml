@@ -201,7 +201,7 @@ jobs:
                     assert.ok(m.x===0&&m.y===0&&m.dw===m.w&&m.dh===m.h&&m.iw===m.w&&m.ih===m.h&&m.fx===0&&m.fy===0&&m.fw===m.w&&m.fh===m.h&&m.pad==='0px'&&m.radius==='0px'&&m.caption==='none'&&m.fit==='contain'&&m.closeW>=44&&m.closeH>=44&&m.closeRight<=m.w&&m.closeTop>=0&&m.bodyOverflow==='hidden',JSON.stringify(m));
                     if(mobileWidth===390)await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/mobile-fullscreen-'+kind+'.png'});
                     await p.click('.welcome-photo-view button');
-                    assert.equal(await p.$('.welcome-photo-view'),null);
+                    await p.waitForFunction(()=>!document.querySelector('.welcome-photo-view'));
                     assert.equal(await p.evaluate(()=>document.body.matches(':has(.welcome-photo-view[open])')),false);
                   }
                 }
