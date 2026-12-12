@@ -31,3 +31,9 @@
 #guest-rsvp .guest-program-note p{font-size:16px!important;line-height:1.55!important;text-align:left!important;margin:0!important;max-width:none!important}
 #guest-rsvp .guest-events label>span{display:grid;gap:3px}
 #guest-rsvp .guest-events label small{text-align:left;font-size:16px;opacity:.85}
+
+/* The invitation form is part of the existing page surface, never a separate panel. */
+#guest-rsvp{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;height:auto!important;max-height:none!important}
+#guest-rsvp .guest-program-note{border-color:#87927866}
+#guest-rsvp input[type=text],#guest-rsvp textarea{font:inherit;font-size:16px}
+#guest-rsvp .guest-submit{font:inherit;font-size:16px}
