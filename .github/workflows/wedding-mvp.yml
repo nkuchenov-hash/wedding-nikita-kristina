@@ -40,6 +40,7 @@ jobs:
           cat mvp-site/hero-polish.css >> _mvp/style.css
           cat mvp-site/welcome-editorial.css >> _mvp/style.css
           cat mvp-site/shadow-editor.css >> _mvp/style.css
+          cp mvp-site/shadow-editor.css _mvp/shadow-editor.css
           cat mvp-site/shadow-editor.js >> _mvp/script.js
           cp mvp-site/compare.html _mvp/compare.html
           test -s _mvp/index.html
@@ -425,6 +426,15 @@ jobs:
             const old=await comparison.$eval('#desktop',e=>e.src);
             await comparison.click('#refresh');
             await comparison.waitForFunction(old=>document.getElementById('desktop').src!==old,{},old);
+            await comparison.goto('http://127.0.0.1:4178/compare.html?shadows=1',{waitUntil:'networkidle0'});
+            await comparison.waitForFunction(()=>document.querySelectorAll('#shadow-controls .shadow-editor').length===2);
+            assert.equal(await comparison.evaluate(()=>document.querySelectorAll('#shadow-controls .shadow-editor:not([hidden])').length),1);
+            await comparison.click('[data-device="mobile"]');
+            await comparison.$eval('#shadow-controls .shadow-editor:not([hidden]) #se-opacity',el=>{el.value=42;el.dispatchEvent(new Event('input',{bubbles:true}))});
+            assert.equal(await comparison.evaluate(()=>getComputedStyle(document.getElementById('mobile')).display!=='none'&&document.getElementById('mobile').contentWindow.getComputedStyle(document.getElementById('mobile').contentDocument.querySelector('.welcome-shadow-upper')).opacity==='0.42'),true);
+            await comparison.click('[data-device="desktop"]');
+            assert.equal(await comparison.evaluate(()=>document.querySelector('#shadow-controls .shadow-editor:not([hidden]) #se-device').textContent),'Компьютер');
+            await comparison.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/compare-shadow-editor.png'});
             await comparison.close();
             console.log('DUAL_VIEWPORT_OK',JSON.stringify(views));
           }finally{await b.close()}
@@ -487,7 +497,7 @@ jobs:
           cmp /tmp/mvp-live-compare.html _mvp/compare.html
           for kind in upper lower; do
             for n in 0 1 2; do
-              asset="welcome-shadow-$kind-$n-v20.png"
+              asset="welcome-shadow-$kind-$n-v21.png"
               curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-shadow.png
               cmp /tmp/mvp-live-shadow.png "_mvp/assets/$asset"
             done

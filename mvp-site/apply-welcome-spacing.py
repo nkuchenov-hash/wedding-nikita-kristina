@@ -242,16 +242,48 @@ def complete_shadow_edges(raw,w,h,W,H):
         for reverse in (False,True): repair(horizontal,reverse)
     return alpha
 
+# A single botanical branch: one continuous stem, alternating leaves and
+# sparse lateral twigs. No crop, duplicated branch, or artificial edge caps.
+def single_birch_shadow():
+    stem='<path d="M602 210 C545 205 505 186 456 195 S370 226 322 211 S236 171 189 181 S116 211 66 192" fill="none" stroke="#000" stroke-width="4.4" stroke-linecap="round"/>'
+    twigs=[
+        ('M539 201 Q523 155 490 132',[(490,132,-135,45,24),(515,161,-70,43,23)]),
+        ('M488 195 Q475 232 447 258',[(447,258,132,44,24),(468,230,58,40,22)]),
+        ('M425 204 Q411 163 380 138',[(380,138,-140,46,24),(402,164,-73,42,22)]),
+        ('M372 218 Q345 248 311 266',[(311,266,145,47,24),(344,245,65,41,23)]),
+        ('M309 206 Q291 163 263 147',[(263,147,-130,43,23),(287,176,-75,38,21)]),
+        ('M239 181 Q215 216 185 231',[(185,231,142,40,22),(214,206,62,35,19)]),
+        ('M177 184 Q162 152 134 143',[(134,143,-144,39,20)]),
+        ('M122 197 Q103 228 80 239',[(80,239,142,33,18)]),
+    ]
+    def leaf(x,y,angle,length,width):
+        # Tapered birch-like leaf with a subtly irregular serrated outline.
+        L=length; W=width
+        outline='M0 0 Q '+str(.13*L)+' '+str(-.27*W)+' '+str(.26*L)+' '+str(-.41*W)
+        for t,v in [(0.34,-.48),(.39,-.40),(.46,-.50),(.51,-.39),(.58,-.43),(.63,-.31),(.72,-.34),(.78,-.21),(.86,-.20),(1,0),(.86,.19),(.78,.20),(.72,.31),(.63,.29),(.58,.42),(.51,.37),(.46,.48),(.39,.39),(.34,.44)]:
+            outline+=' L %.2f %.2f'%(t*L,v*W)
+        outline+=' Q %.2f %.2f 0 0 Z'%(.12*L,.23*W)
+        return '<path d="'+outline+'" transform="translate(%s %s) rotate(%s)" fill="#000"/>'%(x,y,angle)
+    svg=['<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">',stem]
+    for path,leaves in twigs:
+        svg.append('<path d="'+path+'" stroke="#000" stroke-width="2.1" stroke-linecap="round" fill="none"/>')
+        for args in leaves: svg.append(leaf(*args))
+    svg.append(leaf(66,192,188,42,23))
+    svg.append('</svg>')
+    return subprocess.check_output([convert,'-background','none','svg:-','-alpha','extract','-depth','8','gray:-'],input=''.join(svg).encode())
+
 for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',False)]:
     source_file=Path('_mvp/assets')/(source+'.png')
     W,H=640,420
-    args=[convert,str(source_file),'-trim','+repage']
-    if flip:args+=['-flop']
-    args+=['-resize','592x344']
-    w,h=map(int,subprocess.check_output(args+['-format','%w %h','info:']).split())
-    raw=subprocess.check_output(args+['-alpha','extract','-depth','8','gray:-'])
-    assert len(raw)==w*h and w<=592 and h<=344
-    restored=complete_shadow_edges(raw,w,h,W,H)
+    if kind=='upper':
+        restored=single_birch_shadow()
+        assert len(restored)==W*H and max(restored)>200
+    else:
+        args=[convert,str(source_file),'-trim','+repage','-resize','592x344']
+        w,h=map(int,subprocess.check_output(args+['-format','%w %h','info:']).split())
+        raw=subprocess.check_output(args+['-alpha','extract','-depth','8','gray:-'])
+        assert len(raw)==w*h and w<=592 and h<=344
+        restored=complete_shadow_edges(raw,w,h,W,H)
     rgba=bytearray(W*H*4)
     rgba[3::4]=restored
     parts=[bytearray(W*H*4) for i in range(3)]
@@ -269,14 +301,14 @@ for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',
                 parts[k][j:j+4]=bytes((79,82,51,round(255*alpha*w)))
             assert abs(sum(part[j+3] for part in parts)-rgba[j+3])<=2
     for k,raw in enumerate(parts):
-        dest=Path('_mvp/assets')/f'welcome-shadow-{kind}-{k}-v20.png'
+        dest=Path('_mvp/assets')/f'welcome-shadow-{kind}-{k}-v21.png'
         subprocess.run([convert,'-size',f'{W}x{H}','-depth','8','rgba:-','-channel','A','-blur','0x2.6','+channel','-strip','PNG32:'+str(dest)],input=raw,check=True)
         assert dest.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
         assert dest.stat().st_size<400000
         # All texture borders must be transparent, including the branch root.
         edge_alpha=subprocess.check_output([convert,str(dest),'-alpha','extract','-depth','8','gray:-'])
         assert max(edge_alpha[:W]+edge_alpha[-W:]+edge_alpha[::W]+edge_alpha[W-1::W])<=2, dest
-script.write_text(script.read_text()+'\n'+"\n// Visibility only: no requestAnimationFrame, no animation-related JS.\n(()=>{\n const section=document.querySelector('.welcome');\n if(!section||section.querySelector('.welcome-shadow-layer'))return;\n const layer=document.createElement('div');layer.className='welcome-shadow-layer';layer.setAttribute('aria-hidden','true');\n for(const kind of ['upper','lower']){\n  const branch=document.createElement('div');branch.className='welcome-shadow-branch welcome-shadow-'+kind;\n  for(let i=0;i<3;i++){const img=document.createElement('img');img.className='welcome-shadow-piece';img.alt='';img.decoding='async';img.src='assets/welcome-shadow-'+kind+'-'+i+'-v20.png';img.draggable=false;branch.append(img)}\n  layer.append(branch);\n }\n section.prepend(layer);\n function align(){const r=section.getBoundingClientRect();layer.style.setProperty('--shadow-left',(-r.left)+'px');layer.style.setProperty('--shadow-width',document.documentElement.clientWidth+'px')}\n align();window.addEventListener('resize',align,{passive:true});\n if('ResizeObserver'in window)new ResizeObserver(align).observe(section);\n let visible=true;\n function sync(){layer.classList.toggle('is-visible',visible&&!document.hidden)}\n document.addEventListener('visibilitychange',sync);\n if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'0px'}).observe(section);\n sync();\n})();\n")
+script.write_text(script.read_text()+'\n'+"\n// Visibility only: no requestAnimationFrame, no animation-related JS.\n(()=>{\n const section=document.querySelector('.welcome');\n if(!section||section.querySelector('.welcome-shadow-layer'))return;\n const layer=document.createElement('div');layer.className='welcome-shadow-layer';layer.setAttribute('aria-hidden','true');\n for(const kind of ['upper','lower']){\n  const branch=document.createElement('div');branch.className='welcome-shadow-branch welcome-shadow-'+kind;\n  for(let i=0;i<3;i++){const img=document.createElement('img');img.className='welcome-shadow-piece';img.alt='';img.decoding='async';img.src='assets/welcome-shadow-'+kind+'-'+i+'-v21.png';img.draggable=false;branch.append(img)}\n  layer.append(branch);\n }\n section.prepend(layer);\n function align(){const r=section.getBoundingClientRect();layer.style.setProperty('--shadow-left',(-r.left)+'px');layer.style.setProperty('--shadow-width',document.documentElement.clientWidth+'px')}\n align();window.addEventListener('resize',align,{passive:true});\n if('ResizeObserver'in window)new ResizeObserver(align).observe(section);\n let visible=true;\n function sync(){layer.classList.toggle('is-visible',visible&&!document.hidden)}\n document.addEventListener('visibilitychange',sync);\n if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'0px'}).observe(section);\n sync();\n})();\n")
 
 # Approved panorama replacement, 2026-11-26. Preserve the exact previous
 # published skyline as a standalone rollback asset. No markup/CSS changes.
