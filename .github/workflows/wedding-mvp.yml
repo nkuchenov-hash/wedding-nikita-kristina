@@ -125,6 +125,11 @@ jobs:
           # Match the actual menu labels rather than assuming a class name in the archived package.
           html,count=re.subn(r'<(a|button)\b([^>]*)>(.*?)</\1>',compact_link,html,flags=re.S|re.I)
           assert html.count('mvp-compact-nav-link')==5, 'Navigation items not found'
+          # Remove the standalone Details section and its navigation item, preserving Locations.
+          html,removed_details=re.subn(r'<section\b(?=[^>]*\bclass="[^"]*\bdetails\b)[^>]*>.*?</section>','',html,count=1,flags=re.S|re.I)
+          assert removed_details==1, 'Details section missing from archived markup'
+          html=re.sub(r'<(a|button)\b[^>]*>\s*Детали\s*</\1>','',html,flags=re.S|re.I)
+          assert html.count('mvp-compact-nav-link')==4
           with css.open('a') as f:
               f.write('\n/* Compact desktop navigation; mobile untouched. */\n@media(min-width:701px){\n.mvp-compact-nav-link{font-size:clamp(14px,1.1vw,18px)!important;line-height:1.2!important;padding-block:6px!important;flex:0 0 auto!important;width:auto!important;}\n:has(> .mvp-compact-nav-link ~ .mvp-compact-nav-link){display:flex!important;justify-content:center!important;align-items:center!important;column-gap:clamp(22px,2.7vw,44px)!important;height:auto!important;min-height:0!important;padding-block:8px!important;}\n}\n')
           assert html.count('data-photo-slot=')==7
@@ -246,6 +251,7 @@ jobs:
               const p=await b.newPage();
               await p.setViewport({width,height,deviceScaleFactor:1});
               await p.goto('http://127.0.0.1:4178/',{waitUntil:'domcontentloaded',timeout:30000});
+              if(await p.$eval('html',e=>e.lang)==='en')await p.$eval('.mvp-language [data-lang=ru]',e=>e.click());
               const report=await p.evaluate(async()=>{
                 await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
                 return {bad:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src),overflow:document.documentElement.scrollWidth>innerWidth};
@@ -255,7 +261,7 @@ jobs:
               if(name!=='mobile'){
                 const nav=await p.evaluate(()=>Array.from(document.querySelectorAll('.mvp-compact-nav-link')).filter(e=>e.getClientRects().length).map(e=>({label:e.textContent.trim(),size:parseFloat(getComputedStyle(e).fontSize),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
                 console.log('COMPACT_NAV',JSON.stringify(nav));
-                assert.ok(nav.length===5 && nav.every(e=>e.size<=18 && e.size>=14));
+                assert.ok(nav.length===4 && nav.every(e=>e.size<=18 && e.size>=14));
                 assert.ok(Math.max(...nav.map(e=>e.right))-Math.min(...nav.map(e=>e.left))<=width*.66,JSON.stringify(nav));
               }
               if(name==='desktop'){
@@ -409,9 +415,12 @@ jobs:
                 await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/hover.png'});
                 await p.mouse.move(0,0);
               }
-              await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.getClientRects().length),true);
-              assert.equal(await p.$eval('#reply',d=>d.open),false);
+              assert.equal(await p.$('.details'),null);
+              assert.equal(await p.$('.rsvp-cta'),null);
+              assert.equal(await p.$('#reply'),null);
+              assert.equal(await p.$eval('#guest-rsvp .guest-attendance',e=>!!e.getClientRects().length),true);
+              await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),2);
               assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=attendance]').length),2);
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
@@ -432,7 +441,7 @@ jobs:
               assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
               await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp legend',e=>e.textContent),'Will you be able to join us?');
-              assert.equal(await p.$eval('#reply',d=>d.open),false);
+              assert.equal(await p.$('#reply'),null);
               await p.reload({waitUntil:'domcontentloaded'});
               assert.equal(await p.$eval('html',e=>e.lang),'en');
               await p.click('.mvp-language [data-lang=ru]');
@@ -440,7 +449,7 @@ jobs:
               assert.equal(await p.$eval('html',e=>e.lang),'ru');
               await p.goto('http://127.0.0.1:4178/?guest=fredis&lang=ru',{waitUntil:'domcontentloaded'});
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Дорогой Фредис!/);
-              assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Фредис/);
+              assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.textContent),/Фредис/);
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),false);
@@ -449,7 +458,7 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
               await p.$eval('#guest-rsvp button[type=submit]',e=>e.click());
               assert.match(await p.$eval('#guest-rsvp output',e=>e.textContent),/не отправлен/);
-              await p.click('.mvp-language [data-lang=en]');
+              await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Dear Fredis!/);
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Fredis/);
               await p.close();
