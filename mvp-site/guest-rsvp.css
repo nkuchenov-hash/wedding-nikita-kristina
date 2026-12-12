@@ -302,7 +302,21 @@ html body .program .day-copy h3,
 html body .rsvp .rsvp-content h2,
 html body #guest-rsvp .guest-yes-reaction h3,
 html.programme-view body .programme-detail .programme-description h3 {
-  font-weight:400!important;
+  font-weight:500!important;
   font-synthesis:style!important;
-  -webkit-text-stroke:0!important;
+  -webkit-text-stroke:0.006em currentColor!important;
+  paint-order:stroke fill;
 }
+
+/* Strengthen display hierarchy by contrast, not faux bold or shadows. */
+html body .welcome .welcome-text h2,
+html body .program h2,
+html body .program .day-copy h3,
+html body .rsvp .rsvp-content h2,
+html body #guest-rsvp .guest-yes-reaction h3,
+html.programme-view body .programme-detail .programme-description h3 {
+  color:#263a27!important;
+  text-shadow:none!important;
+}
+html body .welcome .welcome-text h2{letter-spacing:-.025em!important}
+html body .hero .hero-text h1{color:#fff9e9!important}
