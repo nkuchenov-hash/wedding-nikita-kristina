@@ -39,6 +39,7 @@ jobs:
           python3 mvp-site/apply-welcome-spacing.py
           cat mvp-site/hero-polish.css >> _mvp/style.css
           cat mvp-site/welcome-editorial.css >> _mvp/style.css
+          cp mvp-site/compare.html _mvp/compare.html
           test -s _mvp/index.html
           node --check _mvp/script.js
           python3 - <<'PY'
@@ -217,6 +218,22 @@ jobs:
               await p.close();
               console.log('BROWSER_TEST_OK',name);
             }
+            const comparison=await b.newPage();
+            await comparison.setViewport({width:1440,height:900,deviceScaleFactor:1});
+            await comparison.goto('http://127.0.0.1:4178/compare.html',{waitUntil:'networkidle0'});
+            await comparison.waitForFunction(()=>['desktop','mobile'].every(id=>document.getElementById(id).contentDocument?.querySelector('.hero')));
+            const views=await comparison.evaluate(()=>['desktop','mobile'].map(id=>{
+              const f=document.getElementById(id),w=f.contentWindow;
+              return {id,width:w.innerWidth,height:w.innerHeight,mobile:w.matchMedia('(max-width:700px)').matches,box:f.parentElement.getBoundingClientRect().toJSON()};
+            }));
+            assert.deepEqual(views.map(v=>[v.width,v.height,v.mobile]),[[1366,768,false],[390,844,true]]);
+            assert.ok(views[0].box.right<views[1].box.left&&views[1].box.right<=1440&&views.every(v=>v.box.bottom<=900));
+            await comparison.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/compare-1440.png'});
+            const old=await comparison.$eval('#desktop',e=>e.src);
+            await comparison.click('#refresh');
+            await comparison.waitForFunction(old=>document.getElementById('desktop').src!==old,{},old);
+            await comparison.close();
+            console.log('DUAL_VIEWPORT_OK',JSON.stringify(views));
           }finally{await b.close()}
           JS
           node check.mjs
@@ -273,4 +290,6 @@ jobs:
           done
           curl -fsSL --retry 3 --max-time 20 "$BASE/style.css?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.css
           cmp /tmp/mvp-live.css _mvp/style.css
+          curl -fsSL --retry 3 --max-time 20 "$BASE/compare.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-compare.html
+          cmp /tmp/mvp-live-compare.html _mvp/compare.html
           echo ONLINE_MVP_VERIFIED
