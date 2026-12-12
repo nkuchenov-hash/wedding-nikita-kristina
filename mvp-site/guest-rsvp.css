@@ -120,3 +120,31 @@
 .programme-day-link{margin:2px auto 0}
 .program .day-shell[hidden]{display:none!important}
 @media(max-width:700px){.rsvp{padding-inline:3%!important}.rsvp .rsvp-content{padding:36px 20px 44px!important}.rsvp .rsvp-content::before{border-radius:9% 5% 7% 4% / 1.5% 2% 1.6% 2.2%}#guest-rsvp{padding-inline:0!important}#guest-rsvp .guest-day-link{margin-left:66px}.programme-day-link{font-size:16px}}
+
+html.programme-view .welcome,html.programme-view .rsvp,html.programme-view .bridge-scene,html.programme-view .program .days{display:none!important}
+html.programme-view .program{margin-top:clamp(36px,5vw,72px)!important;margin-bottom:clamp(60px,8vw,110px)!important}
+html.programme-view .hero{height:clamp(170px,19vw,280px)!important;min-height:0!important;padding:0!important;display:block!important;overflow:hidden!important}
+html.programme-view .hero .hero-couple,html.programme-view .hero .hero-skyline,html.programme-view .hero .hero-cta,html.programme-view .hero .hero-date,html.programme-view .hero .hero-announcement,html.programme-view .hero .hero-place,html.programme-view .hero .divider,html.programme-view .hero .hero-leaves{display:none!important}
+html.programme-view .hero .hero-bg{height:100%!important;width:100%!important;object-fit:cover!important;object-position:center 25%!important;mask-image:none!important;clip-path:none!important}
+html.programme-view .hero .hero-text{position:absolute!important;inset:auto 10% 18%!important;margin:0!important;width:auto!important}
+html.programme-view .hero h1{font-size:clamp(40px,5vw,75px)!important;line-height:1!important;letter-spacing:-.03em}
+html.programme-view .hero .nav{top:12px!important}
+html.programme-view .hero .hero-top-left{width:18%!important;top:-35%!important;left:-3%!important}
+html.programme-view .hero .hero-birch{width:15%!important}
+html.programme-view .program h2{white-space:normal!important;text-wrap:balance;font-size:clamp(36px,5.2vw,68px)!important}
+.programme-detail{max-width:1160px;margin:32px auto 0}
+.programme-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:28px;border-bottom:1px solid #87927877}
+.programme-tabs button{font:500 clamp(18px,2.1vw,26px)/1.2 var(--serif,serif);color:var(--ink);background:transparent;border:0;border-bottom:3px solid transparent;padding:14px 6px;min-height:48px;cursor:pointer}
+.programme-tabs button[aria-selected=true]{border-bottom-color:#52653a;background:#e8ebdc;border-radius:12px 12px 0 0}
+.programme-paper{display:grid;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);gap:clamp(26px,4vw,60px);padding:clamp(24px,4vw,60px);background:#fffaf0;border-radius:4% 2% 5% 3% / 3% 4% 2% 3%;box-shadow:0 10px 24px #594b3017;align-items:start}
+.programme-image img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6% 3% 5% 4% / 4% 6% 3% 5%}
+.programme-description{min-width:0;color:var(--ink);font-size:18px;line-height:1.55}
+.programme-description p{margin:0 0 16px}
+.programme-description .programme-kicker{font-size:16px;letter-spacing:.04em}
+.programme-description h3{font:italic 400 clamp(35px,4vw,54px)/1.1 var(--serif,serif);margin:0 0 12px;text-wrap:balance}
+.programme-description .programme-place{font-weight:bold;font-size:17px}
+.programme-description h4{font:500 26px/1.2 var(--serif,serif);margin:24px 0 6px}
+.programme-description .programme-personal{border-left:2px solid #879278;padding:12px 0 12px 16px}
+.programme-description .programme-personal[hidden]{display:none}
+.programme-reply{margin-top:10px;font-size:18px!important}
+@media(max-width:700px){html.programme-view .hero .hero-text{inset:auto 12% 18%!important}html.programme-view .hero .hero-top-left{width:34%!important;top:-30%!important}html.programme-view .hero .hero-birch{width:28%!important}html.programme-view .hero .nav{top:60px!important}.programme-detail{margin-top:24px}.programme-tabs{gap:2px;margin-bottom:20px}.programme-tabs button{font-size:16px;padding:12px 2px}.programme-paper{grid-template-columns:1fr;gap:24px;padding:20px}.programme-image img{aspect-ratio:1.6}.programme-description{font-size:16px}.programme-description h3{font-size:34px}}
