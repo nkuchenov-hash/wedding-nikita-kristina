@@ -42,13 +42,23 @@
     <button class="guest-submit" type="submit" data-ru="Отправить ответ" data-en="Send response">Отправить ответ</button>
     <small data-ru="Предпросмотр: ответы пока не сохраняются." data-en="Preview: responses are not saved yet.">Предпросмотр: ответы пока не сохраняются.</small>
     <output aria-live="polite"></output></div>`;
-  section.append(form);
+  const oldButton=section.querySelector('.rsvp-cta');
+  if(oldButton){oldButton.replaceWith(form);}else{section.append(form);}
+  const oldDialog=document.querySelector('#reply');
+  if(oldDialog)oldDialog.remove();
+  for(const el of document.querySelectorAll('.hero-cta,.mvp-compact-nav-link')){
+    if(!el.matches('.hero-cta')&&!['Ответить','RSVP'].includes(el.textContent.trim()))continue;
+    if(el.tagName==='A')el.href='#guest-rsvp';
+    el.removeAttribute('aria-haspopup');el.removeAttribute('aria-controls');
+  }
+  const sectionHeading=section.querySelector('h2,h3');
   const none=form.querySelector('[value=none]'),yes=form.querySelector('[value=yes]'),extra=form.querySelector('.guest-extra'),finish=form.querySelector('.guest-finish'),events=[...form.querySelectorAll('[name=event]')],out=form.querySelector('output');
   const syncLanguage=()=>{
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
-    form.querySelector('.guest-personal-note').textContent=guest?(en?guest.endEn:guest.endRu):(en?'We look forward to hearing from you!':'Будем ждать вашего ответа!');
+    if(sectionHeading&&guest)sectionHeading.textContent=en?'Fredis, we’d love to see you!':'Фредис, будем рады видеть тебя!';
+    form.querySelector('.guest-personal-note').textContent=guest?(none.checked?(en?'Fredis, thank you for letting us know!':'Фредис, спасибо, что сообщил!'):(en?'Fredis, we can’t wait to see you!':'Фредис, с нетерпением ждём встречи!')):(en?'Thank you for your response!':'Спасибо за ответ!');
     if(out.dataset.state==='preview')out.textContent=en?'Preview only. Your response has not been submitted.':'Предпросмотр: ответ не отправлен.';
     if(out.dataset.state==='missing')out.textContent=en?'Please select at least one event.':'Выбери хотя бы одно мероприятие.';
   };
@@ -58,7 +68,7 @@
       finish.hidden=!(yes.checked||none.checked);
       for(const el of extra.querySelectorAll('input,textarea'))el.disabled=!yes.checked;
     }
-    out.textContent='';delete out.dataset.state;
+    out.textContent='';delete out.dataset.state;syncLanguage();
   });
   for(const el of extra.querySelectorAll('input,textarea'))el.disabled=true;
   form.addEventListener('submit',e=>{e.preventDefault();out.dataset.state=none.checked||(yes.checked&&events.some(x=>x.checked))?'preview':'missing';syncLanguage()});
