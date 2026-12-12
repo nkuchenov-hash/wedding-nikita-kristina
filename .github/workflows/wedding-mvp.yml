@@ -512,7 +512,7 @@ jobs:
               await p.goto('http://127.0.0.1:4178/program.html?day=17&guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
               assert.match(await p.$eval('.programme-detail',e=>e.innerText),/Как добраться/);
               assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),'17');
-              assert.equal(await p.$eval('.programme-tabs button',es=>es.length),4);
+              assert.equal(await p.evaluate(()=>document.querySelectorAll('.programme-tabs button').length),4);
               await p.click('.programme-tabs [data-day="20"]');
               assert.match(await p.$eval('.programme-description',e=>e.innerText),/Александровский парк/);
               assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
