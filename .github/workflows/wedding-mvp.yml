@@ -97,10 +97,10 @@ jobs:
           # Add registration using the existing approved event-card template.
           first=re.search(r'<div class="day-shell"[^>]*>\s*<article class="day">.*?</article>\s*</div>',html,re.S)
           assert first, 'Schedule card template missing'
-          registration=first.group(0).replace('day-18','day-17').replace('day-petersburg-reference.png','day-maryino-reference.png').replace('Петербургская набережная','Усадебный парк').replace('18 июня','17 июня').replace('Вечер в городе<br>и развод мостов','Официальная регистрация<br>для близких').replace('</svg>Санкт-Петербург</small>','</svg>Усадьба Марьино</small>')
+          registration=first.group(0).replace('day-18','day-17').replace('day-petersburg-reference.png','day-maryino-reference.png').replace('Петербургская набережная','Усадебный парк').replace('18 июня','17 июня').replace('Вечер в городе<br>и развод мостов','Официальная регистрация').replace('</svg>Санкт-Петербург</small>','</svg>Усадьба Марьино</small>')
           assert '17 июня' in registration and 'Усадьба Марьино' in registration
           html=html[:first.start()]+registration+html[first.start():]
-          html=html.replace('18 — 20 июня 2027','17 — 20 июня 2027').replace('Приглашаем вас провести с нами три дня в Санкт-Петербурге. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.','Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.').replace('18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.','17 июня — регистрация в Марьино для близких. 18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
+          html=html.replace('18 — 20 июня 2027','17 — 20 июня 2027').replace('Приглашаем вас провести с нами три дня в Санкт-Петербурге. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.','Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.').replace('18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.','17 июня — регистрация в Марьино. 18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
           assert re.findall(r'<h3>(\d+ июня)</h3>',html)==['17 июня','18 июня','19 июня','20 июня']
           assert 'Мы женимся!</p><p class="hero-date">17 — 20 июня 2027' in html
           assert 'Александровский парк' in html
@@ -172,13 +172,13 @@ jobs:
               'Главная':'Home','Программа':'Schedule','Локации':'Locations','Детали':'Details','Ответить':'RSVP',
               'Ответить на приглашение':'RSVP','Дорогие друзья!':'Dear friends!',
               'Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.':'Join us for these special days. On 20 June, we will celebrate our wedding in Alexandrovsky Park.',
-              'Программа наших дней':'Wedding weekend','17 июня':'17 June','Официальная регистрация':'Official wedding registration','для близких':'For close family and friends','Усадьба Марьино':'Maryino Estate','Усадебный парк':'Estate park','18 июня':'18 June','19 июня':'19 June','20 июня':'20 June',
+              'Программа наших дней':'Wedding weekend','17 июня':'17 June','Официальная регистрация':'Official wedding registration','Усадьба Марьино':'Maryino Estate','Усадебный парк':'Estate park','18 июня':'18 June','19 июня':'19 June','20 июня':'20 June',
               'Вечер в городе':'An evening in the city','и развод мостов':'and the opening of the drawbridges',
               'Свободный день':'Free day','и отдых':'and relaxation',
               'Торжественная часть':'Wedding celebration','и свадебный банкет':'and reception',
               'Александровский парк':'Alexandrovsky Park','Будете с нами?':'Will you join us?',
               'Пожалуйста, подтвердите своё участие,':'Please RSVP','чтобы мы могли лучше подготовиться.':'so we can plan for you.',
-              '17 июня — регистрация в Марьино для близких. 18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.':'17 June — wedding registration at Maryino for close family and friends. 18 June — an evening in the city and the opening of the drawbridges. 19 June — a free day to relax. 20 June — wedding celebration in Alexandrovsky Park, Saint Petersburg. Times to be confirmed.',
+              '17 июня — регистрация в Марьино. 18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.':'17 June — wedding registration at Maryino. 18 June — an evening in the city and the opening of the drawbridges. 19 June — a free day to relax. 20 June — wedding celebration in Alexandrovsky Park, Saint Petersburg. Times to be confirmed.',
               'Ваше имя':'Your name','Ваш ответ':'Your response','Да, буду':'Yes, I will attend','К сожалению, не смогу':'Unfortunately, I cannot attend',
               'Подтвердить':'Confirm','Предварительная анкета. Ответы не сохраняются.':'Preview form. Responses are not saved.',
               'Ответ показан в режиме предпросмотра. Данные не отправлены.':'Preview only. Your response has not been submitted.',
