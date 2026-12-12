@@ -23,3 +23,11 @@
 #guest-rsvp small,#guest-rsvp output{text-align:center;font-size:16px;line-height:1.4}
 #guest-rsvp output:empty{display:none}
 @media(max-width:700px){#guest-rsvp{width:min(100%,420px);padding-inline:16px;gap:20px}#guest-rsvp label{min-height:32px}#guest-rsvp .guest-drinks{grid-template-columns:1fr}}
+
+#guest-rsvp .guest-finish{display:grid;gap:18px}
+#guest-rsvp [hidden]{display:none!important}
+#guest-rsvp input[type=radio]{flex:0 0 20px;width:20px;height:20px;accent-color:#435637;margin:0}
+#guest-rsvp .guest-program-note{border-top:1px solid currentColor;border-bottom:1px solid currentColor;padding-block:16px;display:grid;gap:10px}
+#guest-rsvp .guest-program-note p{font-size:16px!important;line-height:1.55!important;text-align:left!important;margin:0!important;max-width:none!important}
+#guest-rsvp .guest-events label>span{display:grid;gap:3px}
+#guest-rsvp .guest-events label small{text-align:left;font-size:16px;opacity:.85}
