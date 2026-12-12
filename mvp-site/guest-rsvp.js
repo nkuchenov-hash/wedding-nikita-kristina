@@ -42,6 +42,7 @@
       <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (если есть)" data-en="Dietary requirements or allergies (if any)">Пищевые ограничения или аллергии (если есть)</span><input type="text" name="diet" maxlength="250"></label>
     </div>
     <div class="guest-finish" hidden>
+    <fieldset class="guest-delegated" hidden><legend data-ru="Хочешь подтвердить участие кого-то ещё?" data-en="Would you like to RSVP for anyone else?">Хочешь подтвердить участие кого-то ещё?</legend><p class="guest-delegated-help" data-ru="Если кто-то попросил тебя ответить за него, выбери его из списка. Это необязательно." data-en="If someone has asked you to reply for them, select their name. This is optional."></p><div class="guest-delegated-picker"><select class="guest-person-select" aria-label="Выбрать гостя"></select><button type="button" class="guest-add-person" data-ru="Добавить" data-en="Add">Добавить</button></div><div class="guest-delegated-list"></div></fieldset>
     <label class="guest-field"><span data-ru="Комментарий (необязательно)" data-en="Comment (optional)">Комментарий (необязательно)</span><textarea name="comment" rows="2" maxlength="500"></textarea></label>
     <p class="guest-personal-note"></p>
     <button class="guest-submit" type="submit" data-ru="Отправить ответ" data-en="Send response">Отправить ответ</button>
@@ -88,9 +89,43 @@
     for(const input of companion.querySelectorAll('input'))input.disabled=!withGuest;
     companionName.required=withGuest;
   }
+  const delegated=form.querySelector('.guest-delegated'),picker=delegated.querySelector('select'),addPerson=delegated.querySelector('button'),personList=delegated.querySelector('.guest-delegated-list');
+  const directory=guest?(window.weddingGuestDirectory||[]).filter(x=>x.id!==key):[];
+  const added=new Map();
+  delegated.hidden=!directory.length;
+  function refreshPicker(){
+    const en=document.documentElement.lang==='en',value=picker.value;
+    picker.replaceChildren(new Option(en?'Select a guest':'Выбрать гостя',''));
+    for(const person of directory)if(!added.has(person.id))picker.add(new Option(en?person.en:person.ru,person.id));
+    if([...picker.options].some(o=>o.value===value))picker.value=value;
+    picker.setAttribute('aria-label',en?'Select a guest':'Выбрать гостя');
+    addPerson.disabled=!picker.value;
+    picker.disabled=picker.options.length===1;
+  }
+  picker.addEventListener('change',()=>{addPerson.disabled=!picker.value});
+  addPerson.addEventListener('click',()=>{
+    const person=directory.find(x=>x.id===picker.value);if(!person||added.has(person.id))return;
+    const block=document.createElement('fieldset');block.className='guest-delegated-person';block.dataset.guestId=person.id;
+    const mode=person.registration||demos[person.id]?.registration||'interest';
+    block.innerHTML=`<legend data-ru="${person.ru}" data-en="${person.en}"></legend><button type="button" class="guest-remove-person" data-ru="Убрать" data-en="Remove"></button>
+    <label><input type="radio" name="delegated_${person.id}_attendance" value="yes" required><span data-ru="Будет присутствовать" data-en="Will attend"></span></label>
+    <label><input type="radio" name="delegated_${person.id}_attendance" value="no" required><span data-ru="Не сможет" data-en="Can’t attend"></span></label>
+    <div class="guest-delegated-days" hidden><p data-ru="В какие дни?" data-en="Which days?"></p>
+    ${mode==='hidden'?'':`<label><input type="checkbox" name="delegated_${person.id}_${mode==='invited'?'event':'interest'}" value="17"><span data-ru="${mode==='invited'?'17 июня — регистрация':'17 июня — хотел(а) бы присоединиться'}" data-en="${mode==='invited'?'17 June — registration':'17 June — interested in joining'}"></span></label>`}
+    <label><input type="checkbox" name="delegated_${person.id}_event" value="18"><span data-ru="18 июня — вечер в Петербурге" data-en="18 June — evening in Saint Petersburg"></span></label>
+    <label><input type="checkbox" name="delegated_${person.id}_event" value="20"><span data-ru="20 июня — свадебное торжество" data-en="20 June — wedding celebration"></span></label>
+    <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (если есть)" data-en="Dietary requirements or allergies (if any)"></span><input type="text" name="delegated_${person.id}_diet" maxlength="250"></label></div>`;
+    added.set(person.id,block);personList.append(block);
+    const days=block.querySelector('.guest-delegated-days');
+    function syncDays(){const active=block.querySelector('input[type=radio][value=yes]').checked;days.hidden=!active;for(const input of days.querySelectorAll('input'))input.disabled=!active}
+    block.addEventListener('change',syncDays);syncDays();
+    block.querySelector('button').onclick=()=>{added.delete(person.id);block.remove();refreshPicker()};
+    refreshPicker();syncLanguage();
+  });
   const syncLanguage=()=>{
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
+    refreshPicker();
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
     const detailUrl=new URL('program.html?day=17',location.href);
     if(guest)detailUrl.searchParams.set('guest',key);
@@ -120,6 +155,7 @@
     form.querySelector('.guest-personal-note').textContent=guest?(none.checked?(en?guest.noEn:guest.noRu):(en?guest.endEn:guest.endRu)):(en?'Thank you for your response!':'Спасибо за ответ!');
     if(out.dataset.state==='preview')out.textContent=en?'Preview only. Your response has not been submitted.':'Предпросмотр: ответ не отправлен.';
     if(out.dataset.state==='companion-missing')out.textContent=en?'Select at least one event for your guest.':'Отметь хотя бы одно мероприятие для +1.';
+    if(out.dataset.state==='delegated-missing')out.textContent=en?'Select at least one day for each guest who will attend.':'Отметь хотя бы один день для каждого гостя, который будет присутствовать.';
     if(out.dataset.state==='missing')out.textContent=en?'Please select at least one event.':'Выбери хотя бы одно мероприятие.';
   };
   form.addEventListener('change',e=>{
@@ -132,7 +168,7 @@
   });
   for(const el of extra.querySelectorAll('input,textarea'))el.disabled=true;
   syncParty();
-  form.addEventListener('submit',e=>{e.preventDefault();out.dataset.state=none.checked?'preview':!events.some(x=>x.checked)&&!form.querySelector('[name=registration_interest]')?.checked?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'preview';syncLanguage()});
+  form.addEventListener('submit',e=>{e.preventDefault();const missingOther=[...added.values()].some(b=>b.querySelector('input[type=radio][value=yes]').checked&&!b.querySelector('.guest-delegated-days input[type=checkbox]:checked'));out.dataset.state=missingOther?'delegated-missing':none.checked?'preview':!events.some(x=>x.checked)&&!form.querySelector('[name=registration_interest]')?.checked?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'preview';syncLanguage()});
   document.addEventListener('click',e=>{
     const button=e.target.closest('.hero-cta,.rsvp-cta,.mvp-compact-nav-link');
     if(!button)return;
