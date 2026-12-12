@@ -57,7 +57,12 @@
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
-    if(sectionHeading&&guest)sectionHeading.textContent=en?'Fredis, we’d love to see you!':'Фредис, будем рады видеть тебя!';
+    if(sectionHeading){
+      sectionHeading.textContent=guest?(en?'Fredis, shall we celebrate together?':'Фредис, отпразднуем вместе?'):(en?'Will you celebrate with us?':'Отпразднуем вместе?');
+      sectionHeading.id='guest-rsvp-heading';
+      form.querySelector('.guest-attendance').setAttribute('aria-labelledby',sectionHeading.id);
+      form.querySelector('.guest-attendance legend').hidden=true;
+    }
     form.querySelector('.guest-personal-note').textContent=guest?(none.checked?(en?'Fredis, thank you for letting us know!':'Фредис, спасибо, что сообщил!'):(en?'Fredis, we can’t wait to see you!':'Фредис, с нетерпением ждём встречи!')):(en?'Thank you for your response!':'Спасибо за ответ!');
     if(out.dataset.state==='preview')out.textContent=en?'Preview only. Your response has not been submitted.':'Предпросмотр: ответ не отправлен.';
     if(out.dataset.state==='missing')out.textContent=en?'Please select at least one event.':'Выбери хотя бы одно мероприятие.';
