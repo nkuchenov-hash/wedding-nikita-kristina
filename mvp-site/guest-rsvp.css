@@ -72,3 +72,22 @@
 .rsvp .rsvp-content>p{font-size:clamp(16px,1.7vw,21px)!important;line-height:1.5!important;margin:18px auto 24px!important;max-width:560px}
 #guest-rsvp{margin:28px auto 0!important}
 @media(max-width:700px){.rsvp{padding-inline:6%!important}.rsvp h2{font-size:clamp(34px,9vw,46px)!important}}
+
+/* Large, readable controls with generous touch targets. */
+#guest-rsvp input[type=checkbox],#guest-rsvp input[type=radio]{
+  appearance:none;-webkit-appearance:none;box-sizing:border-box;
+  flex:0 0 28px!important;width:28px!important;height:28px!important;
+  display:grid;place-content:center;border:1.5px solid #687c51;border-radius:6px;
+  background:#fffaf0;color:#435637;cursor:pointer;margin:0!important;
+}
+#guest-rsvp input[type=radio]{border-radius:50%}
+#guest-rsvp input[type=checkbox]:checked{background:#435637;border-color:#435637}
+#guest-rsvp input[type=checkbox]:checked::before{content:"";width:13px;height:7px;border:solid #fffaf0;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
+#guest-rsvp input[type=radio]:checked::before{content:"";width:16px;height:16px;border-radius:50%;background:#435637}
+#guest-rsvp fieldset label{min-height:44px!important;gap:14px!important;padding-block:6px;font-size:clamp(17px,1.4vw,20px)!important;line-height:1.45}
+#guest-rsvp fieldset label>span{min-width:0}
+#guest-rsvp fieldset{gap:8px!important}
+@media(max-width:700px){
+ #guest-rsvp input[type=checkbox],#guest-rsvp input[type=radio]{width:32px!important;height:32px!important;flex-basis:32px!important}
+ #guest-rsvp fieldset label{min-height:48px!important;font-size:17px!important}
+}
