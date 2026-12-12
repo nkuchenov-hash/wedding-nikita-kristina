@@ -331,7 +331,7 @@ jobs:
           cmp /tmp/mvp-live-compare.html _mvp/compare.html
           for kind in upper lower; do
             for n in 0 1 2; do
-              asset="welcome-shadow-$kind-$n-v18.png"
+              asset="welcome-shadow-$kind-$n-v19.png"
               curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-shadow.png
               cmp /tmp/mvp-live-shadow.png "_mvp/assets/$asset"
             done

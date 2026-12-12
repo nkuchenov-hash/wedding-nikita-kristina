@@ -184,18 +184,18 @@ assert js.count(anchor)==1
 js=js.replace(anchor,"if(source.dataset.photoGenerated){const note=document.createElement('small');note.style.cssText='display:block;margin-top:5px;font-size:12px';note.textContent='Художественная визуализация';caption.append(note);}\n  "+anchor)
 script.write_text(js)
 
-# V18: make six small static alpha textures from the existing birch art.
-# The broad feathering is baked into each PNG, never calculated during motion.
+# V19: shadows use intact leaf silhouettes. The upper branch is rotated so
+# that the original corner cut and clipped root lie outside the right viewport edge.
 import math
 def smoothstep(v):
     v=max(0.,min(1.,v))
     return v*v*(3.-2.*v)
-for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',False)]:
+for source,kind,angle in [('birch-right','upper',42),('birch-right','lower',0)]:
     source_file=Path('_mvp/assets')/(source+'.png')
     W,H=640,420
     args=[convert,str(source_file),'-trim','+repage']
-    if flip:args+=['-flop']
-    args+=['-resize','608x360','-background','none','-gravity','center','-extent',f'{W}x{H}','-alpha','on','-depth','8','rgba:-']
+    if angle:args+=['-background','none','-rotate',str(angle),'+repage']
+    args+=['-resize','608x360','-background','none','-gravity','east','-extent',f'{W-16}x{H}','-gravity','west','-extent',f'{W}x{H}','-alpha','on','-depth','8','rgba:-']
     rgba=subprocess.check_output(args)
     assert len(rgba)==W*H*4
     parts=[bytearray(W*H*4) for i in range(3)]
@@ -204,22 +204,23 @@ for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',
         for x in range(W):
             u=x/(W-1);j=(y*W+x)*4
             alpha=rgba[j+3]/255.
-            # Fade all potentially exposed edges except the off-screen root.
-            edge=smoothstep((v-.025)/.19)*smoothstep((.975-v)/.19)*smoothstep((u-.025)/.10)*smoothstep((.975-u)/.12)
+            # Do not attenuate the leaf silhouettes by any rectangular mask.
+            # The transparent padded raster protects the soft shadow edges.
             root=smoothstep((u-.36)/.49)
             upper=1-smoothstep((v-.34)/.35)
             weights=[root,(1-root)*upper,(1-root)*(1-upper)]
             for k,w in enumerate(weights):
-                parts[k][j:j+4]=bytes((79,82,51,round(255*alpha*edge*w)))
+                parts[k][j:j+4]=bytes((79,82,51,round(255*alpha*w)))
+            assert abs(sum(part[j+3] for part in parts)-rgba[j+3])<=2
     for k,raw in enumerate(parts):
-        dest=Path('_mvp/assets')/f'welcome-shadow-{kind}-{k}-v18.png'
+        dest=Path('_mvp/assets')/f'welcome-shadow-{kind}-{k}-v19.png'
         subprocess.run([convert,'-size',f'{W}x{H}','-depth','8','rgba:-','-channel','A','-blur','0x2.6','+channel','-strip','PNG32:'+str(dest)],input=raw,check=True)
         assert dest.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
         assert dest.stat().st_size<400000
         # All texture borders must be transparent, including the branch root.
         edge_alpha=subprocess.check_output([convert,str(dest),'-alpha','extract','-depth','8','gray:-'])
         assert max(edge_alpha[:W]+edge_alpha[-W:]+edge_alpha[::W]+edge_alpha[W-1::W])<=2, dest
-script.write_text(script.read_text()+'\n'+"\n// Visibility only: no requestAnimationFrame, no animation-related JS.\n(()=>{\n const section=document.querySelector('.welcome');\n if(!section||section.querySelector('.welcome-shadow-layer'))return;\n const layer=document.createElement('div');layer.className='welcome-shadow-layer';layer.setAttribute('aria-hidden','true');\n for(const kind of ['upper','lower']){\n  const branch=document.createElement('div');branch.className='welcome-shadow-branch welcome-shadow-'+kind;\n  for(let i=0;i<3;i++){const img=document.createElement('img');img.className='welcome-shadow-piece';img.alt='';img.decoding='async';img.src='assets/welcome-shadow-'+kind+'-'+i+'-v18.png';img.draggable=false;branch.append(img)}\n  layer.append(branch);\n }\n section.prepend(layer);\n function align(){const r=section.getBoundingClientRect();layer.style.setProperty('--shadow-left',(-r.left)+'px');layer.style.setProperty('--shadow-width',document.documentElement.clientWidth+'px')}\n align();window.addEventListener('resize',align,{passive:true});\n if('ResizeObserver'in window)new ResizeObserver(align).observe(section);\n let visible=true;\n function sync(){layer.classList.toggle('is-visible',visible&&!document.hidden)}\n document.addEventListener('visibilitychange',sync);\n if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'0px'}).observe(section);\n sync();\n})();\n")
+script.write_text(script.read_text()+'\n'+"\n// Visibility only: no requestAnimationFrame, no animation-related JS.\n(()=>{\n const section=document.querySelector('.welcome');\n if(!section||section.querySelector('.welcome-shadow-layer'))return;\n const layer=document.createElement('div');layer.className='welcome-shadow-layer';layer.setAttribute('aria-hidden','true');\n for(const kind of ['upper','lower']){\n  const branch=document.createElement('div');branch.className='welcome-shadow-branch welcome-shadow-'+kind;\n  for(let i=0;i<3;i++){const img=document.createElement('img');img.className='welcome-shadow-piece';img.alt='';img.decoding='async';img.src='assets/welcome-shadow-'+kind+'-'+i+'-v19.png';img.draggable=false;branch.append(img)}\n  layer.append(branch);\n }\n section.prepend(layer);\n function align(){const r=section.getBoundingClientRect();layer.style.setProperty('--shadow-left',(-r.left)+'px');layer.style.setProperty('--shadow-width',document.documentElement.clientWidth+'px')}\n align();window.addEventListener('resize',align,{passive:true});\n if('ResizeObserver'in window)new ResizeObserver(align).observe(section);\n let visible=true;\n function sync(){layer.classList.toggle('is-visible',visible&&!document.hidden)}\n document.addEventListener('visibilitychange',sync);\n if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'0px'}).observe(section);\n sync();\n})();\n")
 
 # Approved panorama replacement, 2026-11-26. Preserve the exact previous
 # published skyline as a standalone rollback asset. No markup/CSS changes.
