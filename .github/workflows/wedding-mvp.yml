@@ -55,6 +55,41 @@ jobs:
           css.write_text(styles.replace('@media(hover:hover) and (pointer:fine)','@media not (pointer:coarse)'))
           p=Path('_mvp/index.html')
           html=p.read_text()
+          # Confirmed guest-facing dates and programme. Preserve the approved artwork and layout.
+          def replace_once(old,new):
+              global html
+              assert html.count(old)==1, old
+              html=html.replace(old,new,1)
+          replace_once('<p class="hero-date">17 — 19 июня 2027</p>','<p class="hero-announcement">Мы женимся!</p><p class="hero-date">18 — 20 июня 2027</p>')
+          replace_once('<span class="hero-place-desktop">Марьино · Санкт-Петербург</span>','<span class="hero-place-desktop">Санкт-Петербург</span>')
+          replace_once('Мы с радостью приглашаем вас разделить с нами важные дни: официальную регистрацию в усадьбе Марьино, свободный день в Петербурге и торжественное празднование нашей свадьбы 19 июня.','Приглашаем вас провести с нами три дня в Санкт-Петербурге. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.')
+          # Swap the first two existing illustrations: city evening, then a relaxed park day.
+          replace_once('src="assets/day-maryino-reference.png" data-photo-slot="day-17" alt="Усадебный парк"','src="assets/day-petersburg-reference.png" data-photo-slot="day-18" alt="Петербургская набережная"')
+          replace_once('src="assets/day-petersburg-reference.png" data-photo-slot="day-18" alt="Петербургская набережная"></div><div class="day-copy"><h3>18 июня','src="assets/day-maryino-reference.png" data-photo-slot="day-19" alt="Иллюстрация парка"></div><div class="day-copy"><h3>19 июня')
+          replace_once('<h3>17 июня</h3>','<h3>18 июня</h3>')
+          replace_once('Официальная<br>регистрация','Вечер в городе<br>и развод мостов')
+          replace_once('</svg>Усадьба Марьино</small>','</svg>Санкт-Петербург</small>')
+          replace_once('Свободный день<br>в Петербурге','Свободный день<br>и отдых')
+          replace_once('data-photo-slot="day-19" alt="Иллюстративное оформление свадебного ужина"','data-photo-slot="day-20" alt="Иллюстративное оформление свадебного ужина"')
+          replace_once('<h3>19 июня</h3><img class="day-sprig ornament" src="assets/sprig.png" alt=""><p>Торжественная часть','<h3>20 июня</h3><img class="day-sprig ornament" src="assets/sprig.png" alt=""><p>Торжественная часть')
+          replace_once('</svg>Санкт-Петербург</small></div></article></div>\n  </div>','</svg>Александровский парк</small></div></article></div>\n  </div>')
+          replace_once('17 июня — регистрация в усадьбе Марьино. 18 июня — свободный день в Санкт-Петербурге. Площадка и время торжества 19 июня уточняются.','18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
+          with css.open('a') as f:
+              f.write("""
+          /* Wedding announcement and accessible mobile typography. */
+          .hero .hero-announcement{font:400 2.15cqw/1.15 var(--serif);margin:0 0 .45cqw;color:inherit}
+          @media(max-width:700px){
+            body{font-size:16px}
+            .hero .hero-announcement{font-size:clamp(22px,6cqw,30px);margin:0 0 6px}
+            .hero .hero-place,.hero .hero-place-mobile{font-size:16px!important;letter-spacing:.08em!important}
+            .nav,.nav a,.day-copy small,.rsvp p,.details p,dialog label,dialog legend,dialog small,dialog output,dialog input:not([type=radio]),dialog .form-button{font-size:16px!important}
+            .day-copy small{line-height:1.35;white-space:normal;text-align:center}
+            .cta span{font-size:1em}
+          }
+          """)
+          assert re.findall(r'<h3>(\d+ июня)</h3>',html)==['18 июня','19 июня','20 июня']
+          assert 'Мы женимся!</p><p class="hero-date">18 — 20 июня 2027' in html
+          assert 'Александровский парк' in html
           # Compact only the five desktop navigation items, without changing mobile or artwork.
           import html as html_lib
           names=['Главная','Программа','Локации','Детали','Ответить']
@@ -172,6 +207,8 @@ jobs:
                     return {width:innerWidth,textBottom:text.bottom,placeBottom:place.bottom,skyTop:sky.top,skyBottom:sky.bottom,ctaTop:cta.top,ctaBottom:cta.bottom,heroBottom:hero.bottom,ctaLeft:cta.left,ctaRight:cta.right,overflow:document.documentElement.scrollWidth>innerWidth};
                   });
                   console.log('MOBILE_HERO_LAYOUT',JSON.stringify(m));
+                  const typography=await p.evaluate(()=>[...document.querySelectorAll('.hero-announcement,.hero-date,.hero-place,.hero-place-mobile,.hero-cta,.welcome-text p,.day-copy h3,.day-copy p,.day-copy small:not(.empty-location),.rsvp p,.rsvp-cta')].map(e=>[e.className||e.tagName,parseFloat(getComputedStyle(e).fontSize)]));
+                  assert.ok(typography.every(([,size])=>size>=16),JSON.stringify(typography));
                   const parity=await p.evaluate(()=>{
                     const hero=document.querySelector('.hero'),bg=hero.querySelector('.hero-bg'),leaf=hero.querySelector('.hero-leaves'),city=hero.querySelector('.hero-place-mobile'),desktop=hero.querySelector('.hero-place-desktop');
                     return {backgroundFit:getComputedStyle(bg).objectFit,backgroundMask:getComputedStyle(bg).maskImage,backgroundHeight:bg.getBoundingClientRect().height,leafZ:Number(getComputedStyle(leaf).zIndex),ctaZ:Number(getComputedStyle(hero.querySelector('.hero-cta')).zIndex),clip:getComputedStyle(bg).clipPath,overlay:getComputedStyle(hero,'::before').display,leafTop:leaf.getBoundingClientRect().top,leafBottom:leaf.getBoundingClientRect().bottom,heroBottom:hero.getBoundingClientRect().bottom,leafRatio:leaf.getBoundingClientRect().width/innerWidth,city:city.innerText,desktopDisplay:getComputedStyle(desktop).display,divider:getComputedStyle(hero.querySelector('.divider'),'::before').display};
@@ -249,9 +286,12 @@ jobs:
               await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('dialog',d=>d.open),true);
               await p.$eval('.close',b=>b.click());
-              await p.evaluate(()=>weddingMvp.replacePhoto('day-17',document.querySelector('[data-photo-slot=day-19]').src));
-              assert.equal(await p.$eval('[data-photo-slot=day-17]',i=>i.src),await p.$eval('[data-photo-slot=day-19]',i=>i.src));
-              assert.equal(await p.$eval('.day h3',e=>e.textContent),'17 июня');
+              await p.evaluate(()=>weddingMvp.replacePhoto('day-18',document.querySelector('[data-photo-slot=day-20]').src));
+              assert.equal(await p.$eval('[data-photo-slot=day-18]',i=>i.src),await p.$eval('[data-photo-slot=day-20]',i=>i.src));
+              assert.deepEqual(await p.$eval('.day h3',els=>els.map(e=>e.textContent)),['18 июня','19 июня','20 июня']);
+              assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
+              assert.equal(await p.$eval('.hero-date',e=>e.textContent),'18 — 20 июня 2027');
+              assert.match(await p.$eval('.day:last-child',e=>document.querySelectorAll('.day')[2].innerText),/Александровский парк/);
               await p.close();
               console.log('BROWSER_TEST_OK',name);
             }
