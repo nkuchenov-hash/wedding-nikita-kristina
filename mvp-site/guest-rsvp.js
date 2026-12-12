@@ -3,7 +3,7 @@
   const section=document.querySelector('.rsvp');
   if(!section)return;
   // Demo record only; real invite IDs, attendance permissions and responses will come from the backend.
-  const demos={fredis:{ru:'Дорогой Фредис!',en:'Dear Fredis!',endRu:'Фредис, будем ждать твоего ответа!',endEn:'Fredis, we look forward to hearing from you!'}};
+  const demos={fredis:{plusOne:true,ru:'Дорогой Фредис!',en:'Dear Fredis!',endRu:'Фредис, будем ждать твоего ответа!',endEn:'Fredis, we look forward to hearing from you!'}};
   const key=new URLSearchParams(location.search).get('guest');
   const guest=Object.hasOwn(demos,key)?demos[key]:null;
   const welcome=document.querySelector('.welcome-text');
@@ -18,23 +18,26 @@
       <label><input type="radio" name="attendance" value="none" required><span data-ru="К сожалению, не смогу" data-en="Unfortunately, I can’t make it">К сожалению, не смогу</span></label>
     </fieldset>
     <div class="guest-extra" hidden>
-      <div class="guest-program-note">
-        <p data-ru="Главный день нашей свадьбы — 20 июня. В этот день мы собираемся на торжество в Александровском парке." data-en="20 June is our main wedding day. We’ll celebrate together in Alexandrovsky Park.">Главный день нашей свадьбы — 20 июня. В этот день мы собираемся на торжество в Александровском парке.</p>
-        <p data-ru="Если получится приехать раньше, будем рады провести вместе вечер 18 июня, погулять по Петербургу и посмотреть на развод мостов. 19 июня оставляем свободным для отдыха." data-en="If you can arrive earlier, we’d love to spend the evening of 18 June together, explore Saint Petersburg and watch the drawbridges open. 19 June is a free day to relax.">Если получится приехать раньше, будем рады провести вместе вечер 18 июня, погулять по Петербургу и посмотреть на развод мостов. 19 июня оставляем свободным для отдыха.</p>
-      </div>
-      <fieldset class="guest-events"><legend data-ru="К каким мероприятиям присоединишься?" data-en="Which events will you join?">К каким мероприятиям присоединишься?</legend>
-        <label><input type="checkbox" name="event" value="20"><span><strong data-ru="20 июня — свадебное торжество" data-en="20 June — wedding celebration">20 июня — свадебное торжество</strong><small data-ru="Главный день" data-en="Main wedding day">Главный день</small></span></label>
-        <label><input type="checkbox" name="event" value="18"><span data-ru="18 июня — вечер в Петербурге и развод мостов" data-en="18 June — evening in Saint Petersburg and the drawbridges">18 июня — вечер в Петербурге и развод мостов</span></label>
-      </fieldset>
-      <fieldset><legend data-ru="Предпочтения по напиткам" data-en="Drink preferences">Предпочтения по напиткам</legend>
-        <div class="guest-drinks">
-          <label><input type="checkbox" name="drink" value="wine"><span data-ru="Вино" data-en="Wine">Вино</span></label>
-          <label><input type="checkbox" name="drink" value="sparkling"><span data-ru="Игристое" data-en="Sparkling wine">Игристое</span></label>
-          <label><input type="checkbox" name="drink" value="spirits"><span data-ru="Крепкие напитки" data-en="Spirits">Крепкие напитки</span></label>
-          <label><input type="checkbox" name="drink" value="soft"><span data-ru="Безалкогольные" data-en="Non-alcoholic">Безалкогольные</span></label>
+      <fieldset class="guest-events"><legend data-ru="Планы на эти дни" data-en="Our plans for these days">Планы на эти дни</legend>
+        <p class="guest-schedule-intro" data-ru="Отметь, когда получится присоединиться к нам." data-en="Select the days you can join us.">Отметь, когда получится присоединиться к нам.</p>
+        <div class="guest-program-note">
+          <label class="guest-schedule-row"><span class="guest-date"><strong>18</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Вечер в Петербурге" data-en="Evening in Saint Petersburg">Вечер в Петербурге</strong><small data-ru="Прогулка и развод мостов. По желанию." data-en="A walk and the drawbridges. Optional.">Прогулка и развод мостов. По желанию.</small></span><input type="checkbox" name="event" value="18"></label>
+          <div class="guest-schedule-row guest-free-day"><span class="guest-date"><strong>19</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Свободный день" data-en="Free day">Свободный день</strong><small data-ru="Отдыхаем, каждый в своём ритме." data-en="Relax at your own pace.">Отдыхаем, каждый в своём ритме.</small></span></div>
+          <label class="guest-schedule-row guest-main-day"><span class="guest-date"><strong>20</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><small class="guest-main-label" data-ru="Главный день нашей свадьбы" data-en="Our main wedding day">Главный день нашей свадьбы</small><strong data-ru="Свадебное торжество" data-en="Wedding celebration">Свадебное торжество</strong><small data-ru="Александровский парк" data-en="Alexandrovsky Park">Александровский парк</small></span><input type="checkbox" name="event" value="20"></label>
         </div>
       </fieldset>
-      <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (если есть)" data-en="Dietary requirements or allergies (if any)">Пищевые ограничения или аллергии (если есть)</span><input type="text" name="diet" maxlength="250"></label>
+      <fieldset class="guest-party" hidden><legend data-ru="Как планируешь приехать?" data-en="Will you be joining us with someone?">Как планируешь приехать?</legend>
+        <label><input type="radio" name="party" value="solo"><span data-ru="Буду без сопровождающего" data-en="I’ll come on my own">Буду без сопровождающего</span></label>
+        <label><input type="radio" name="party" value="plus-one"><span data-ru="Буду с +1" data-en="I’ll bring a guest">Буду с +1</span></label>
+        <div class="guest-companion" hidden>
+          <label class="guest-field"><span data-ru="Имя и фамилия твоего +1" data-en="Your guest’s first and last name">Имя и фамилия твоего +1</span><input name="companion_name" type="text" maxlength="120" autocomplete="off"></label>
+          <fieldset><legend data-ru="К каким мероприятиям присоединится +1?" data-en="Which events will your guest attend?">К каким мероприятиям присоединится +1?</legend>
+            <label><input type="checkbox" name="companion_event" value="18"><span data-ru="18 июня — вечер в Петербурге" data-en="18 June — evening in Saint Petersburg">18 июня — вечер в Петербурге</span></label>
+            <label><input type="checkbox" name="companion_event" value="20"><span data-ru="20 июня — торжество" data-en="20 June — celebration">20 июня — торжество</span></label>
+          </fieldset>
+        </div>
+      </fieldset>
+      <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (у тебя или +1, если есть)" data-en="Dietary requirements or allergies (for you or your guest, if any)">Пищевые ограничения или аллергии (у тебя или +1, если есть)</span><input type="text" name="diet" maxlength="250"></label>
     </div>
     <div class="guest-finish" hidden>
     <label class="guest-field"><span data-ru="Комментарий (необязательно)" data-en="Comment (optional)">Комментарий (необязательно)</span><textarea name="comment" rows="2" maxlength="500"></textarea></label>
@@ -53,6 +56,17 @@
   }
   const sectionHeading=section.querySelector('h2,h3');
   const none=form.querySelector('[value=none]'),yes=form.querySelector('[value=yes]'),extra=form.querySelector('.guest-extra'),finish=form.querySelector('.guest-finish'),events=[...form.querySelectorAll('[name=event]')],out=form.querySelector('output');
+  const party=form.querySelector('.guest-party'),companion=form.querySelector('.guest-companion'),companionName=form.querySelector('[name=companion_name]'),companionEvents=[...form.querySelectorAll('[name=companion_event]')];
+  function syncParty(){
+    const allowed=!!guest?.plusOne;
+    const active=allowed&&yes.checked;
+    const withGuest=active&&form.querySelector('[name=party][value=plus-one]').checked;
+    party.hidden=!allowed;
+    companion.hidden=!withGuest;
+    for(const input of party.querySelectorAll('[name=party]')){input.disabled=!active;input.required=active;}
+    for(const input of companion.querySelectorAll('input'))input.disabled=!withGuest;
+    companionName.required=withGuest;
+  }
   const syncLanguage=()=>{
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
@@ -73,6 +87,7 @@
     }
     form.querySelector('.guest-personal-note').textContent=guest?(none.checked?(en?'Fredis, thank you for letting us know!':'Фредис, спасибо, что сообщил!'):(en?'Fredis, we can’t wait to see you!':'Фредис, с нетерпением ждём встречи!')):(en?'Thank you for your response!':'Спасибо за ответ!');
     if(out.dataset.state==='preview')out.textContent=en?'Preview only. Your response has not been submitted.':'Предпросмотр: ответ не отправлен.';
+    if(out.dataset.state==='companion-missing')out.textContent=en?'Select at least one event for your guest.':'Отметь хотя бы одно мероприятие для +1.';
     if(out.dataset.state==='missing')out.textContent=en?'Please select at least one event.':'Выбери хотя бы одно мероприятие.';
   };
   form.addEventListener('change',e=>{
@@ -81,10 +96,11 @@
       finish.hidden=!(yes.checked||none.checked);
       for(const el of extra.querySelectorAll('input,textarea'))el.disabled=!yes.checked;
     }
-    out.textContent='';delete out.dataset.state;syncLanguage();
+    syncParty();out.textContent='';delete out.dataset.state;syncLanguage();
   });
   for(const el of extra.querySelectorAll('input,textarea'))el.disabled=true;
-  form.addEventListener('submit',e=>{e.preventDefault();out.dataset.state=none.checked||(yes.checked&&events.some(x=>x.checked))?'preview':'missing';syncLanguage()});
+  syncParty();
+  form.addEventListener('submit',e=>{e.preventDefault();out.dataset.state=none.checked?'preview':!events.some(x=>x.checked)?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'preview';syncLanguage()});
   document.addEventListener('click',e=>{
     const button=e.target.closest('.hero-cta,.rsvp-cta,.mvp-compact-nav-link');
     if(!button)return;
