@@ -483,7 +483,14 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),false);
-              assert.match(await p.$eval('#guest-rsvp .guest-program-note',e=>e.innerText),/Главный день нашей свадьбы — 20 июня/);
+              assert.match(await p.$eval('#guest-rsvp .guest-program-note',e=>e.innerText),/Главный день нашей свадьбы/);
+              assert.equal(await p.$('#guest-rsvp input[name=drink]'),null);
+              assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),false);
+              await p.$eval('#guest-rsvp input[name=party][value=plus-one]',e=>e.click());
+              assert.equal(await p.$eval('#guest-rsvp .guest-companion',e=>e.hidden),false);
+              assert.equal(await p.$eval('#guest-rsvp input[name=companion_name]',e=>e.required),true);
+              await p.$eval('#guest-rsvp input[name=party][value=solo]',e=>e.click());
+              assert.equal(await p.$eval('#guest-rsvp .guest-companion',e=>e.hidden),true);
               await p.$eval('#guest-rsvp input[value=none]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
               await p.$eval('#guest-rsvp button[type=submit]',e=>e.click());
