@@ -217,7 +217,7 @@ def complete_shadow_edges(raw,w,h,W,H):
             inner=min(5,d-1)
             candidates=[q for q in range(max(0,lo-6),min(n,hi+7)) if sample(q,inner)>=4]
             lean=max(-.75,min(.75,(mid-(sum(candidates)/len(candidates) if candidates else mid))/max(1,inner)))
-            margin=(oy if horizontal else ox)-6
+            margin=(oy if horizontal else ox)-12
             depth=min(margin,max(3,round(span*.65)))
             if depth<1: continue
             for k in range(1,depth+1):
@@ -235,7 +235,7 @@ def complete_shadow_edges(raw,w,h,W,H):
                     else:
                         x=ox+w-1+k if reverse else ox-k
                         y=oy+q
-                    if 5<=x<W-5 and 5<=y<H-5:
+                    if 12<=x<W-12 and 12<=y<H-12:
                         j=y*W+x
                         alpha[j]=max(alpha[j],value)
     for horizontal in (True,False):
