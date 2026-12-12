@@ -125,9 +125,87 @@ jobs:
           assert not re.search(r'assets/(day-.*base|title-.*|mobile-portrait|hero-background)\.png',html)
           rev=os.environ['GITHUB_SHA'][:12]
           html=re.sub(r'(src|href)="(assets/[^"]+|style\.css|script\.js)"',lambda m:f'{m[1]}="{m[2]}?v={rev}"',html)
+          # Bilingual guest interface; keep illustrations and the rest of the approved layout intact.
+          html=html.replace('</nav><button class="menu"', '</nav><div class="mvp-language" role="group" aria-label="Язык / Language"><button type="button" lang="ru" data-lang="ru" aria-pressed="true">RU</button><button type="button" lang="en" data-lang="en" aria-pressed="false">EN</button></div><button class="menu"',1)
+          assert html.count('class="mvp-language"')==1
+          assert 'Марьино' not in re.search(r'<div class="hero-text">.*?</div></section>|<div class="hero-text">.*?</p></div>',html,re.S).group(0)
+          with css.open('a') as f:
+              f.write("""
+          .hero .mvp-language{position:absolute;top:12px;right:16px;z-index:25;display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid #fff8e888;border-radius:22px;background:#253c2de6;color:#fff9ed;font:500 16px/1.2 system-ui,sans-serif;box-shadow:0 2px 10px #18241835;isolation:isolate}
+          .mvp-language button{border:0;border-radius:18px;background:transparent;color:inherit;font:inherit;letter-spacing:0;min-width:40px;min-height:38px;padding:5px 8px;cursor:pointer}
+          .mvp-language button[aria-pressed=true]{background:#faf4e5;color:#2e422e}
+          .mvp-language button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+          @media(max-width:700px){.hero .mvp-language{top:12px;right:68px}.mvp-language button{font-size:16px;min-width:44px;min-height:44px}.hero .hero-announcement{font-size:clamp(22px,6cqw,30px)!important}}
+          @media(min-width:701px) and (max-width:1000px){.hero .mvp-language{top:56px}}
+          html[lang=en] .hero h1{letter-spacing:-.045em}
+          @media(max-width:700px){html[lang=en] .hero h1{font-size:clamp(40px,11.8cqw,68px)!important}html[lang=en] .hero-date{font-size:clamp(24px,6.6cqw,34px)!important}}
+          """)
+          script=Path('_mvp/script.js')
+          js=script.read_text()
+          js=js.replace("caption.textContent=card.getAttribute('aria-label').replace('Открыть фотографию: ','');","caption.textContent=card.getAttribute('aria-label').replace(/^(Открыть фотографию: |Open photo: )/,'');")
+          js=js.replace("note.textContent='Художественная визуализация'","note.textContent=document.documentElement.lang==='en'?'Artistic illustration':'Художественная визуализация'")
+          js=js.replace("note.style.cssText='display:block;margin-top:5px;font-size:12px'","note.style.cssText='display:block;margin-top:5px;font-size:16px'")
+          js=js.replace("close.setAttribute('aria-label','Закрыть');","close.setAttribute('aria-label',document.documentElement.lang==='en'?'Close':'Закрыть');")
+          js=js.replace("reply.querySelector('output').textContent='Ответ показан в режиме предпросмотра. Данные не отправлены.'","reply.querySelector('output').textContent=document.documentElement.lang==='en'?'Preview only. Your response has not been submitted.':'Ответ показан в режиме предпросмотра. Данные не отправлены.'")
+          js+= """
+          ;(()=>{
+            const words={
+              'Никита':'Nikita','Кристина':'Kristina','Мы женимся!':"We're getting married!",
+              '18 — 20 июня 2027':'18–20 June 2027','Санкт-Петербург':'Saint Petersburg',
+              'Главная':'Home','Программа':'Schedule','Локации':'Locations','Детали':'Details','Ответить':'RSVP',
+              'Ответить на приглашение':'RSVP','Дорогие друзья!':'Dear friends!',
+              'Приглашаем вас провести с нами три дня в Санкт-Петербурге. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.':'Join us for three days in Saint Petersburg. On 20 June, we will celebrate our wedding in Alexandrovsky Park.',
+              'Программа наших дней':'Wedding weekend','18 июня':'18 June','19 июня':'19 June','20 июня':'20 June',
+              'Вечер в городе':'An evening in the city','и развод мостов':'and the opening of the drawbridges',
+              'Свободный день':'Free day','и отдых':'and relaxation',
+              'Торжественная часть':'Wedding celebration','и свадебный банкет':'and reception',
+              'Александровский парк':'Alexandrovsky Park','Будете с нами?':'Will you join us?',
+              'Пожалуйста, подтвердите своё участие,':'Please RSVP','чтобы мы могли лучше подготовиться.':'so we can plan for you.',
+              '18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.':'18 June — an evening in the city and the opening of the drawbridges. 19 June — a free day to relax. 20 June — wedding celebration in Alexandrovsky Park, Saint Petersburg. Times to be confirmed.',
+              'Ваше имя':'Your name','Ваш ответ':'Your response','Да, буду':'Yes, I will attend','К сожалению, не смогу':'Unfortunately, I cannot attend',
+              'Подтвердить':'Confirm','Предварительная анкета. Ответы не сохраняются.':'Preview form. Responses are not saved.',
+              'Ответ показан в режиме предпросмотра. Данные не отправлены.':'Preview only. Your response has not been submitted.',
+              'Приглашение на свадьбу':'Wedding invitation','Навигация':'Navigation','Открыть меню':'Open menu','Закрыть':'Close',
+              'Иллюстративный портрет пары':'Illustrative portrait of the couple','Панорама Петербурга':'Saint Petersburg skyline',
+              'Петербургская набережная':'Saint Petersburg embankment','Иллюстрация парка':'Park illustration',
+              'Иллюстративное оформление свадебного ужина':'Illustration of the wedding reception','Архитектурная панорама Петербурга':'Saint Petersburg architectural panorama',
+              'Открыть фотографию: Марьино':'Open photo: Maryino','Открыть фотографию: Санкт-Петербург':'Open photo: Saint Petersburg',
+              'Усадьба Марьино — художественная визуализация':'Maryino estate — artistic illustration',
+              'Санкт-Петербург, Мойка и Исаакиевский собор — художественная визуализация':'Saint Petersburg, the Moika River and St Isaac’s Cathedral — artistic illustration'
+            };
+            const textNodes=[],attributes=[];
+            const root=document.querySelector('main');
+            for(const area of [root,document.querySelector('#reply')]){
+              const walk=document.createTreeWalker(area,NodeFilter.SHOW_TEXT);
+              while(walk.nextNode()){const node=walk.currentNode,raw=node.nodeValue,key=raw.trim();if(Object.hasOwn(words,key))textNodes.push([node,raw,raw.replace(key,words[key])]);}
+              for(const el of [area,...area.querySelectorAll('[aria-label],[alt],[title]')]){
+                for(const attr of ['aria-label','alt','title']){const raw=el.getAttribute(attr);if(raw&&Object.hasOwn(words,raw))attributes.push([el,attr,raw,words[raw]]);}
+              }
+            }
+            const out=document.querySelector('#reply output');
+            function setLanguage(lang){
+              lang=lang==='en'?'en':'ru';const en=lang==='en';
+              document.documentElement.lang=lang;
+              for(const [node,ru,eng] of textNodes)node.nodeValue=en?eng:ru;
+              for(const [el,attr,ru,eng] of attributes)el.setAttribute(attr,en?eng:ru);
+              if(out.textContent)out.textContent=en?words['Ответ показан в режиме предпросмотра. Данные не отправлены.']:'Ответ показан в режиме предпросмотра. Данные не отправлены.';
+              document.title=en?'Nikita & Kristina — Wedding invitation':'Никита и Кристина — свадебное приглашение';
+              document.querySelectorAll('.mvp-language button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lang===lang)));
+              try{localStorage.setItem('wedding-mvp-language',lang)}catch{}
+            }
+            let lang='ru';
+            try{lang=localStorage.getItem('wedding-mvp-language')||'ru'}catch{}
+            const query=new URLSearchParams(location.search).get('lang');
+            if(query==='ru'||query==='en')lang=query;
+            document.querySelectorAll('.mvp-language button').forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.lang)));
+            setLanguage(lang);
+          })();
+          """
+          script.write_text(js)
           p.write_text(html)
           print('INDEPENDENT_HTML_COMPONENTS_AND_ALPHA_ASSETS_OK')
           PY
+          node --check _mvp/script.js
           printf '{"revision":"%s","mode":"separate-mvp"}\n' "${GITHUB_SHA:0:12}" > _mvp/version.json
       - name: Browser test desktop and mobile before deployment
         shell: bash
@@ -313,6 +391,23 @@ jobs:
               assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
               assert.equal(await p.$eval('.hero-date',e=>e.textContent),'18 — 20 июня 2027');
               assert.match(await p.$eval('.day:last-child',e=>document.querySelectorAll('.day')[2].innerText),/Александровский парк/);
+              await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+              await p.click('.mvp-language [data-lang=en]');
+              assert.equal(await p.$eval('html',e=>e.lang),'en');
+              assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),"We're getting married!");
+              assert.deepEqual(await p.$eval('.day h3',els=>els.map(e=>e.textContent)),['18 June','19 June','20 June']);
+              assert.equal(await p.$eval('.hero-place-mobile',e=>e.textContent),'Saint Petersburg');
+              assert.equal(await p.$eval('.hero-place-desktop',e=>e.textContent),'Saint Petersburg');
+              assert.match(await p.$eval('.hero-cta',e=>e.textContent.trim()),/^RSVP\s*→$/);
+              assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+              await p.$eval('.hero-cta',b=>b.click());
+              assert.equal(await p.$eval('#reply legend',e=>e.textContent),'Your response');
+              await p.$eval('#reply .close',b=>b.click());
+              await p.reload({waitUntil:'domcontentloaded'});
+              assert.equal(await p.$eval('html',e=>e.lang),'en');
+              await p.click('.mvp-language [data-lang=ru]');
+              assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
+              assert.equal(await p.$eval('html',e=>e.lang),'ru');
               await p.close();
               console.log('BROWSER_TEST_OK',name);
             }
