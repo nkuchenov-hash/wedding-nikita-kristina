@@ -156,14 +156,17 @@
 }
 #mobile-wedding-menu:not([open]){display:none!important}
 #mobile-wedding-menu[open]{
-  position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;
-  width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;
+  position:fixed!important;inset:0 0 0 auto!important;display:flex!important;flex-direction:column!important;
+  width:min(80vw,420px)!important;max-width:100%!important;height:100%!important;height:100dvh!important;
   max-height:none!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;
   box-sizing:border-box!important;padding:0!important;background:#30442e!important;color:#faf4e5!important;
-  box-shadow:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
-  text-align:left!important;transform:none!important;
+  box-shadow:-12px 0 40px #17241640!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+  text-align:left!important;
 }
-#mobile-wedding-menu::backdrop{background:#30442e!important}
+#mobile-wedding-menu::backdrop{background:rgba(22,31,20,.43)!important}
+#mobile-wedding-menu[open]{animation:mwm-slide-in .26s cubic-bezier(.22,.75,.22,1) both}
+@keyframes mwm-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){#mobile-wedding-menu[open]{animation:none}}
 #mobile-wedding-menu *{box-sizing:border-box}
 #mobile-wedding-menu .mwm-inner{display:flex;flex-direction:column;flex:1;min-height:100%;width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));}
 #mobile-wedding-menu .mwm-top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
@@ -173,7 +176,7 @@
 #mobile-wedding-menu .mwm-language[aria-pressed=true]{background:#faf4e5;color:#30442e}
 #mobile-wedding-menu .mwm-close{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;border:1px solid #faf4e580;background:transparent;color:inherit;font:400 30px/1 system-ui,sans-serif!important;padding:0}
 #mobile-wedding-menu .mwm-list{display:flex!important;flex-direction:column!important;justify-content:center;align-items:stretch!important;flex:1;gap:0!important;width:100%!important;padding:40px 0!important;margin:0!important;position:static!important;inset:auto!important;background:none!important;border:0!important;box-shadow:none!important}
-#mobile-wedding-menu .mwm-link{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left!important;padding:20px 0!important;min-height:64px;border:0;border-bottom:1px solid #faf4e540;border-radius:0;background:transparent;color:#faf4e5!important;font:600 clamp(29px,8vw,42px)/1.2 var(--serif,serif)!important;letter-spacing:-.01em!important;text-decoration:none}
+#mobile-wedding-menu .mwm-link{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left!important;padding:20px 0!important;min-height:64px;border:0;border-bottom:1px solid #faf4e540;border-radius:0;background:transparent;color:#faf4e5!important;font:400 clamp(25px,7vw,34px)/1.2 var(--serif,serif)!important;letter-spacing:-.01em!important;text-decoration:none}
 #mobile-wedding-menu .mwm-link[aria-current=page]{color:#e1e9c7!important}
 #mobile-wedding-menu .mwm-arrow{font:400 24px/1 system-ui,sans-serif;opacity:.7}
 #mobile-wedding-menu .mwm-footer{font:400 18px/1.45 var(--serif,serif)!important;color:#faf4e5cc;text-align:left;margin:0;padding:0}
@@ -204,6 +207,7 @@
   // Intercept the old mobile dropdown before its own event handler executes.
   document.addEventListener('click',e=>{if(!mobile.matches||!trigger.contains(e.target))return;e.preventDefault();e.stopImmediatePropagation();openMenu()},true);
   closeBtn.addEventListener('click',()=>closeMenu());
+  dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const b=dlg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeMenu()});
   dlg.addEventListener('cancel',e=>{e.preventDefault();closeMenu()});
   dlg.addEventListener('close',()=>{if(!dlg.open){root.classList.remove('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','false')}});
   dlg.querySelectorAll('[data-menu-lang]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.mvp-language [data-lang="'+b.dataset.menuLang+'"]')?.click();refresh()}));
