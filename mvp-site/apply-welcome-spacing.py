@@ -184,20 +184,76 @@ assert js.count(anchor)==1
 js=js.replace(anchor,"if(source.dataset.photoGenerated){const note=document.createElement('small');note.style.cssText='display:block;margin-top:5px;font-size:12px';note.textContent='Художественная визуализация';caption.append(note);}\n  "+anchor)
 script.write_text(js)
 
-# V19: shadows use intact leaf silhouettes. The upper branch is rotated so
-# that the original corner cut and clipped root lie outside the right viewport edge.
+# V20: preserve the two original distinct branches, reconstruct only clipped
+# silhouette tips. No rectangular fade: each boundary run is extended separately.
 import math
 def smoothstep(v):
     v=max(0.,min(1.,v))
     return v*v*(3.-2.*v)
-for source,kind,angle in [('birch-right','upper',42),('birch-right','lower',0)]:
+
+def complete_shadow_edges(raw,w,h,W,H):
+    # Keep every original alpha pixel. Complete clipped tips with individually
+    # curved, tapered extensions following the local direction of the silhouette.
+    ox,oy=(W-w)//2,(H-h)//2
+    alpha=bytearray(W*H)
+    for y in range(h):
+        alpha[(oy+y)*W+ox:(oy+y)*W+ox+w]=raw[y*w:(y+1)*w]
+    def repair(horizontal,reverse):
+        n,d=(w,h) if horizontal else (h,w)
+        def sample(t,k):
+            k=d-1-k if reverse else k
+            return raw[k*w+t] if horizontal else raw[t*w+k]
+        t=0
+        while t<n:
+            if sample(t,0)<4:
+                t+=1
+                continue
+            lo=t
+            while t<n and sample(t,0)>=4: t+=1
+            hi=t-1
+            span=hi-lo+1
+            mid=(lo+hi)/2
+            # Infer tip lean from the immediately adjacent inner contour.
+            inner=min(5,d-1)
+            candidates=[q for q in range(max(0,lo-6),min(n,hi+7)) if sample(q,inner)>=4]
+            lean=max(-.75,min(.75,(mid-(sum(candidates)/len(candidates) if candidates else mid))/max(1,inner)))
+            margin=(oy if horizontal else ox)-6
+            depth=min(margin,max(3,round(span*.65)))
+            if depth<1: continue
+            for k in range(1,depth+1):
+                f=k/(depth+1)
+                shrink=math.sqrt(max(0,1-f*f))
+                center=mid+lean*k
+                radius=(span/2)*shrink
+                for q in range(math.floor(center-radius-1),math.ceil(center+radius+1)+1):
+                    if abs(q-center)>radius+.5: continue
+                    src=max(lo,min(hi,round(mid+(q-center)/max(shrink,.01))))
+                    value=round(sample(src,0)*min(1,max(0,radius+.5-abs(q-center))))
+                    if horizontal:
+                        x=ox+q
+                        y=oy+h-1+k if reverse else oy-k
+                    else:
+                        x=ox+w-1+k if reverse else ox-k
+                        y=oy+q
+                    if 5<=x<W-5 and 5<=y<H-5:
+                        j=y*W+x
+                        alpha[j]=max(alpha[j],value)
+    for horizontal in (True,False):
+        for reverse in (False,True): repair(horizontal,reverse)
+    return alpha
+
+for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',False)]:
     source_file=Path('_mvp/assets')/(source+'.png')
     W,H=640,420
     args=[convert,str(source_file),'-trim','+repage']
-    if angle:args+=['-background','none','-rotate',str(angle),'+repage']
-    args+=['-resize','608x360','-background','none','-gravity','east','-extent',f'{W-16}x{H}','-gravity','west','-extent',f'{W}x{H}','-alpha','on','-depth','8','rgba:-']
-    rgba=subprocess.check_output(args)
-    assert len(rgba)==W*H*4
+    if flip:args+=['-flop']
+    args+=['-resize','592x344']
+    w,h=map(int,subprocess.check_output(args+['-format','%w %h','info:']).split())
+    raw=subprocess.check_output(args+['-alpha','extract','-depth','8','gray:-'])
+    assert len(raw)==w*h and w<=592 and h<=344
+    restored=complete_shadow_edges(raw,w,h,W,H)
+    rgba=bytearray(W*H*4)
+    rgba[3::4]=restored
     parts=[bytearray(W*H*4) for i in range(3)]
     for y in range(H):
         v=y/(H-1)
@@ -213,14 +269,14 @@ for source,kind,angle in [('birch-right','upper',42),('birch-right','lower',0)]:
                 parts[k][j:j+4]=bytes((79,82,51,round(255*alpha*w)))
             assert abs(sum(part[j+3] for part in parts)-rgba[j+3])<=2
     for k,raw in enumerate(parts):
-        dest=Path('_mvp/assets')/f'welcome-shadow-{kind}-{k}-v19.png'
+        dest=Path('_mvp/assets')/f'welcome-shadow-{kind}-{k}-v20.png'
         subprocess.run([convert,'-size',f'{W}x{H}','-depth','8','rgba:-','-channel','A','-blur','0x2.6','+channel','-strip','PNG32:'+str(dest)],input=raw,check=True)
         assert dest.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
         assert dest.stat().st_size<400000
         # All texture borders must be transparent, including the branch root.
         edge_alpha=subprocess.check_output([convert,str(dest),'-alpha','extract','-depth','8','gray:-'])
         assert max(edge_alpha[:W]+edge_alpha[-W:]+edge_alpha[::W]+edge_alpha[W-1::W])<=2, dest
-script.write_text(script.read_text()+'\n'+"\n// Visibility only: no requestAnimationFrame, no animation-related JS.\n(()=>{\n const section=document.querySelector('.welcome');\n if(!section||section.querySelector('.welcome-shadow-layer'))return;\n const layer=document.createElement('div');layer.className='welcome-shadow-layer';layer.setAttribute('aria-hidden','true');\n for(const kind of ['upper','lower']){\n  const branch=document.createElement('div');branch.className='welcome-shadow-branch welcome-shadow-'+kind;\n  for(let i=0;i<3;i++){const img=document.createElement('img');img.className='welcome-shadow-piece';img.alt='';img.decoding='async';img.src='assets/welcome-shadow-'+kind+'-'+i+'-v19.png';img.draggable=false;branch.append(img)}\n  layer.append(branch);\n }\n section.prepend(layer);\n function align(){const r=section.getBoundingClientRect();layer.style.setProperty('--shadow-left',(-r.left)+'px');layer.style.setProperty('--shadow-width',document.documentElement.clientWidth+'px')}\n align();window.addEventListener('resize',align,{passive:true});\n if('ResizeObserver'in window)new ResizeObserver(align).observe(section);\n let visible=true;\n function sync(){layer.classList.toggle('is-visible',visible&&!document.hidden)}\n document.addEventListener('visibilitychange',sync);\n if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'0px'}).observe(section);\n sync();\n})();\n")
+script.write_text(script.read_text()+'\n'+"\n// Visibility only: no requestAnimationFrame, no animation-related JS.\n(()=>{\n const section=document.querySelector('.welcome');\n if(!section||section.querySelector('.welcome-shadow-layer'))return;\n const layer=document.createElement('div');layer.className='welcome-shadow-layer';layer.setAttribute('aria-hidden','true');\n for(const kind of ['upper','lower']){\n  const branch=document.createElement('div');branch.className='welcome-shadow-branch welcome-shadow-'+kind;\n  for(let i=0;i<3;i++){const img=document.createElement('img');img.className='welcome-shadow-piece';img.alt='';img.decoding='async';img.src='assets/welcome-shadow-'+kind+'-'+i+'-v20.png';img.draggable=false;branch.append(img)}\n  layer.append(branch);\n }\n section.prepend(layer);\n function align(){const r=section.getBoundingClientRect();layer.style.setProperty('--shadow-left',(-r.left)+'px');layer.style.setProperty('--shadow-width',document.documentElement.clientWidth+'px')}\n align();window.addEventListener('resize',align,{passive:true});\n if('ResizeObserver'in window)new ResizeObserver(align).observe(section);\n let visible=true;\n function sync(){layer.classList.toggle('is-visible',visible&&!document.hidden)}\n document.addEventListener('visibilitychange',sync);\n if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{rootMargin:'0px'}).observe(section);\n sync();\n})();\n")
 
 # Approved panorama replacement, 2026-11-26. Preserve the exact previous
 # published skyline as a standalone rollback asset. No markup/CSS changes.

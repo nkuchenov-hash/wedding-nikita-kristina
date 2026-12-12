@@ -183,7 +183,7 @@
    retain the raster proportions, and give both branches independent wind motion. */
 @media(min-width:701px){
  .welcome-shadow-branch{
-  right:clamp(-112px,-7.8vw,-65px);
+  right:clamp(-48px,-3.3vw,-16px);
   width:clamp(340px,39vw,620px);height:auto;aspect-ratio:640/420;
   transform-origin:94% 50%;
   animation:welcome-shadow-bough 12.7s ease-in-out -2.1s infinite;
@@ -205,3 +205,8 @@
  85%{transform:rotate(calc(var(--sway-b)*.4))}
 }
 @media(prefers-reduced-motion:reduce){.welcome-shadow-layer .welcome-shadow-branch{animation:none!important}}
+
+/* V20: keep the original two branches visibly inside the composition. */
+@media(max-width:700px){
+ .welcome-shadow-branch{right:-4vw}
+}
