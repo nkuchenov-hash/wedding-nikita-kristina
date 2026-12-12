@@ -37,3 +37,38 @@
 #guest-rsvp .guest-program-note{border-color:#87927866}
 #guest-rsvp input[type=text],#guest-rsvp textarea{font:inherit;font-size:16px}
 #guest-rsvp .guest-submit{font:inherit;font-size:16px}
+
+/* Programme and RSVP: full content participates in normal document flow. */
+.program{position:relative!important;display:flow-root!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0 7% 0!important;overflow:visible!important}
+.program .days{position:relative!important;inset:auto!important;width:100%!important;max-width:1120px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:clamp(28px,3vw,48px) auto 0!important;align-items:stretch!important;gap:clamp(24px,3vw,44px)!important}
+.program .day-shell{position:relative!important;inset:auto!important;height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important}
+.program .day{height:100%!important;min-height:0!important;max-height:none!important}
+.program .day-copy{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-width:0!important;text-align:center!important}
+.program .day-copy h3{line-height:1.12!important;margin:0!important;white-space:normal!important;text-wrap:balance;font-weight:400!important}
+.program .day-copy p{line-height:1.4!important;margin:0!important;white-space:normal!important;text-wrap:balance}
+.program .day-copy small{white-space:normal!important;line-height:1.4!important;text-wrap:balance;margin:auto 0 0!important;padding-top:10px!important}
+.program .day-sprig{height:15px!important;width:65px!important;margin:0 auto!important;flex-shrink:0}
+.program .empty-location{padding:0!important;margin:auto auto 0!important}
+@media(min-width:701px){
+ .program .day-photo{height:auto!important;aspect-ratio:1.65!important}
+ .program .day-copy{min-height:205px!important;margin-top:0!important;padding:20px 30px 32px!important}
+ .program .day-copy h3{font-size:clamp(32px,3.2vw,48px)!important}
+ .program .day-copy p{font-size:clamp(18px,1.9vw,25px)!important}
+ .program .day-copy small{font-size:clamp(16px,1.3vw,19px)!important}
+}
+@media(max-width:700px){
+ .program{padding:0 6%!important}
+ .program .days{margin-top:24px!important;gap:24px!important}
+ .program .day{min-height:182px!important}
+ .program .day-copy{min-height:182px!important;padding:16px 12px 20px!important;margin-top:0!important;gap:8px!important;justify-content:center!important}
+ .program .day-copy h3{font-size:clamp(28px,7vw,34px)!important}
+ .program .day-copy p,.program .day-copy small{font-size:16px!important}
+ .program .day-copy small{margin:0!important;padding-top:4px!important}
+ .program .day-sprig{height:12px!important;width:48px!important}
+}
+.rsvp{position:relative!important;display:flow-root!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0 8% clamp(60px,8vw,120px)!important;isolation:isolate}
+.rsvp .rsvp-content{position:relative!important;inset:auto!important;width:100%!important;max-width:720px!important;height:auto!important;margin:0 auto!important}
+.rsvp h2{position:relative!important;inset:auto!important;white-space:normal!important;text-wrap:balance;overflow-wrap:break-word;max-width:760px;margin:0 auto!important;font-size:clamp(36px,4.8vw,64px)!important;line-height:1.08!important}
+.rsvp .rsvp-content>p{font-size:clamp(16px,1.7vw,21px)!important;line-height:1.5!important;margin:18px auto 24px!important;max-width:560px}
+#guest-rsvp{margin:28px auto 0!important}
+@media(max-width:700px){.rsvp{padding-inline:6%!important}.rsvp h2{font-size:clamp(34px,9vw,46px)!important}}
