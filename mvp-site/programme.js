@@ -179,7 +179,7 @@
 #mobile-wedding-menu .mwm-link{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left!important;padding:20px 0!important;min-height:64px;border:0;border-bottom:1px solid #faf4e540;border-radius:0;background:transparent;color:#faf4e5!important;font:400 clamp(25px,7vw,34px)/1.2 var(--serif,serif)!important;letter-spacing:-.01em!important;text-decoration:none}
 #mobile-wedding-menu .mwm-link[aria-current=page]{color:#e1e9c7!important}
 #mobile-wedding-menu .mwm-arrow{font:400 24px/1 system-ui,sans-serif;opacity:.7}
-#mobile-wedding-menu .mwm-footer{font:400 18px/1.45 var(--serif,serif)!important;color:#faf4e5cc;text-align:left;margin:0;padding:0}
+#mobile-wedding-menu .mwm-footer{font-family:inherit!important;font-size:18px!important;font-weight:400!important;font-style:normal!important;line-height:1.45!important;letter-spacing:normal!important;color:#faf4e5cc;text-align:left;margin:0;padding:0}
 #mobile-wedding-menu button:focus-visible{outline:2px solid #faf4e5;outline-offset:3px}
 @media(max-height:480px){#mobile-wedding-menu .mwm-list{padding:20px 0!important}#mobile-wedding-menu .mwm-link{padding:12px 0!important;min-height:48px}}
 `;
@@ -187,6 +187,7 @@
   const dlg=document.createElement('dialog');dlg.id='mobile-wedding-menu';dlg.setAttribute('aria-modal','true');
   dlg.innerHTML='<div class="mwm-inner"><div class="mwm-top"><div class="mwm-languages" role="group" aria-label="Язык / Language"><button class="mwm-language" type="button" lang="ru" data-menu-lang="ru">RU</button><button class="mwm-language" type="button" lang="en" data-menu-lang="en">EN</button></div><button class="mwm-close" type="button" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><nav class="mwm-list"></nav><p class="mwm-footer"></p></div>';
   document.body.append(dlg);
+  const bodyCopy=document.querySelector('.welcome-text p');if(bodyCopy)dlg.style.fontFamily=getComputedStyle(bodyCopy).fontFamily;
   const closeBtn=dlg.querySelector('.mwm-close'),list=dlg.querySelector('.mwm-list');
   const proxies=links.map((original,i)=>{
     const btn=document.createElement('button');btn.type='button';btn.className='mwm-link';
