@@ -184,6 +184,30 @@ jobs:
                 }
                 await p.setViewport({width,height,deviceScaleFactor:1});
               }
+
+              if(name==='mobile'){
+                for(const mobileWidth of [360,390,430]){
+                  await p.setViewport({width:mobileWidth,height:844,deviceScaleFactor:1});
+                  for(const kind of ['estate','city']){
+                    const card=await p.$('.welcome-card-'+kind);
+                    await card.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+                    await card.click();
+                    await p.waitForFunction(()=>{const d=document.querySelector('.welcome-photo-view[open]');return d&&d.querySelector('img').complete&&d.querySelector('img').naturalWidth>0});
+                    const m=await p.evaluate(()=>{
+                      const d=document.querySelector('.welcome-photo-view'),i=d.querySelector('img'),f=d.querySelector('figure'),c=d.querySelector('figcaption'),b=d.querySelector('button'),r=d.getBoundingClientRect(),ir=i.getBoundingClientRect(),fr=f.getBoundingClientRect(),br=b.getBoundingClientRect(),s=getComputedStyle(d);
+                      return {w:innerWidth,h:innerHeight,x:r.x,y:r.y,dw:r.width,dh:r.height,iw:ir.width,ih:ir.height,fx:fr.x,fy:fr.y,fw:fr.width,fh:fr.height,pad:s.padding,radius:s.borderRadius,caption:getComputedStyle(c).display,fit:getComputedStyle(i).objectFit,closeW:br.width,closeH:br.height,closeRight:br.right,closeTop:br.top,bodyOverflow:getComputedStyle(document.body).overflow};
+                    });
+                    console.log('MOBILE_FULLSCREEN_PHOTO',kind,JSON.stringify(m));
+                    assert.ok(m.x===0&&m.y===0&&m.dw===m.w&&m.dh===m.h&&m.iw===m.w&&m.ih===m.h&&m.fx===0&&m.fy===0&&m.fw===m.w&&m.fh===m.h&&m.pad==='0px'&&m.radius==='0px'&&m.caption==='none'&&m.fit==='contain'&&m.closeW>=44&&m.closeH>=44&&m.closeRight<=m.w&&m.closeTop>=0&&m.bodyOverflow==='hidden',JSON.stringify(m));
+                    if(mobileWidth===390)await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/mobile-fullscreen-'+kind+'.png'});
+                    await p.click('.welcome-photo-view button');
+                    assert.equal(await p.$('.welcome-photo-view'),null);
+                    assert.equal(await p.evaluate(()=>document.body.matches(':has(.welcome-photo-view[open])')),false);
+                  }
+                }
+                await p.setViewport({width,height,deviceScaleFactor:1});
+                await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+              }
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'.png',fullPage:true});
               if(name==='desktop'){
                 await p.evaluate(()=>document.querySelector('.welcome-collage').scrollIntoView({block:'center',behavior:'instant'}));

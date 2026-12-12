@@ -157,3 +157,24 @@
  .welcome .welcome-lower-group .welcome-botanical{filter:none}
 }
 
+/* Mobile photo lightbox: entire viewport, original image aspect ratio, no card chrome. */
+@media(max-width:700px){
+ html:has(.welcome-photo-view[open]),body:has(.welcome-photo-view[open]){overflow:hidden!important;overscroll-behavior:none}
+ .welcome-photo-view{
+  position:fixed;inset:0;width:100%;height:100vh;height:100dvh;
+  max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
+  background:#10110f;box-shadow:none;overflow:hidden;
+ }
+ .welcome-photo-view::backdrop{background:#10110f;backdrop-filter:none}
+ .welcome-photo-view figure{position:absolute;inset:0;margin:0;padding:0;display:block}
+ .welcome-photo-view img{display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;object-fit:contain;object-position:center}
+ .welcome-photo-view figcaption{display:none!important}
+ .welcome-photo-view button{
+  position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
+  width:44px;height:44px;display:grid;place-items:center;padding:0;margin:0;
+  background:#14161299;color:#fff;border:0;border-radius:50%;box-shadow:none;
+  font:300 28px/1 system-ui,sans-serif;touch-action:manipulation;
+ }
+ .welcome-photo-view button:focus{outline:none}
+ .welcome-photo-view button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+}
