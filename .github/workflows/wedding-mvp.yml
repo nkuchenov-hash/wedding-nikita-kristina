@@ -36,6 +36,10 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends imagemagick librsvg2-bin
           fi
+          if ! command -v rsvg-convert >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends librsvg2-bin
+          fi
           python3 mvp-site/apply-welcome-spacing.py
           cat mvp-site/hero-polish.css >> _mvp/style.css
           cat mvp-site/welcome-editorial.css >> _mvp/style.css

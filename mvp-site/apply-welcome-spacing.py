@@ -270,7 +270,8 @@ def single_birch_shadow():
         for args in leaves: svg.append(leaf(*args))
     svg.append(leaf(66,192,188,42,23))
     svg.append('</svg>')
-    return subprocess.check_output([convert,'-background','none','msvg:-','-alpha','extract','-depth','8','gray:-'],input=''.join(svg).encode())
+    png=subprocess.check_output(['rsvg-convert','--format=png'],input=''.join(svg).encode())
+    return subprocess.check_output([convert,'png:-','-alpha','extract','-depth','8','gray:-'],input=png)
 
 for source,kind,flip in [('birch-top-left','upper',True),('birch-right','lower',False)]:
     source_file=Path('_mvp/assets')/(source+'.png')
