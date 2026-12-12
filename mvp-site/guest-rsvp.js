@@ -3,7 +3,7 @@
   const section=document.querySelector('.rsvp');
   if(!section)return;
   // Demo record only; real invite IDs, attendance permissions and responses will come from the backend.
-  const demos={fredis:{plusOne:true,ru:'Дорогой Фредис!',en:'Dear Fredis!',endRu:'Фредис, будем ждать твоего ответа!',endEn:'Fredis, we look forward to hearing from you!'}};
+  const demos=window.weddingGuestPreviews||{};
   const key=new URLSearchParams(location.search).get('guest');
   const guest=Object.hasOwn(demos,key)?demos[key]:null;
   const welcome=document.querySelector('.welcome-text');
@@ -21,6 +21,7 @@
       <fieldset class="guest-events"><legend data-ru="Планы на эти дни" data-en="Our plans for these days">Планы на эти дни</legend>
         <p class="guest-schedule-intro" data-ru="Отметь, когда получится присоединиться к нам." data-en="Select the days you can join us.">Отметь, когда получится присоединиться к нам.</p>
         <div class="guest-program-note">
+          <div class="guest-registration-row"></div>
           <label class="guest-schedule-row"><span class="guest-date"><strong>18</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Вечер в Петербурге" data-en="Evening in Saint Petersburg">Вечер в Петербурге</strong><small data-ru="Прогулка и развод мостов. По желанию." data-en="A walk and the drawbridges. Optional.">Прогулка и развод мостов. По желанию.</small></span><input type="checkbox" name="event" value="18"></label>
           <div class="guest-schedule-row guest-free-day"><span class="guest-date"><strong>19</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Свободный день" data-en="Free day">Свободный день</strong><small data-ru="Отдыхаем, каждый в своём ритме." data-en="Relax at your own pace.">Отдыхаем, каждый в своём ритме.</small></span></div>
           <label class="guest-schedule-row guest-main-day"><span class="guest-date"><strong>20</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><small class="guest-main-label" data-ru="Главный день нашей свадьбы" data-en="Our main wedding day">Главный день нашей свадьбы</small><strong data-ru="Свадебное торжество" data-en="Wedding celebration">Свадебное торжество</strong><small data-ru="Александровский парк" data-en="Alexandrovsky Park">Александровский парк</small></span><input type="checkbox" name="event" value="20"></label>
@@ -37,7 +38,7 @@
           </fieldset>
         </div>
       </fieldset>
-      <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (у тебя или +1, если есть)" data-en="Dietary requirements or allergies (for you or your guest, if any)">Пищевые ограничения или аллергии (у тебя или +1, если есть)</span><input type="text" name="diet" maxlength="250"></label>
+      <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (если есть)" data-en="Dietary requirements or allergies (if any)">Пищевые ограничения или аллергии (если есть)</span><input type="text" name="diet" maxlength="250"></label>
     </div>
     <div class="guest-finish" hidden>
     <label class="guest-field"><span data-ru="Комментарий (необязательно)" data-en="Comment (optional)">Комментарий (необязательно)</span><textarea name="comment" rows="2" maxlength="500"></textarea></label>
@@ -45,6 +46,25 @@
     <button class="guest-submit" type="submit" data-ru="Отправить ответ" data-en="Send response">Отправить ответ</button>
     <small data-ru="Предпросмотр: ответы пока не сохраняются." data-en="Preview: responses are not saved yet.">Предпросмотр: ответы пока не сохраняются.</small>
     <output aria-live="polite"></output></div>`;
+  const registration=form.querySelector('.guest-registration-row');
+  const registrationMode=guest?.registration||'interest';
+  if(registrationMode==='hidden')registration.remove();
+  else {
+    const invited=registrationMode==='invited';
+    registration.innerHTML=`
+      <label class="guest-schedule-row guest-reg"><span class="guest-date"><strong>17</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Официальная регистрация" data-en="Wedding registration">Официальная регистрация</strong><small data-ru="Усадьба Марьино" data-en="Maryino Estate">Усадьба Марьино</small><small class="guest-reg-note" data-ru="${invited?'Будем ждать тебя на регистрации.':'В этот день мы регистрируем брак в кругу близких. Если тебе особенно хочется присоединиться, дай нам знать.'}" data-en="${invited?'We look forward to seeing you at the registration.':'We’re registering our marriage with close family and friends. If you would especially like to join us, let us know.'}"></small></span><input type="checkbox" name="${invited?'event':'registration_interest'}" value="17"></label>
+      <a class="guest-day-link" href="day-17.html" data-ru="Подробнее о 17 июня и как добраться" data-en="More about 17 June and getting there">Подробнее о 17 июня и как добраться</a>`;
+  }
+  const mainRegistration=document.querySelector('[data-photo-slot="day-17"]')?.closest('.day-shell');
+  if(mainRegistration){
+    if(registrationMode==='hidden')mainRegistration.hidden=true;
+    const dayCopy=mainRegistration.querySelector('.day-copy');
+    const desc=dayCopy?.querySelector('p');
+    if(desc&&guest?.registration==='invited')desc.innerHTML=document.documentElement.lang==='en'?'Official wedding registration<br>with our family':'Официальная регистрация<br>в кругу семьи';
+    if(dayCopy&&registrationMode!=='hidden'){
+      const link=document.createElement('a');link.className='programme-day-link';link.href='day-17.html';dayCopy.append(link);
+    }
+  }
   const oldButton=section.querySelector('.rsvp-cta');
   if(oldButton){oldButton.replaceWith(form);}else{section.append(form);}
   const oldDialog=document.querySelector('#reply');
@@ -71,6 +91,17 @@
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
+    const detailUrl=new URL('day-17.html',location.href);
+    if(guest)detailUrl.searchParams.set('guest',key);
+    detailUrl.searchParams.set('lang',en?'en':'ru');
+    for(const link of document.querySelectorAll('.guest-day-link,.programme-day-link')){
+      link.href=detailUrl.href;
+      if(link.matches('.programme-day-link'))link.textContent=en?'About the day':'Подробнее о дне';
+    }
+    if(mainRegistration&&guest?.registration==='invited'){
+      const desc=mainRegistration.querySelector('.day-copy p');
+      if(desc)desc.innerHTML=en?'Official wedding registration<br>with our family':'Официальная регистрация<br>в кругу семьи';
+    }
     if(sectionHeading){
       sectionHeading.textContent=en?'Looking forward to seeing you!':'Ждём встречи!';
       let intro=section.querySelector('.guest-intro');
@@ -80,12 +111,12 @@
         const previous=[...content.children].find(e=>e.tagName==='P'&&e!==intro);
         if(previous)previous.replaceWith(intro);else sectionHeading.after(intro);
       }
-      intro.textContent=guest?(en?'Fredis, we’d love to share this special day with you. Let us know if you can make it.':'Фредис, нам очень хочется разделить с тобой этот особенный день. Расскажи, получится ли у тебя приехать.'):(en?'We’d love to share this special day with you. Let us know if you can make it.':'Нам очень хочется разделить с вами этот особенный день. Расскажите, получится ли у вас приехать.');
+      intro.textContent=guest?(en?guest.introEn:guest.introRu):(en?'We’d love to share this special day with you. Let us know if you can make it.':'Нам очень хочется разделить с вами этот особенный день. Расскажите, получится ли у вас приехать.');
       sectionHeading.id='guest-rsvp-heading';
       form.querySelector('.guest-attendance').setAttribute('aria-labelledby',sectionHeading.id);
       form.querySelector('.guest-attendance legend').hidden=true;
     }
-    form.querySelector('.guest-personal-note').textContent=guest?(none.checked?(en?'Fredis, thank you for letting us know!':'Фредис, спасибо, что сообщил!'):(en?'Fredis, we can’t wait to see you!':'Фредис, с нетерпением ждём встречи!')):(en?'Thank you for your response!':'Спасибо за ответ!');
+    form.querySelector('.guest-personal-note').textContent=guest?(none.checked?(en?guest.noEn:guest.noRu):(en?guest.endEn:guest.endRu)):(en?'Thank you for your response!':'Спасибо за ответ!');
     if(out.dataset.state==='preview')out.textContent=en?'Preview only. Your response has not been submitted.':'Предпросмотр: ответ не отправлен.';
     if(out.dataset.state==='companion-missing')out.textContent=en?'Select at least one event for your guest.':'Отметь хотя бы одно мероприятие для +1.';
     if(out.dataset.state==='missing')out.textContent=en?'Please select at least one event.':'Выбери хотя бы одно мероприятие.';
@@ -100,7 +131,7 @@
   });
   for(const el of extra.querySelectorAll('input,textarea'))el.disabled=true;
   syncParty();
-  form.addEventListener('submit',e=>{e.preventDefault();out.dataset.state=none.checked?'preview':!events.some(x=>x.checked)?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'preview';syncLanguage()});
+  form.addEventListener('submit',e=>{e.preventDefault();out.dataset.state=none.checked?'preview':!events.some(x=>x.checked)&&!form.querySelector('[name=registration_interest]')?.checked?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'preview';syncLanguage()});
   document.addEventListener('click',e=>{
     const button=e.target.closest('.hero-cta,.rsvp-cta,.mvp-compact-nav-link');
     if(!button)return;
