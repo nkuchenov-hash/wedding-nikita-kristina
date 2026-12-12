@@ -18,7 +18,8 @@
       <label><input type="radio" name="attendance" value="none" required><span data-ru="К сожалению, не смогу" data-en="Unfortunately, I can’t make it">К сожалению, не смогу</span></label>
     </fieldset>
     <div class="guest-extra" hidden>
-      <fieldset class="guest-events"><legend data-ru="Планы на эти дни" data-en="Our plans for these days">Планы на эти дни</legend>
+      <div class="guest-yes-reaction" role="status"><h3 data-ru="Как здорово!" data-en="Wonderful!">Как здорово!</h3><p data-ru="Вот что мы запланировали на эти дни." data-en="Here’s what we have planned for these days.">Вот что мы запланировали на эти дни.</p></div>
+      <fieldset class="guest-events"><legend class="guest-sr-only" data-ru="Планы на эти дни" data-en="Our plans for these days">Планы на эти дни</legend>
         <p class="guest-schedule-intro" data-ru="Отметь, когда получится присоединиться к нам." data-en="Select the days you can join us.">Отметь, когда получится присоединиться к нам.</p>
         <div class="guest-program-note">
           <div class="guest-registration-row"></div>
