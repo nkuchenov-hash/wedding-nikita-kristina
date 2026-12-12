@@ -143,23 +143,27 @@
  if(!page){
    const cardStyle=document.createElement('style');cardStyle.textContent=`
 html:not(.programme-view) body .program .day-shell{cursor:pointer}
-html:not(.programme-view) body .program .day-copy{align-items:flex-start!important;justify-content:center!important;text-align:left!important;gap:8px!important;padding:20px 24px 24px!important}
-html:not(.programme-view) body .program .day-copy h3{font-size:clamp(18px,1.8vw,22px)!important;font-weight:500!important;line-height:1.2!important;letter-spacing:0!important;color:#526147!important;text-align:left!important;-webkit-text-stroke:0!important}
-html:not(.programme-view) body .program .day-copy p{font-size:clamp(23px,2.1vw,30px)!important;font-weight:600!important;font-style:normal!important;line-height:1.23!important;letter-spacing:-.015em!important;color:#2d3e2a!important;text-align:left!important;text-wrap:pretty!important}
-html:not(.programme-view) body .program .day-copy small{font-size:16px!important;line-height:1.35!important;margin:3px 0 0!important;padding:0!important;color:#5a6450!important;text-align:left!important;opacity:1!important;letter-spacing:0!important}
-html:not(.programme-view) body .program .day-copy .day-sprig{display:none!important}
+html:not(.programme-view) body .program .day-copy{align-items:flex-start!important;justify-content:center!important;text-align:left!important;gap:9px!important;padding:20px 26px 24px!important}
+html:not(.programme-view) body .program .day-copy h3{font-size:clamp(27px,2.7vw,36px)!important;font-weight:500!important;line-height:1.1!important;letter-spacing:-.015em!important;color:#31472f!important;text-align:left!important;-webkit-text-stroke:.004em currentColor!important;white-space:nowrap!important}
+html:not(.programme-view) body .program .day-copy p{font-size:clamp(20px,1.8vw,25px)!important;font-weight:500!important;font-style:normal!important;line-height:1.28!important;letter-spacing:0!important;color:#35452e!important;text-align:left!important;text-wrap:balance!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important}
+html:not(.programme-view) body .program .day-copy small{font-size:16px!important;line-height:1.35!important;margin:3px 0 0!important;padding:0!important;color:#5a6450!important;text-align:left!important;opacity:1!important;letter-spacing:0!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important}
+html:not(.programme-view) body .program .day-copy .day-sprig,html:not(.programme-view) body .program .day-copy small svg{display:none!important}
 html:not(.programme-view) body .program .day-copy .programme-day-link{display:none!important}
 html:not(.programme-view) body .program .day-shell .day-card-hit{position:absolute!important;inset:0!important;z-index:10!important;display:block!important;border-radius:inherit!important;background:transparent!important;cursor:pointer;touch-action:manipulation;text-decoration:none!important}
 html:not(.programme-view) body .program .day-shell .day-card-hit:focus-visible{outline:2px solid #536746!important;outline-offset:4px}
 html:not(.programme-view) body .program .day-shell:active .day-card-hit{background:#30442e09!important}
 @media(max-width:700px){
-html:not(.programme-view) body .program .day-copy{padding:18px 14px 22px!important;gap:9px!important;min-height:182px!important}
-html:not(.programme-view) body .program .day-copy h3{font-size:18px!important}
-html:not(.programme-view) body .program .day-copy p{font-size:22px!important;line-height:1.22!important}
+html:not(.programme-view) body .program .day{display:grid!important;grid-template-columns:minmax(0,36fr) minmax(0,64fr)!important;grid-template-rows:auto!important;align-items:stretch!important;min-height:172px!important;height:auto!important;padding:0!important}
+html:not(.programme-view) body .program .day-photo{grid-column:1!important;grid-row:1!important;position:relative!important;inset:auto!important;width:100%!important;height:auto!important;min-height:100%!important;aspect-ratio:auto!important;margin:0!important;overflow:hidden!important;align-self:stretch!important}
+html:not(.programme-view) body .program .day-photo img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
+html:not(.programme-view) body .program .day-copy{grid-column:2!important;grid-row:1!important;position:relative!important;inset:auto!important;width:auto!important;height:auto!important;padding:16px 14px 20px!important;gap:8px!important;min-height:172px!important}
+html:not(.programme-view) body .program .day-copy h3{font-size:26px!important}
+html:not(.programme-view) body .program .day-copy p{font-size:20px!important;line-height:1.28!important}
 html:not(.programme-view) body .program .day-copy small{font-size:16px!important;line-height:1.35!important}
 }
-@media(max-width:350px){html:not(.programme-view) body .program .day-copy{padding-inline:10px!important}html:not(.programme-view) body .program .day-copy p{font-size:20px!important}}
+@media(max-width:350px){html:not(.programme-view) body .program .day{grid-template-columns:minmax(0,32fr) minmax(0,68fr)!important}html:not(.programme-view) body .program .day-copy{padding-inline:12px!important}html:not(.programme-view) body .program .day-copy h3{font-size:24px!important}html:not(.programme-view) body .program .day-copy p{font-size:19px!important}}
 `;document.head.append(cardStyle);
+   const cardNames={'17':['Регистрация брака','Marriage ceremony'],'18':['Белые ночи и мосты','White Nights & bridges'],'19':['Свободный день','Free day'],'20':['Свадебное торжество','Wedding celebration']};
    const cards=[];
    for(const shell of program.querySelectorAll('.day-shell')){
      const image=shell.querySelector('[data-photo-slot^="day-"]'),day=image?.dataset.photoSlot?.slice(4),copy=shell.querySelector('.day-copy');
@@ -171,9 +175,12 @@ html:not(.programme-view) body .program .day-copy small{font-size:16px!important
    }
    function refreshCards(){for(const {day,copy,hit} of cards){
      hit.href=url('program.html',day);
-     const title=copy.querySelector('p')?.textContent.trim().replace(/\s+/g,' ')||'';
+     const title=cardNames[day][lang()==='en'?1:0],p=copy.querySelector('p');
+     if(p)p.textContent=title;
      hit.setAttribute('aria-label',day+t(' июня — ',' June — ')+title);
-     if(day==='19'){const place=copy.querySelector('small');if(place){place.classList.remove('empty-location');place.textContent=t('Санкт-Петербург','Saint Petersburg')}}
+     const place=copy.querySelector('small');
+     if(place){place.classList.remove('empty-location');place.textContent=day==='17'?t('Усадьба Марьино','Maryino Estate'):day==='20'?t('Александровский парк','Alexandrovsky Park'):t('Санкт-Петербург','Saint Petersburg')}
+
    }}
    refreshCards();new MutationObserver(refreshCards).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
