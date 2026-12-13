@@ -43,7 +43,7 @@
     </div>
     <div class="guest-finish" hidden>
     <fieldset class="guest-delegated" hidden><legend data-ru="Хочешь подтвердить участие кого-то ещё?" data-en="Would you like to RSVP for anyone else?">Хочешь подтвердить участие кого-то ещё?</legend><p class="guest-delegated-help" data-ru="Если кто-то попросил тебя ответить за него, выбери его из списка. Это необязательно." data-en="If someone has asked you to reply for them, select their name. This is optional."></p><div class="guest-delegated-picker"><select class="guest-person-select" aria-label="Выбрать гостя"></select><button type="button" class="guest-add-person" data-ru="Добавить" data-en="Add">Добавить</button></div><div class="guest-delegated-list"></div></fieldset>
-    <label class="guest-field"><span data-ru="Комментарий (необязательно)" data-en="Comment (optional)">Комментарий (необязательно)</span><textarea name="comment" rows="2" maxlength="500"></textarea></label>
+    <label class="guest-field guest-comment"><span data-ru="Комментарий (необязательно)" data-en="Comment (optional)">Комментарий (необязательно)</span><textarea name="comment" rows="2" maxlength="500"></textarea></label>
     <p class="guest-personal-note"></p>
     <button class="guest-submit" type="submit" data-ru="Отправить ответ" data-en="Send response">Отправить ответ</button>
     <small data-ru="Предпросмотр: ответы пока не сохраняются." data-en="Preview: responses are not saved yet.">Предпросмотр: ответы пока не сохраняются.</small>
@@ -92,7 +92,15 @@
   const delegated=form.querySelector('.guest-delegated'),picker=delegated.querySelector('select'),addPerson=delegated.querySelector('button'),personList=delegated.querySelector('.guest-delegated-list');
   const directory=guest?(window.weddingGuestDirectory||[]).filter(x=>x.id!==key):[];
   const added=new Map();
-  delegated.hidden=!directory.length;
+  const comment=form.querySelector(".guest-comment"),commentInput=comment.querySelector("textarea");
+  function syncResponseFields(){
+    const attending=yes.checked;
+    delegated.hidden=!attending||!directory.length;
+    delegated.disabled=!attending||!directory.length;
+    comment.hidden=!attending;
+    commentInput.disabled=!attending;
+  }
+  syncResponseFields();
   function refreshPicker(){
     const en=document.documentElement.lang==='en',value=picker.value;
     picker.replaceChildren(new Option(en?'Select a guest':'Выбрать гостя',''));
@@ -164,11 +172,11 @@
       finish.hidden=!(yes.checked||none.checked);
       for(const el of extra.querySelectorAll('input,textarea'))el.disabled=!yes.checked;
     }
-    syncParty();out.textContent='';delete out.dataset.state;syncLanguage();
+    syncParty();syncResponseFields();out.textContent='';delete out.dataset.state;syncLanguage();
   });
   for(const el of extra.querySelectorAll('input,textarea'))el.disabled=true;
   syncParty();
-  form.addEventListener('submit',e=>{e.preventDefault();const missingOther=[...added.values()].some(b=>b.querySelector('input[type=radio][value=yes]').checked&&!b.querySelector('.guest-delegated-days input[type=checkbox]:checked'));out.dataset.state=missingOther?'delegated-missing':none.checked?'preview':!events.some(x=>x.checked)&&!form.querySelector('[name=registration_interest]')?.checked?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'preview';syncLanguage()});
+  form.addEventListener('submit',e=>{e.preventDefault();const missingOther=yes.checked&&[...added.values()].some(b=>b.querySelector('input[type=radio][value=yes]').checked&&!b.querySelector('.guest-delegated-days input[type=checkbox]:checked'));out.dataset.state=missingOther?'delegated-missing':none.checked?'preview':!events.some(x=>x.checked)&&!form.querySelector('[name=registration_interest]')?.checked?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'preview';syncLanguage()});
   document.addEventListener('click',e=>{
     const button=e.target.closest('.hero-cta,.rsvp-cta,.mvp-compact-nav-link');
     if(!button)return;
