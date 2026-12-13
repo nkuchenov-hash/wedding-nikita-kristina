@@ -434,22 +434,22 @@
  if(!program||!welcome||document.querySelector('.welcome-program-divider'))return;
  const img=document.createElement('img');
  img.className='welcome-program-divider';img.alt='';img.setAttribute('aria-hidden','true');
- img.width=600;img.height=145;img.decoding='async';img.draggable=false;
- img.src='assets/welcome-panorama-v1.jpg';
+ img.width=650;img.height=145;img.decoding='async';img.draggable=false;
+ img.src='assets/welcome-panorama-v2.png';
  const style=document.createElement('style');style.textContent=`
  html:not(.programme-view) body img.welcome-program-divider{
    display:block!important;position:relative!important;inset:auto!important;
-   width:min(94%,760px)!important;max-width:100%!important;height:auto!important;
+   width:min(100%,820px)!important;max-width:100%!important;height:auto!important;
    margin:clamp(42px,5vw,70px) auto 0!important;
-   object-fit:contain!important;mix-blend-mode:multiply;pointer-events:none;
-   z-index:2;transform:none!important;
+   object-fit:contain!important;object-position:center!important;mix-blend-mode:multiply;pointer-events:none;
+   z-index:2;transform:none!important;float:none!important;align-self:center!important;justify-self:center!important;
  }
  html:not(.programme-view) body img.welcome-program-divider+.program{
    margin-block-start:clamp(38px,4vw,60px)!important;
  }
  @media(max-width:700px){
    html:not(.programme-view) body img.welcome-program-divider{
-     width:calc(100% - 20px)!important;margin:42px auto 0!important;
+     width:100%!important;margin:42px auto 0!important;
    }
    html:not(.programme-view) body img.welcome-program-divider+.program{
      margin-block-start:36px!important;

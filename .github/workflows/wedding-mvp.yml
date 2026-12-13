@@ -49,6 +49,25 @@ jobs:
           cp mvp-site/compare.html _mvp/compare.html
           echo 'd73e65e881602d6d7db8e81abef41a8e1fc119ba87e2506c45484c7d1e200df6  mvp-site/welcome-panorama-v1.jpg' | sha256sum -c -
           cp mvp-site/welcome-panorama-v1.jpg _mvp/assets/welcome-panorama-v1.jpg
+          # Center the actual painted composition, not only the image rectangle.
+          # The right-hand cathedral makes the original composition heavier on the right.
+          python3 - <<'PY'
+          import subprocess, shutil
+          src='mvp-site/welcome-panorama-v1.jpg'
+          dst='_mvp/assets/welcome-panorama-v2.png'
+          convert=shutil.which('magick') or shutil.which('convert')
+          w,h=map(int,subprocess.check_output([convert,src,'-format','%w %h','info:'],text=True).split())
+          raw=subprocess.check_output([convert,src,'-alpha','off','-depth','8','rgb:-'])
+          assert len(raw)==w*h*3
+          mass=[0]*w
+          for i in range(w*h):
+              mass[i%w]+=max(0,735-sum(raw[i*3:i*3+3]))
+          cx=sum(x*v for x,v in enumerate(mass))/sum(mass)
+          shift=round(cx-(w-1)/2)
+          assert 0<shift<40, (cx,shift)
+          subprocess.run([convert,src,'-background','white','-gravity','West','-extent',f'{w+2*shift}x{h}','+repage','-strip',dst],check=True)
+          print('WELCOME_ARTWORK_CENTER',cx,shift,w+2*shift)
+          PY
           test -s _mvp/index.html
           node --check _mvp/script.js
           python3 - <<'PY'
@@ -430,13 +449,21 @@ jobs:
               console.log('WELCOME_SPACING',JSON.stringify(spacing));
               assert.ok(spacing.before>=30 && spacing.after>=35);
               assert.equal(spacing.branches,4);
-              await p.waitForFunction(()=>document.querySelector('.welcome-program-divider')?.naturalWidth===600);
+              await p.waitForFunction(()=>document.querySelector('.welcome-program-divider')?.naturalWidth>600);
               const divider=await p.evaluate(()=>{
                 const w=document.querySelector('.welcome').getBoundingClientRect(),pr=document.querySelector('.program').getBoundingClientRect(),d=document.querySelector('.welcome-program-divider'),r=d?.getBoundingClientRect();
                 return r?{count:document.querySelectorAll('.welcome-program-divider').length,above:r.top-w.bottom,below:pr.top-r.bottom,width:r.width,center:(r.left+r.right)/2,programCenter:(pr.left+pr.right)/2,hidden:d.getAttribute('aria-hidden'),viewport:innerWidth,naturalWidth:d.naturalWidth}:null;
               });
               console.log('WELCOME_PROGRAM_DIVIDER',JSON.stringify(divider));
-              assert.ok(divider&&divider.count===1&&divider.above>=35&&divider.below>=30&&divider.width>=Math.min(divider.viewport*.82,600)&&divider.naturalWidth===600&&Math.abs(divider.center-divider.programCenter)<2&&divider.hidden==='true',JSON.stringify(divider));
+              assert.ok(divider&&divider.count===1&&divider.above>=35&&divider.below>=30&&divider.width>=Math.min(divider.viewport*.82,600)&&divider.naturalWidth>600&&Math.abs(divider.center-divider.programCenter)<2&&Math.abs(divider.center-divider.viewport/2)<2&&divider.hidden==='true',JSON.stringify(divider));
+              const opticalCenter=await p.$eval('.welcome-program-divider',async img=>{
+                await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const rgba=ctx.getImageData(0,0,c.width,c.height).data;
+                let moment=0,mass=0;
+                for(let i=0;i<c.width*c.height;i++){const v=Math.max(0,735-rgba[4*i]-rgba[4*i+1]-rgba[4*i+2]);moment+=v*(i%c.width);mass+=v}
+                return {center:moment/mass,canvasCenter:(c.width-1)/2};
+              });
+              console.log('WELCOME_ARTWORK_OPTICAL_CENTER',JSON.stringify(opticalCenter));
+              assert.ok(Math.abs(opticalCenter.center-opticalCenter.canvasCenter)<=1,JSON.stringify(opticalCenter));
               const editorial=await p.evaluate(()=>{
                 const left=document.querySelector('.welcome .photo-shell:has(.frame-estate)'),right=document.querySelector('.welcome .photo-shell:has(.frame-city)'),copy=document.querySelector('.welcome-text'),lr=left.getBoundingClientRect(),rr=right.getBoundingClientRect(),cr=copy.getBoundingClientRect();
                 return {leftRatio:lr.height/lr.width,rightRatio:rr.height/rr.width,leftRotate:getComputedStyle(left.closest('.welcome-card')).rotate,rightRotate:getComputedStyle(right.closest('.welcome-card')).rotate,noTextOverlap:innerWidth<=700?cr.top>=Math.max(lr.bottom,rr.bottom)-2:Math.max(lr.right,rr.right)<cr.left,photoOverlap:lr.right>rr.left&&lr.bottom>rr.top,botanicals:document.querySelectorAll('.welcome .welcome-botanical').length};
@@ -776,4 +803,6 @@ jobs:
           done
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v1.jpg?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama.jpg
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
+          curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v2.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v2.png
+          cmp /tmp/mvp-live-welcome-panorama-v2.png _mvp/assets/welcome-panorama-v2.png
           echo ONLINE_MVP_VERIFIED
