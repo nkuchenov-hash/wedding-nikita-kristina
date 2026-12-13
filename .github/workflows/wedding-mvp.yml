@@ -534,6 +534,27 @@ jobs:
                 const originalContour=await p.evaluate(()=>Array.from(document.querySelectorAll('.day-shell[data-card-day] .day')).map(e=>getComputedStyle(e).clipPath));
                 console.log('RESTORED_DAY_CONTOUR',JSON.stringify(originalContour));
                 assert.ok(originalContour.length===4&&originalContour.every(e=>e.includes('#day-shape')),JSON.stringify(originalContour));
+                const feedback=await p.evaluate(async()=>{
+                  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+                  const selectors=['.hero-cta','.mvp-language button','.day-card-hit','#guest-rsvp input[name="attendance"]','.photo-frame'];
+                  const results=[];
+                  const event=(type,extra={})=>new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true,button:0,clientX:50,clientY:50,...extra});
+                  for(const selector of selectors){
+                    const node=document.querySelector(selector);
+                    if(!node)throw Error('Missing touch test target '+selector);
+                    const surface=selector==='.day-card-hit'?node.closest('.day-shell'):selector.includes('attendance')?node.closest('label'):node;
+                    node.dispatchEvent(event('pointerdown'));
+                    await wait(120);
+                    const pressed=surface.classList.contains('mvp-touch-pressed'),scale=getComputedStyle(surface).scale;
+                    const highlight=getComputedStyle(node).webkitTapHighlightColor;
+                    node.dispatchEvent(event('pointercancel'));
+                    const released=!surface.classList.contains('mvp-touch-pressed');
+                    results.push({selector,pressed,scale,highlight,released});
+                  }
+                  return results;
+                });
+                console.log('MOBILE_TOUCH_FEEDBACK',JSON.stringify(feedback));
+                assert.ok(feedback.every(x=>x.pressed&&parseFloat(x.scale)<1&&x.highlight==='rgba(0, 0, 0, 0)'&&x.released),JSON.stringify(feedback));
               }
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-programme-rsvp.png',fullPage:true});
               await p.$eval('.hero-cta',b=>b.click());
