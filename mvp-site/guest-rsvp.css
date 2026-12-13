@@ -404,3 +404,81 @@ html:not(.programme-view) body .bridge-scene{
 @media(max-width:700px){
   html:not(.programme-view) body .bridge-scene{padding-block:70px!important}
 }
+
+
+/* Agreed stationery refinements. Keep the archived day-shape and day-outline
+   unchanged, and use the exact welcome-photo silhouettes for inset pictures. */
+html:not(.programme-view) body{
+  --invitation-cream:linear-gradient(145deg,#fffaf0 0%,#f6efe3 100%);
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day,
+html:not(.programme-view) body .rsvp .rsvp-content::before{
+  background:var(--invitation-cream)!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy{
+  background:transparent!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo{
+  position:relative!important;
+  background:#fffaf0!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+  clip-path:url(#estate-shape)!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day="18"] .day-photo,
+html:not(.programme-view) body .program .day-shell[data-card-day="20"] .day-photo{
+  clip-path:url(#city-shape)!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
+  position:absolute!important;
+  inset:3px!important;
+  width:calc(100% - 6px)!important;
+  height:calc(100% - 6px)!important;
+  max-width:none!important;
+  border:0!important;border-radius:0!important;
+  clip-path:url(#estate-shape)!important;
+  object-fit:cover!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day="18"] .day-photo img,
+html:not(.programme-view) body .program .day-shell[data-card-day="20"] .day-photo img{
+  clip-path:url(#city-shape)!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo::after{
+  display:none!important;
+}
+html:not(.programme-view) body .rsvp .rsvp-content::before{
+  clip-path:url(#mvp-rsvp-paper-edge)!important;
+}
+html:not(.programme-view) body .rsvp .rsvp-rings-divider{
+  display:block;width:min(180px,68%);height:22px;
+  margin:16px auto 0;color:#a49c6a;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day="20"] .day-copy p{
+  font-size:clamp(22px,2.1vw,28px)!important;
+}
+@media(min-width:701px){
+  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo{
+    width:calc(100% - 24px)!important;margin:12px auto 0!important;
+  }
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo{
+    width:calc(100% - 14px)!important;
+    min-height:0!important;height:auto!important;
+    margin:8px 7px!important;align-self:stretch!important;
+  }
+  html:not(.programme-view) body .program .day-shell[data-card-day="20"] .day{
+    min-height:204px!important;
+  }
+  html:not(.programme-view) body .program .day-shell[data-card-day="20"] .day-copy{
+    min-height:204px!important;
+  }
+  html:not(.programme-view) body .program .day-shell[data-card-day="20"] .day-copy p{
+    font-size:22px!important;
+  }
+}
+@media(max-width:350px){
+  html:not(.programme-view) body .program .day-shell[data-card-day="20"] .day-copy p{font-size:20px!important}
+}
