@@ -42,11 +42,9 @@
       <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (если есть)" data-en="Dietary requirements or allergies (if any)">Пищевые ограничения или аллергии (если есть)</span><input type="text" name="diet" maxlength="250"></label>
     </div>
     <div class="guest-finish" hidden>
-    <button type="button" class="guest-optional-toggle guest-delegated-toggle" hidden aria-expanded="false" aria-controls="guest-delegated-panel" data-ru="Ответить за другого гостя" data-en="RSVP for another guest">Ответить за другого гостя</button>
-    <fieldset id="guest-delegated-panel" class="guest-delegated" hidden><legend data-ru="Хочешь подтвердить участие кого-то ещё?" data-en="Would you like to RSVP for anyone else?">Хочешь подтвердить участие кого-то ещё?</legend><p class="guest-delegated-help" data-ru="Если кто-то попросил тебя ответить за него, выбери его из списка. Это необязательно." data-en="If someone has asked you to reply for them, select their name. This is optional."></p><div class="guest-delegated-picker"><select class="guest-person-select" aria-label="Выбрать гостя"></select><button type="button" class="guest-add-person" data-ru="Добавить" data-en="Add">Добавить</button></div><div class="guest-delegated-list"></div></fieldset>
-    <button type="button" class="guest-optional-toggle guest-comment-toggle" hidden aria-expanded="false" aria-controls="guest-comment-panel" data-ru="Добавить комментарий" data-en="Add a comment">Добавить комментарий</button>
-    <label id="guest-comment-panel" class="guest-field"><span data-ru="Комментарий (необязательно)" data-en="Comment (optional)">Комментарий (необязательно)</span><textarea name="comment" rows="2" maxlength="500"></textarea></label>
-    <p class="guest-personal-note" hidden></p>
+    <fieldset class="guest-delegated" hidden><legend data-ru="Хочешь подтвердить участие кого-то ещё?" data-en="Would you like to RSVP for anyone else?">Хочешь подтвердить участие кого-то ещё?</legend><p class="guest-delegated-help" data-ru="Если кто-то попросил тебя ответить за него, выбери его из списка. Это необязательно." data-en="If someone has asked you to reply for them, select their name. This is optional."></p><div class="guest-delegated-picker"><select class="guest-person-select" aria-label="Выбрать гостя"></select><button type="button" class="guest-add-person" data-ru="Добавить" data-en="Add">Добавить</button></div><div class="guest-delegated-list"></div></fieldset>
+    <label class="guest-field"><span data-ru="Комментарий (необязательно)" data-en="Comment (optional)">Комментарий (необязательно)</span><textarea name="comment" rows="2" maxlength="500"></textarea></label>
+    <p class="guest-personal-note"></p>
     <button class="guest-submit" type="submit" data-ru="Отправить ответ" data-en="Send response">Отправить ответ</button>
     <small data-ru="Предпросмотр: ответы пока не сохраняются." data-en="Preview: responses are not saved yet.">Предпросмотр: ответы пока не сохраняются.</small>
     <output aria-live="polite"></output></div>`;
@@ -94,23 +92,7 @@
   const delegated=form.querySelector('.guest-delegated'),picker=delegated.querySelector('select'),addPerson=delegated.querySelector('button'),personList=delegated.querySelector('.guest-delegated-list');
   const directory=guest?(window.weddingGuestDirectory||[]).filter(x=>x.id!==key):[];
   const added=new Map();
-  const delegatedToggle=form.querySelector(".guest-delegated-toggle"),commentToggle=form.querySelector(".guest-comment-toggle"),commentPanel=form.querySelector("#guest-comment-panel"),comment=commentPanel.querySelector("textarea"),personalNote=form.querySelector(".guest-personal-note");
-  let delegatedOpened=false,commentOpened=false;
-  function syncOptional(){
-    const declined=none.checked;
-    const showDelegated=directory.length>0&&(!declined||delegatedOpened||added.size>0);
-    delegated.hidden=!showDelegated;
-    delegatedToggle.hidden=!declined||!directory.length||showDelegated;
-    delegatedToggle.setAttribute("aria-expanded",String(showDelegated));
-    const showComment=!declined||commentOpened||!!comment.value.trim();
-    commentPanel.hidden=!showComment;
-    commentToggle.hidden=!declined||showComment;
-    commentToggle.setAttribute("aria-expanded",String(showComment));
-    personalNote.hidden=out.dataset.state!=="preview";
-  }
-  delegatedToggle.addEventListener("click",()=>{delegatedOpened=true;syncOptional();picker.focus({preventScroll:true})});
-  commentToggle.addEventListener("click",()=>{commentOpened=true;syncOptional();comment.focus({preventScroll:true})});
-  syncOptional();
+  delegated.hidden=!directory.length;
   function refreshPicker(){
     const en=document.documentElement.lang==='en',value=picker.value;
     picker.replaceChildren(new Option(en?'Select a guest':'Выбрать гостя',''));
@@ -175,11 +157,9 @@
     if(out.dataset.state==='companion-missing')out.textContent=en?'Select at least one event for your guest.':'Отметь хотя бы одно мероприятие для +1.';
     if(out.dataset.state==='delegated-missing')out.textContent=en?'Select at least one day for each guest who will attend.':'Отметь хотя бы один день для каждого гостя, который будет присутствовать.';
     if(out.dataset.state==='missing')out.textContent=en?'Please select at least one event.':'Выбери хотя бы одно мероприятие.';
-    syncOptional();
   };
   form.addEventListener('change',e=>{
     if(e.target.name==='attendance'){
-      delegatedOpened=false;commentOpened=false;
       extra.hidden=!yes.checked;
       finish.hidden=!(yes.checked||none.checked);
       for(const el of extra.querySelectorAll('input,textarea'))el.disabled=!yes.checked;
