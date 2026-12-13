@@ -302,7 +302,8 @@ jobs:
           for name in ('index.html','program.html'):
               f=root/name
               html=update_tags(f.read_text())
-              html=html.replace('src="assets/bridge.png"','src="assets/bridge-panorama-v5.png"')
+              html=re.sub(r'src="assets/bridge\.png(?=[?" ])','src="assets/bridge-panorama-v5.png',html)
+              assert 'src="assets/bridge-panorama-v5.png' in html, 'Panorama replacement missing'
 
               if name=='index.html':
                   credits=[]
