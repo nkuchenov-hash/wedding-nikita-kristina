@@ -333,19 +333,14 @@ html body .welcome .welcome-text h2{letter-spacing:-.025em!important}
 html body .hero .hero-text h1{color:#fff9e9!important}
 
 
-/* Invitation paper system: a single surface and one content gutter.
-   Keep asymmetrical corners consistent in physical pixels, not percentages of card height. */
+/* Original hand-drawn paper contour. One shared silhouette, no CSS corner substitute. */
 html:not(.programme-view) body{
   --invitation-gutter:6%;
   --invitation-paper:linear-gradient(145deg,#faf7ed 0%,#f2ede3 100%);
-  --invitation-paper-radius:30px 24px 28px 22px / 23px 30px 22px 28px;
-  --invitation-paper-border:1px solid #fffdf6;
-  --invitation-paper-shadow:0 6px 16px #594b3018;
 }
 html:not(.programme-view) body .program .day-shell{
   background:transparent!important;border:0!important;
-  border-radius:var(--invitation-paper-radius)!important;
-  clip-path:none!important;overflow:visible!important;
+  border-radius:0!important;clip-path:none!important;overflow:visible!important;
 }
 html:not(.programme-view) body .program .day-shell::before,
 html:not(.programme-view) body .program .day-shell::after,
@@ -354,42 +349,39 @@ html:not(.programme-view) body .program .day::after,
 html:not(.programme-view) body .program .day-copy::before,
 html:not(.programme-view) body .program .day-copy::after,
 html:not(.programme-view) body .program .day-photo::before,
-html:not(.programme-view) body .program .day-photo::after{
-  content:none!important;display:none!important;
-}
-html:not(.programme-view) body .program .day{
-  box-sizing:border-box!important;
-  background:var(--invitation-paper)!important;
-  border:var(--invitation-paper-border)!important;
-  border-radius:var(--invitation-paper-radius)!important;
-  clip-path:none!important;overflow:hidden!important;
-  box-shadow:var(--invitation-paper-shadow)!important;
-}
-html:not(.programme-view) body .program .day-copy{
-  background:transparent!important;border:0!important;box-shadow:none!important;
-  clip-path:none!important;
-}
-html:not(.programme-view) body .program .day-photo{
-  background:transparent!important;border:0!important;box-shadow:none!important;
-  clip-path:none!important;
-}
-html:not(.programme-view) body .rsvp .rsvp-content{
-  box-sizing:border-box!important;
-  background:var(--invitation-paper)!important;
-  border:var(--invitation-paper-border)!important;
-  border-radius:var(--invitation-paper-radius)!important;
-  box-shadow:var(--invitation-paper-shadow)!important;
-  clip-path:none!important;
-}
+html:not(.programme-view) body .program .day-photo::after,
 html:not(.programme-view) body .rsvp .rsvp-content::before,
 html:not(.programme-view) body .rsvp .rsvp-content::after{
   content:none!important;display:none!important;
 }
-html:not(.programme-view) body .program .day-copy small{
+html:not(.programme-view) body .program .day-shell[data-card-day] .day,
+html:not(.programme-view) body .rsvp .rsvp-content{
+  box-sizing:border-box!important;
+  background:var(--invitation-paper)!important;
+  border:0!important;outline:0!important;border-radius:0!important;
+  clip-path:url(#day-shape)!important;
+  mask-image:none!important;overflow:hidden!important;box-shadow:none!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy,
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo,
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
+  background:transparent!important;border:0!important;outline:0!important;
+  box-shadow:none!important;clip-path:none!important;mask-image:none!important;
+  border-radius:0!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] > svg,
+html:not(.programme-view) body .program .day-shell[data-card-day] .day > svg,
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo > svg,
+html:not(.programme-view) body .program .day-shell[data-card-day] .day > .ornament,
+html:not(.programme-view) body .rsvp .rsvp-content > svg{display:none!important}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small{
   color:#68705e!important;font-weight:400!important;font-size:16px!important;
 }
-html:not(.programme-view) body .program .day-copy small svg{
-  color:#838c70!important;flex-basis:13px!important;width:13px!important;height:16px!important;
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small svg{
+  color:#838c70!important;flex:0 0 13px!important;width:13px!important;height:16px!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-card-hit{
+  clip-path:url(#day-shape)!important;border-radius:0!important;
 }
 @media(max-width:700px){
   html:not(.programme-view) body main section.program,
@@ -402,21 +394,7 @@ html:not(.programme-view) body .program .day-copy small svg{
     width:100%!important;max-width:100%!important;margin-inline:0!important;
   }
   html:not(.programme-view) body .program .day-shell[data-card-day] .day{padding:0!important}
-  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo,
-  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{border-radius:0!important}
   html:not(.programme-view) body .rsvp .rsvp-content{padding:40px 24px 48px!important}
-}
-
-/* Override the card-local style sheet's location rules without changing title typography. */
-html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small{
- color:#68705e!important;font-size:16px!important;font-weight:400!important;
-}
-html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small svg{
- color:#838c70!important;flex:0 0 13px!important;width:13px!important;height:16px!important;
-}
-html:not(.programme-view) body .program .day-shell[data-card-day] :is(.day,.day-copy,.day-photo),
-html:not(.programme-view) body .rsvp .rsvp-content{
- mask-image:none!important;
 }
 .mvp-overview-photo-credits{max-width:760px;margin:12px auto 28px;padding-inline:6%;font-size:16px;line-height:1.5;color:#68705e;text-align:center;box-sizing:border-box}
 .mvp-overview-photo-credits summary{cursor:pointer;font-size:16px}
@@ -426,34 +404,3 @@ html:not(.programme-view) body .rsvp .rsvp-content{
 html[lang=ru] .mvp-overview-photo-credits [lang=en],html[lang=en] .mvp-overview-photo-credits [lang=ru]{display:none}
 
 
-/* Exactly one paper silhouette; the archived artwork used an extra SVG
-   outline that must not be drawn over the new clipped image. */
-html:not(.programme-view) body .program .day-shell[data-card-day] .day,
-html:not(.programme-view) body .rsvp .rsvp-content{
-  border:0!important;
-  outline:0!important;
-  box-shadow:0 6px 16px #594b3018!important;
-}
-html:not(.programme-view) body .program .day-shell[data-card-day] > svg,
-html:not(.programme-view) body .program .day-shell[data-card-day] .day > svg,
-html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo > svg,
-html:not(.programme-view) body .program .day-shell[data-card-day] .day > .ornament,
-html:not(.programme-view) body .rsvp .rsvp-content > svg{
-  display:none!important;
-}
-html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
-  border:0!important;outline:0!important;box-shadow:none!important;
-  clip-path:none!important;mask-image:none!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .program .day-shell[data-card-day] .day{
-    padding:4px!important;
-  }
-  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo{
-    border-radius:24px 18px 22px 16px / 18px 24px 16px 22px!important;
-    overflow:hidden!important;
-  }
-  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
-    border-radius:inherit!important;
-  }
-}
