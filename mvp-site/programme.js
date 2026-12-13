@@ -316,18 +316,19 @@
    const path=make('path');clip.append(path);defs.append(clip);
    const draw=()=>{
      const r=form.getBoundingClientRect();
-     const t=Math.min(.034,13/Math.max(1,r.height)),b=Math.min(.028,11/Math.max(1,r.height));
+     const t=Math.min(.035,14/Math.max(1,r.height)),b=Math.min(.030,12/Math.max(1,r.height));
      path.setAttribute('d',[
-       'M .09 '+(t*1.1),'C .18 '+(-t*.2)+' .28 '+(t*1.35)+' .39 '+(t*.7),
-       'S .56 '+(-t*.4)+' .67 '+(t*.55),'S .83 '+(t*1.1)+' .91 '+(t*.32),
-       'C .977 0 .994 '+(t*1.8)+' .994 '+(t*3),
-       'C .99 .19 .971 .24 .984 .34','S 1 .49 .989 .60','S .971 .76 .987 '+(1-b*3),
-       'C .995 '+(1-b*.8)+' .966 '+(1-b*.05)+' .91 '+(1-b*.5),
-       'S .73 '+(1+b*.3)+' .63 '+(1-b*.6),'S .47 '+(1-b*1.35)+' .37 '+(1-b*.4),
-       'S .18 '+(1+b*.1)+' .09 '+(1-b*.5),
-       'C .025 '+(1-b*.5)+' .003 '+(1-b*1.7)+' .008 '+(1-b*3.2),
-       'C .023 .77 .007 .71 .013 .60','S .001 .45 .012 .34','S .031 .17 .012 '+(t*3.1),
-       'C .005 '+(t*1.4)+' .032 '+(t*.4)+' .09 '+(t*1.1)+' Z'
+       'M .10 '+(t*.7),
+       'C .27 '+(-t*.55)+' .44 '+(t*1.6)+' .63 '+(t*.7),
+       'S .83 '+(-t*.35)+' .92 '+(t*.5),
+       'Q .997 '+(t*.9)+' .991 '+(t*3),
+       'C .978 .29 1.003 .52 .987 '+(1-b*3),
+       'Q .983 '+(1-b*.2)+' .90 '+(1-b*.5),
+       'C .69 '+(1+b*.3)+' .51 '+(1-b*1.4)+' .31 '+(1-b*.45),
+       'Q .20 '+(1+b*.1)+' .085 '+(1-b*.6),
+       'Q .004 '+(1-b*.95)+' .009 '+(1-b*3.1),
+       'C .022 .66 -.006 .39 .012 '+(t*3.1),
+       'Q .018 '+(t*.85)+' .10 '+(t*.7)+' Z'
      ].join(' '));
    };
    draw();new ResizeObserver(draw).observe(form);
@@ -347,7 +348,32 @@
  if(location.pathname.endsWith('/program.html'))return;
  const original=document.querySelector('#day-shape path');
  if(!original)return;
- const length=original.getTotalLength(),samples=Array.from({length:240},(_,i)=>original.getPointAtLength(length*i/240));
+ const ns='http://www.w3.org/2000/svg',defs=original.parentElement.parentElement;
+ const paths={
+   '17':original.getAttribute('d'),
+   '18':'M.11 .018 Q.28 .035 .49 .009 Q.72 -.008 .89 .022 Q.989 .022 .995 .115 Q.986 .48 .997 .89 Q.991 .978 .902 .983 Q.72 1.005 .49 .979 Q.25 .962 .085 .987 Q.004 .972 .005 .88 Q.013 .49 .003 .13 Q.007 .038 .11 .018Z',
+   '19':'M.14 .016 Q.34 -.005 .56 .015 Q.75 .028 .90 .008 Q.99 .012 .997 .105 Q1.005 .49 .989 .89 Q.983 .979 .90 .983 Q.71 .963 .51 .989 Q.30 1.004 .095 .980 Q.006 .968 .004 .89 Q.018 .49 .006 .15 Q.017 .036 .14 .016Z',
+   '20':'M.13 .021 Q.31 -.012 .53 .013 Q.77 .035 .90 .010 Q.993 .013 .997 .115 Q.980 .49 .995 .88 Q.989 .973 .89 .985 Q.67 1.008 .48 .982 Q.24 .962 .09 .988 Q.006 .973 .003 .88 Q.015 .49 .009 .14 Q.012 .036 .13 .021Z'
+ };
+ const shapes=new Map();
+ for(const [day,d] of Object.entries(paths)){
+   const clip=document.createElementNS(ns,'clipPath'),path=document.createElementNS(ns,'path');
+   clip.id='day-shape-'+day;clip.setAttribute('clipPathUnits','objectBoundingBox');path.setAttribute('d',d);clip.append(path);defs.append(clip);
+   shapes.set(day,path);
+ }
+ for(const shell of document.querySelectorAll('.day-shell[data-card-day]')){
+   const day=shell.dataset.cardDay,card=shell.querySelector('.day'),path=shapes.get(day);if(!card||!path)continue;
+   card.style.setProperty('clip-path','url(#day-shape-'+day+')','important');
+   // Keep the decorative outline exactly aligned with the actual clipping path.
+   const outline=shell.querySelector('.day-outline');
+   if(outline){
+     const old=outline.querySelector('path');
+     if(old){outline.setAttribute('viewBox','0 0 1 1');outline.setAttribute('preserveAspectRatio','none');old.setAttribute('d',paths[day]);old.setAttribute('vector-effect','non-scaling-stroke');old.setAttribute('stroke-width','.75');}
+   }
+   shell.querySelector('.day-card-hit')?.style.setProperty('clip-path','url(#day-shape-'+day+')','important');
+ }
+ const samplesByDay=new Map(Array.from(shapes,([day,path])=>[day,Array.from({length:240},(_,i)=>path.getPointAtLength(path.getTotalLength()*i/240))]));
+
  const unit=(x,y)=>{const l=Math.hypot(x,y)||1;return [x/l,y/l]};
  const cross=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
  function intersect(poly,a,b){
@@ -378,6 +404,7 @@
    let x=0,y=0,node=photo;
    while(node&&node!==card){x+=node.offsetLeft;y+=node.offsetTop;node=node.offsetParent}
    if(node!==card){const c=card.getBoundingClientRect(),p=photo.getBoundingClientRect();x=(p.left-c.left)*w/c.width;y=(p.top-c.top)*h/c.height}
+   const day=card.closest('.day-shell').dataset.cardDay,samples=samplesByDay.get(day);if(!samples)return;
    const points=samples.map(p=>({x:p.x*w,y:p.y*h}));
    const gap=5;
    let polygon=points.map((p,i)=>{
@@ -391,7 +418,7 @@
    for(let i=0;i<boundary.length&&polygon.length;i++)polygon=intersect(polygon,boundary[i],boundary[(i+1)%boundary.length]);
    if(polygon.length<3)return;
    photo.style.setProperty('--card-photo-clip','polygon('+polygon.map(p=>((p.x-x)/pw*100).toFixed(3)+'% '+((p.y-y)/ph*100).toFixed(3)+'%').join(',')+')');
-   photo.dataset.innerContour='day-shape';
+   photo.dataset.innerContour='day-shape';photo.dataset.contourId='day-shape-'+day;
  }
  for(const card of document.querySelectorAll('.day-shell[data-card-day] .day')){
    const photo=card.querySelector('.day-photo');if(!photo)continue;
