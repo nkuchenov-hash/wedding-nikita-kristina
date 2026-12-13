@@ -766,6 +766,7 @@ jobs:
           SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
           before=$(ssh $SSH_OPTS "$USERNAME@$HOST" "sha256sum '$DESTINATION/index.html' '$DESTINATION/preview/index.html' '$DESTINATION/admin/index.php'")
           ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp'"
+          cp -a mvp-site/portrait-preview _mvp/portrait-preview
           rsync --archive --delete --no-perms --omit-dir-times --timeout=120 --rsh "ssh $SSH_OPTS" _mvp/ "$USERNAME@$HOST:$DESTINATION/mvp/"
           after=$(ssh $SSH_OPTS "$USERNAME@$HOST" "sha256sum '$DESTINATION/index.html' '$DESTINATION/preview/index.html' '$DESTINATION/admin/index.php'")
           test "$before" = "$after"
@@ -806,3 +807,36 @@ jobs:
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v2.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v2.png
           cmp /tmp/mvp-live-welcome-panorama-v2.png _mvp/assets/welcome-panorama-v2.png
           echo ONLINE_MVP_VERIFIED
+
+  portrait-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy only portrait comparison and verify checksums
+        shell: bash
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$USERNAME" && test -n "$SSH_KEY" && test -n "$HOST_KEYS" && test -n "$DESTINATION"
+          [[ "$DESTINATION" == /var/www/* ]]
+          PORT=${PORT:-22}
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp/portrait-preview'"
+          rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/ "$USERNAME@$HOST:$DESTINATION/mvp/portrait-preview/"
+          for asset in index.html portrait-1.webp portrait-2.webp; do
+            curl -fsSL --retry 2 --max-time 15 "https://nikitakristina.ru/mvp/portrait-preview/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/portrait-$asset"
+            cmp "/tmp/portrait-$asset" "mvp-site/portrait-preview/$asset"
+          done
+          echo PORTRAIT_PREVIEW_ONLINE_VERIFIED
