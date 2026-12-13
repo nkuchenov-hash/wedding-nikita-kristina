@@ -256,7 +256,7 @@
    html body .mvp-touch-feedback{transition:scale 135ms cubic-bezier(.2,.7,.25,1)!important;transform-origin:center}
    html body .mvp-touch-feedback.mvp-touch-pressed{scale:.97!important;transition-duration:75ms!important}
    html body .day-shell.mvp-touch-feedback.mvp-touch-pressed,html body .photo-frame.mvp-touch-feedback.mvp-touch-pressed{scale:.985!important}
-   html body .mvp-touch-feedback.mvp-touch-inline.mvp-touch-pressed{scale:1!important;opacity:.72!important}
+   html body .mvp-touch-feedback.mvp-touch-inline.mvp-touch-pressed{scale:1!important;opacity:.82!important;position:relative;top:1px}
    @media(prefers-reduced-motion:reduce){
      html body .mvp-touch-feedback{transition:none!important}
      html body .mvp-touch-feedback.mvp-touch-pressed{scale:1!important;opacity:.8!important}
@@ -281,12 +281,20 @@
    el.classList.add('mvp-touch-feedback');
    el.classList.toggle('mvp-touch-inline',getComputedStyle(el).display==='inline');
    el.classList.add('mvp-touch-pressed');
-   active={el,id:e.pointerId,x:e.clientX,y:e.clientY};
+   active={el,id:e.pointerId,x:e.clientX,y:e.clientY,started:performance.now(),released:false};
  },{capture:true,passive:true});
  document.addEventListener('pointermove',e=>{
    if(active&&e.pointerId===active.id&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>10)clear();
  },{capture:true,passive:true});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>{if(active&&e.pointerId===active.id)clear()},{capture:true,passive:true});
+ document.addEventListener('pointerup',e=>{
+   if(!active||e.pointerId!==active.id)return;
+   const press=active;press.released=true;
+   const remaining=Math.max(0,95-(performance.now()-press.started));
+   if(remaining>0)setTimeout(()=>{if(active===press)clear()},remaining);else clear();
+ },{capture:true,passive:true});
+ for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,e=>{
+   if(active&&e.pointerId===active.id&&(type==='pointercancel'||!active.released))clear();
+ },{capture:true,passive:true});
  window.addEventListener('scroll',clear,{capture:true,passive:true});
  window.addEventListener('blur',clear);
  window.addEventListener('pagehide',clear);
