@@ -241,10 +241,10 @@ jobs:
           assets=root/'assets'
           page=(root/'index.html').read_text()
           photos={
-              '17':('https://upload.wikimedia.org/wikipedia/commons/a/a1/%D0%A3%D1%81%D0%B0%D0%B4%D1%8C%D0%B1%D0%B0_%D0%A1%D1%82%D1%80%D0%BE%D0%B3%D0%B0%D0%BD%D0%BE%D0%B2%D1%8B%D1%85_%22%D0%9C%D0%B0%D1%80%D1%8C%D0%B8%D0%BD%D0%BE%22.jpg','https://commons.wikimedia.org/wiki/File:%D0%A3%D1%81%D0%B0%D0%B4%D1%8C%D0%B1%D0%B0_%D0%A1%D1%82%D1%80%D0%BE%D0%B3%D0%B0%D0%BD%D0%BE%D0%B2%D1%8B%D1%85_%22%D0%9C%D0%B0%D1%80%D1%8C%D0%B8%D0%BD%D0%BE%22.jpg','Степанов К. А.','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Усадьба Марьино'),
-              '18':('https://upload.wikimedia.org/wikipedia/commons/8/81/St._Petersburg_Bridge_during_White_Night.jpg','https://commons.wikimedia.org/wiki/File:St._Petersburg_Bridge_during_White_Night.jpg','Victorgrigas','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Дворцовый мост в белую ночь'),
-              '19':('https://upload.wikimedia.org/wikipedia/commons/d/d6/6084._Summer_Garden_in_St._Petersburg.jpg','https://commons.wikimedia.org/wiki/File:6084._Summer_Garden_in_St._Petersburg.jpg','GAlexandrova','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/','Летний сад'),
-              '20':('https://images.unsplash.com/photo-1775126964424-913480443772?auto=format&fit=crop&w=1200&q=85','https://unsplash.com/photos/zjJiX9txwRU','Ben Atkins','Unsplash','https://unsplash.com/license','Свадебный ужин — атмосферный референс')
+              '17':(None,None,None,None,None,'Усадьба Марьино — художественная иллюстрация'),
+              '18':('https://upload.wikimedia.org/wikipedia/commons/0/08/%D0%94%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D1%8B%D0%B9_%D0%BC%D0%BE%D1%81%D1%82_%D0%B8_%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%BF%D0%B0%D0%B2%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F_%D0%BA%D1%80%D0%B5%D0%BF%D0%BE%D1%81%D1%82%D1%8C._02.jpg','https://commons.wikimedia.org/wiki/File:%D0%94%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D1%8B%D0%B9_%D0%BC%D0%BE%D1%81%D1%82_%D0%B8_%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%BF%D0%B0%D0%B2%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F_%D0%BA%D1%80%D0%B5%D0%BF%D0%BE%D1%81%D1%82%D1%8C._02.jpg','Kora27','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Дворцовый мост и Петропавловская крепость в белую ночь'),
+              '19':(None,None,None,None,None,'Солнечный Петербург — художественная иллюстрация'),
+              '20':(None,None,None,None,None,'Свадебный ужин — атмосферная иллюстрация')
           }
           convert=shutil.which('magick') or shutil.which('convert')
           assert convert
@@ -252,21 +252,23 @@ jobs:
               tag=next(t for t in re.findall(r'<img\b[^>]*>',page) if 'data-photo-slot="day-'+day+'"' in t)
               return root/re.search(r'\bsrc="([^"?]+)',tag).group(1)
           def prepare(day):
-              target=assets/f'programme-card-{day}-v2.jpg'
+              target=assets/f'programme-card-{day}-v3.jpg'
               url,source,author,lic,licurl,alt=photos[day]
               downloaded=False
-              with tempfile.TemporaryDirectory() as td:
-                  raw=Path(td)/'source'
-                  try:
-                      subprocess.run(['curl','-fLsS','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
-                      subprocess.run([convert,str(raw),'-auto-orient','-resize','1200x1200>','-strip','-quality','88',str(target)],check=True)
-                      downloaded=True
-                  except (subprocess.CalledProcessError,OSError) as exc:
-                      fallback=assets/'welcome-city-generated-v17.jpg' if day=='19' else source_img(day)
-                      subprocess.run([convert,str(fallback),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','88',str(target)],check=True)
-                      print('PHOTO_FALLBACK',day,str(exc),flush=True)
+              fallback=assets/'welcome-city-generated-v17.jpg' if day=='19' else source_img(day)
+              if url:
+                  with tempfile.TemporaryDirectory() as td:
+                      raw=Path(td)/'source'
+                      try:
+                          subprocess.run(['curl','-fLsS','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
+                          subprocess.run([convert,str(raw),'-auto-orient','-resize','1200x1200>','-strip','-quality','90',str(target)],check=True)
+                          downloaded=True
+                      except (subprocess.CalledProcessError,OSError) as exc:
+                          print('PHOTO_FALLBACK',day,str(exc),flush=True)
+              if not downloaded:
+                  subprocess.run([convert,str(fallback),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','92',str(target)],check=True)
               assert target.stat().st_size>10000
-              print('PROGRAMME_CARD_PHOTO',day,'SOURCE' if downloaded else 'FALLBACK',target.stat().st_size,flush=True)
+              print('PROGRAMME_CARD_PHOTO',day,'SOURCE' if downloaded else ('FALLBACK' if url else 'APPROVED_ARTWORK'),target.stat().st_size,flush=True)
               return day,downloaded
           with ThreadPoolExecutor(max_workers=4) as pool:
               outcomes=dict(pool.map(prepare,photos))
@@ -277,9 +279,9 @@ jobs:
                   hit=re.search(r'data-photo-slot="day-(17|18|19|20)"',tag)
                   if not hit:return tag
                   day=hit.group(1)
-                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/programme-card-{day}-v2.jpg?v={revision}"',tag,count=1)
+                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/programme-card-{day}-v3.jpg?v={revision}"',tag,count=1)
                   tag=re.sub(r'\s(?:srcset|sizes)="[^"]*"','',tag)
-                  if outcomes[day]:
+                  if outcomes[day] or day!='18':
                       tag=re.sub(r'\balt="[^"]*"',lambda _: 'alt="'+escape(photos[day][5],quote=True)+'"',tag,count=1)
                   return tag
               return re.sub(r'<img\b[^>]*>',replace,text)
@@ -529,6 +531,9 @@ jobs:
                 assert.ok(paper.gutter.every(x=>Math.abs(x.left-paper.form.left)<=2&&Math.abs(x.right-paper.form.right)<=2),JSON.stringify(paper));
                 assert.ok(paper.surfaces.every(x=>x===paper.formSurface)&&!paper.overflow,JSON.stringify(paper));
                 assert.equal(new Set(paper.photos).size,4);
+                const edges=await p.evaluate(()=>Array.from(document.querySelectorAll('.day-shell[data-card-day]')).map(e=>({border:getComputedStyle(e.querySelector('.day')).borderTopWidth,extraContours:Array.from(e.querySelectorAll('svg')).filter(svg=>!svg.closest('.day-copy small')&&!svg.closest('.day-copy h3')&&getComputedStyle(svg).display!=='none'&&svg.getClientRects().length).length})));
+                console.log('CARD_EDGE_QA',JSON.stringify(edges));
+                assert.ok(edges.every(e=>e.border==='0px'&&e.extraContours===0),JSON.stringify(edges));
               }
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-programme-rsvp.png',fullPage:true});
               await p.$eval('.hero-cta',b=>b.click());
