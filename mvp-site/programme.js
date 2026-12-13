@@ -425,3 +425,38 @@
    observer.observe(card);observer.observe(photo);draw(card);
  }
 })();
+
+
+/* Decorative transition between the welcome address and the dates.
+   Use the existing inter-section breathing room; do not add another block. */
+;(()=>{
+ if(location.pathname.endsWith('/program.html'))return;
+ const welcome=document.querySelector('.welcome'),program=document.querySelector('.program');
+ if(!welcome||!program||program.querySelector('.welcome-program-divider'))return;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('class','welcome-program-divider');
+ svg.setAttribute('viewBox','0 0 236 36');
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+ svg.innerHTML=`<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M3 18 H77 M159 18 H233" stroke-width=".85" opacity=".58"/>
+   <path d="M78 18 Q98 18 118 18 Q138 18 158 18" stroke-width=".9" opacity=".92"/>
+   <path d="M88 18 Q99 15 104 5 Q94 4 88 18Z M106 18 Q101 27 92 30 Q93 20 106 18Z M148 18 Q137 15 132 5 Q142 4 148 18Z M130 18 Q135 27 144 30 Q143 20 130 18Z" fill="currentColor" fill-opacity=".12" stroke-width=".85"/>
+   <path d="M118 12 Q123 18 118 24 Q113 18 118 12Z" fill="currentColor" fill-opacity=".35" stroke-width=".8"/>
+ </g>`;
+ const style=document.createElement('style');
+ style.textContent=`
+ html:not(.programme-view) body .program>.welcome-program-divider{
+  position:absolute!important;display:block!important;pointer-events:none;
+  width:clamp(180px,24vw,236px)!important;height:36px!important;
+  left:50%!important;top:clamp(-60px,-4vw,-50px)!important;
+  transform:translate(-50%,-50%)!important;margin:0!important;
+  color:#88875e;z-index:3;overflow:visible;
+ }
+ @media(max-width:700px){
+  html:not(.programme-view) body .program>.welcome-program-divider{
+   top:clamp(-40px,-8.5vw,-32px)!important;
+   width: min(58vw,220px)!important;height:32px!important;
+  }
+ }`;
+ document.head.append(style);program.prepend(svg);
+})();
