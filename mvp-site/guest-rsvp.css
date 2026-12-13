@@ -513,12 +513,12 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{
   text-wrap:pretty;
 }
 html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{
-  position:relative;isolation:isolate;display:block;padding:9px 10px;
+  position:relative;isolation:isolate;display:block;padding:9px 10px;box-sizing:border-box;width:100%;min-width:0;
   color:#35472f!important;font-size:clamp(23px,2.4vw,36px)!important;
   font-style:italic;line-height:1.23!important;text-wrap:balance;
 }
 html:not(.programme-view) body .welcome .welcome-text .welcome-call:before{
-  content:"";position:absolute;inset:2px -6px;z-index:-1;
+  content:"";position:absolute;inset:2px 3px;z-index:-1;
   background:linear-gradient(93deg,#e9e9cc60,#e4e6c6b8,#eae9d34a);
   border-radius:17% 8% 12% 9%/18% 19% 23% 13%;transform:rotate(-.8deg);
 }
@@ -558,3 +558,9 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welco
   html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{font-size:19px!important}
   html:not(.programme-view) body .welcome .welcome-text .welcome-date{font-size:44px}
 }
+
+/* Keep the invitation's painted highlight and every text line within its layout box. */
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{box-sizing:border-box;width:100%;min-width:0;}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{box-sizing:border-box;min-width:0;overflow-wrap:break-word;}
+html:not(.programme-view) body .welcome .welcome-text .welcome-date{box-sizing:border-box;max-width:100%;}
+html:not(.programme-view) body .welcome .welcome-text .welcome-venue span{min-width:0;}
