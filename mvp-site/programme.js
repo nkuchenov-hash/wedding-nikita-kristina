@@ -338,3 +338,63 @@
    heading.after(svg);
  }
 })();
+
+
+/* Photo masks are calculated from the actual original day-shape, in card
+   coordinates. Inset the perimeter by 5px, then intersect with the photo's
+   existing layout area. Do not squeeze a separate silhouette into the image. */
+;(()=>{
+ if(location.pathname.endsWith('/program.html'))return;
+ const original=document.querySelector('#day-shape path');
+ if(!original)return;
+ const length=original.getTotalLength(),samples=Array.from({length:240},(_,i)=>original.getPointAtLength(length*i/240));
+ const unit=(x,y)=>{const l=Math.hypot(x,y)||1;return [x/l,y/l]};
+ const cross=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+ function intersect(poly,a,b){
+   const out=[];
+   for(let i=0;i<poly.length;i++){
+     const p=poly[i],q=poly[(i+1)%poly.length],cp=cross(a,b,p),cq=cross(a,b,q);
+     if(cp>=-1e-6)out.push(p);
+     if((cp>=0)!==(cq>=0)){const t=cp/(cp-cq);out.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t})}
+   }
+   return out;
+ }
+ function roundedArea(x,y,w,h,r,side){
+   const radii=side==='right'?[0,r,r,0]:side==='left'?[r,0,0,r]:[0,0,r,r];
+   const corners=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],out=[];
+   for(let k=0;k<4;k++){
+     const [cx,cy]=corners[k],v=radii[k];
+     if(!v){out.push({x:cx,y:cy});continue}
+     const ox=cx+(k===0||k===3?v:-v),oy=cy+(k<2?v:-v);
+     for(let j=0;j<=10;j++){const a=(180+90*k+90*j/10)*Math.PI/180;out.push({x:ox+v*Math.cos(a),y:oy+v*Math.sin(a)})}
+   }
+   return out;
+ }
+ const observer=new ResizeObserver(entries=>{for(const entry of entries){const card=entry.target.closest('.day');if(card)draw(card)}});
+ function draw(card){
+   const photo=card.querySelector('.day-photo');if(!photo||!card.clientWidth||!card.clientHeight||!photo.clientWidth||!photo.clientHeight)return;
+   const w=card.clientWidth,h=card.clientHeight,pw=photo.clientWidth,ph=photo.clientHeight;
+   // Layout coordinates, independent of hover/press transforms.
+   let x=0,y=0,node=photo;
+   while(node&&node!==card){x+=node.offsetLeft;y+=node.offsetTop;node=node.offsetParent}
+   if(node!==card){const c=card.getBoundingClientRect(),p=photo.getBoundingClientRect();x=(p.left-c.left)*w/c.width;y=(p.top-c.top)*h/c.height}
+   const points=samples.map(p=>({x:p.x*w,y:p.y*h}));
+   const gap=5;
+   let polygon=points.map((p,i)=>{
+     const prev=points[(i+points.length-1)%points.length],next=points[(i+1)%points.length];
+     const a=unit(-(p.y-prev.y),p.x-prev.x),b=unit(-(next.y-p.y),next.x-p.x);
+     const n=unit(a[0]+b[0],a[1]+b[1]),m=gap/Math.max(.5,n[0]*b[0]+n[1]*b[1]);
+     return {x:p.x+n[0]*m,y:p.y+n[1]*m};
+   });
+   const side=matchMedia('(max-width:700px)').matches?(x+pw/2<w/2?'right':'left'):'bottom';
+   const boundary=roundedArea(x,y,pw,ph,Math.min(11,pw/5,ph/5),side);
+   for(let i=0;i<boundary.length&&polygon.length;i++)polygon=intersect(polygon,boundary[i],boundary[(i+1)%boundary.length]);
+   if(polygon.length<3)return;
+   photo.style.setProperty('--card-photo-clip','polygon('+polygon.map(p=>((p.x-x)/pw*100).toFixed(3)+'% '+((p.y-y)/ph*100).toFixed(3)+'%').join(',')+')');
+   photo.dataset.innerContour='day-shape';
+ }
+ for(const card of document.querySelectorAll('.day-shell[data-card-day] .day')){
+   const photo=card.querySelector('.day-photo');if(!photo)continue;
+   observer.observe(card);observer.observe(photo);draw(card);
+ }
+})();
