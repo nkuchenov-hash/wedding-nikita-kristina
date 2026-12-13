@@ -389,3 +389,18 @@ html:not(.programme-view) body .rsvp .rsvp-content::before{
   }
   html:not(.programme-view) body .rsvp .rsvp-content{padding:40px 24px 48px!important}
 }
+
+
+/* Shadow follows the existing irregular paper silhouette, not its bounding box.
+   Filter on the unclipped parent: filtering the clipped pseudo-element cuts off the shadow. */
+html:not(.programme-view) body .rsvp .rsvp-content{
+  filter:drop-shadow(0 7px 11px rgba(89,75,48,.20))!important;
+}
+html:not(.programme-view) body .rsvp .rsvp-content::before{filter:none!important}
+/* Equal breathing room on either side of the city panorama. */
+html:not(.programme-view) body .bridge-scene{
+  padding-block:clamp(64px,6vw,96px)!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .bridge-scene{padding-block:70px!important}
+}
