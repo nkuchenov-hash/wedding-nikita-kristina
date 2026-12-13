@@ -427,35 +427,51 @@
 })();
 
 
-/* Decorative transition between the welcome address and the dates.
-   Use the existing inter-section breathing room; do not add another block. */
+/* A small, organic botanical vignette between the address and the dates.
+   No rules, frame, symmetry, or additional section spacing. */
 ;(()=>{
  if(location.pathname.endsWith('/program.html'))return;
  const welcome=document.querySelector('.welcome'),program=document.querySelector('.program');
  if(!welcome||!program||program.querySelector('.welcome-program-divider'))return;
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('class','welcome-program-divider');
- svg.setAttribute('viewBox','0 0 236 36');
+ svg.setAttribute('viewBox','0 0 124 48');
  svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
- svg.innerHTML=`<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-   <path d="M3 18 H77 M159 18 H233" stroke-width=".85" opacity=".58"/>
-   <path d="M78 18 Q98 18 118 18 Q138 18 158 18" stroke-width=".9" opacity=".92"/>
-   <path d="M88 18 Q99 15 104 5 Q94 4 88 18Z M106 18 Q101 27 92 30 Q93 20 106 18Z M148 18 Q137 15 132 5 Q142 4 148 18Z M130 18 Q135 27 144 30 Q143 20 130 18Z" fill="currentColor" fill-opacity=".12" stroke-width=".85"/>
-   <path d="M118 12 Q123 18 118 24 Q113 18 118 12Z" fill="currentColor" fill-opacity=".35" stroke-width=".8"/>
+ svg.innerHTML=`<defs>
+   <linearGradient id="welcome-sprig-leaf" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b1b47b"/><stop offset=".65" stop-color="#788e4d"/><stop offset="1" stop-color="#546f42"/></linearGradient>
+   <linearGradient id="welcome-sprig-young" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5c894"/><stop offset="1" stop-color="#819455"/></linearGradient>
+ </defs>
+ <g fill="none" stroke="#718052" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M12 37 C36 34 56 26 76 18 S101 12 112 6" stroke-width="1.1"/>
+   <path d="M35 32 Q31 23 25 15 M50 28 Q47 34 43 41 M64 23 Q59 14 53 7 M79 17 Q77 25 77 32 M91 13 Q90 8 87 4" stroke-width=".75"/>
+ </g>
+ <g fill="url(#welcome-sprig-leaf)">
+   <path d="M35 32 C23 31 16 24 19 10 C30 14 34 23 35 32Z"/>
+   <path d="M49 28 C53 36 49 43 35 44 C36 36 42 30 49 28Z"/>
+   <path d="M64 23 C53 21 47 15 48 3 C58 6 65 13 64 23Z"/>
+   <path d="M79 17 C86 23 85 33 73 38 C72 29 75 22 79 17Z"/>
+   <path d="M92 13 C86 12 81 7 82 1 C89 2 94 6 92 13Z"/>
+ </g>
+ <g fill="url(#welcome-sprig-young)">
+   <path d="M26 35 C20 41 12 43 4 38 C11 33 19 32 26 35Z"/>
+   <path d="M101 10 C103 3 111 1 119 2 C116 8 109 11 101 10Z"/>
+ </g>
+ <g fill="none" stroke="#e4e6bf" stroke-opacity=".62" stroke-width=".55" stroke-linecap="round">
+   <path d="M33 29 22 14 M48 30 38 41 M62 20 50 6 M79 21 74 34 M90 11 83 3 M22 36 8 38 M105 8 115 3"/>
  </g>`;
  const style=document.createElement('style');
  style.textContent=`
  html:not(.programme-view) body .program>.welcome-program-divider{
   position:absolute!important;display:block!important;pointer-events:none;
-  width:clamp(180px,24vw,236px)!important;height:36px!important;
+  width:112px!important;height:44px!important;
   left:50%!important;top:clamp(-60px,-4vw,-50px)!important;
   transform:translate(-50%,-50%)!important;margin:0!important;
-  color:#88875e;z-index:3;overflow:visible;
+  z-index:3;overflow:visible;opacity:.86;
  }
  @media(max-width:700px){
   html:not(.programme-view) body .program>.welcome-program-divider{
    top:clamp(-40px,-8.5vw,-32px)!important;
-   width: min(58vw,220px)!important;height:32px!important;
+   width:94px!important;height:36px!important;
   }
  }`;
  document.head.append(style);program.prepend(svg);
