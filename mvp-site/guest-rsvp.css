@@ -331,3 +331,78 @@ html.programme-view body .programme-detail .programme-description h3 {
 }
 html body .welcome .welcome-text h2{letter-spacing:-.025em!important}
 html body .hero .hero-text h1{color:#fff9e9!important}
+
+
+/* Invitation paper system: a single surface and one content gutter.
+   Keep asymmetrical corners consistent in physical pixels, not percentages of card height. */
+html:not(.programme-view) body{
+  --invitation-gutter:6%;
+  --invitation-paper:linear-gradient(145deg,#faf7ed 0%,#f2ede3 100%);
+  --invitation-paper-radius:30px 24px 28px 22px / 23px 30px 22px 28px;
+  --invitation-paper-border:1px solid #fffdf6;
+  --invitation-paper-shadow:0 6px 16px #594b3018;
+}
+html:not(.programme-view) body .program .day-shell{
+  background:transparent!important;border:0!important;
+  border-radius:var(--invitation-paper-radius)!important;
+  clip-path:none!important;overflow:visible!important;
+}
+html:not(.programme-view) body .program .day-shell::before,
+html:not(.programme-view) body .program .day-shell::after,
+html:not(.programme-view) body .program .day::before,
+html:not(.programme-view) body .program .day::after,
+html:not(.programme-view) body .program .day-copy::before,
+html:not(.programme-view) body .program .day-copy::after,
+html:not(.programme-view) body .program .day-photo::before,
+html:not(.programme-view) body .program .day-photo::after{
+  content:none!important;display:none!important;
+}
+html:not(.programme-view) body .program .day{
+  box-sizing:border-box!important;
+  background:var(--invitation-paper)!important;
+  border:var(--invitation-paper-border)!important;
+  border-radius:var(--invitation-paper-radius)!important;
+  clip-path:none!important;overflow:hidden!important;
+  box-shadow:var(--invitation-paper-shadow)!important;
+}
+html:not(.programme-view) body .program .day-copy{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  clip-path:none!important;
+}
+html:not(.programme-view) body .program .day-photo{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  clip-path:none!important;
+}
+html:not(.programme-view) body .rsvp .rsvp-content{
+  box-sizing:border-box!important;
+  background:var(--invitation-paper)!important;
+  border:var(--invitation-paper-border)!important;
+  border-radius:var(--invitation-paper-radius)!important;
+  box-shadow:var(--invitation-paper-shadow)!important;
+  clip-path:none!important;
+}
+html:not(.programme-view) body .rsvp .rsvp-content::before,
+html:not(.programme-view) body .rsvp .rsvp-content::after{
+  content:none!important;display:none!important;
+}
+html:not(.programme-view) body .program .day-copy small{
+  color:#68705e!important;font-weight:400!important;font-size:16px!important;
+}
+html:not(.programme-view) body .program .day-copy small svg{
+  color:#838c70!important;flex-basis:13px!important;width:13px!important;height:16px!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body main section.program,
+  html:not(.programme-view) body main section.rsvp{
+    box-sizing:border-box!important;width:100%!important;
+    padding-inline:var(--invitation-gutter)!important;
+  }
+  html:not(.programme-view) body .program .days,
+  html:not(.programme-view) body .rsvp .rsvp-content{
+    width:100%!important;max-width:100%!important;margin-inline:0!important;
+  }
+  html:not(.programme-view) body .program .day-shell[data-card-day] .day{padding:0!important}
+  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo,
+  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{border-radius:0!important}
+  html:not(.programme-view) body .rsvp .rsvp-content{padding:40px 24px 48px!important}
+}
