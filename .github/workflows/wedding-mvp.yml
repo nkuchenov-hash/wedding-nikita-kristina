@@ -285,9 +285,25 @@ jobs:
                       tag=re.sub(r'\balt="[^"]*"',lambda _: 'alt="'+escape(photos[day][5],quote=True)+'"',tag,count=1)
                   return tag
               return re.sub(r'<img\b[^>]*>',replace,text)
+          # Tighten only the transparent canvas around the existing Petersburg drawing.
+          bridge=assets/'bridge.png'
+          panorama=assets/'bridge-panorama-v5.png'
+          iw,ih=map(int,subprocess.check_output([convert,str(bridge),'-format','%w %h','info:'],text=True).split())
+          bounds=subprocess.check_output([convert,str(bridge),'-alpha','extract','-threshold','2%','-format','%@','info:'],text=True).strip()
+          m=re.fullmatch(r'(\d+)x(\d+)\+(\d+)\+(\d+)',bounds)
+          assert m, bounds
+          bw,bh,bx,by=map(int,m.groups())
+          assert bw>iw*.25 and bh>0, bounds
+          margin=max(2,round(iw*.012))
+          left=max(0,bx-margin);top=max(0,by-margin)
+          right=min(iw,bx+bw+margin);bottom=min(ih,by+bh+margin)
+          subprocess.run([convert,str(bridge),'-crop',f'{right-left}x{bottom-top}+{left}+{top}','+repage',str(panorama)],check=True)
+          print('CITY_PANORAMA_TRIM',iw,ih,right-left,bottom-top,flush=True)
           for name in ('index.html','program.html'):
               f=root/name
               html=update_tags(f.read_text())
+              html=html.replace('src="assets/bridge.png"','src="assets/bridge-panorama-v5.png"')
+
               if name=='index.html':
                   credits=[]
                   for day,ok in outcomes.items():
@@ -533,7 +549,7 @@ jobs:
                 assert.equal(new Set(paper.photos).size,4);
                 const originalContour=await p.evaluate(()=>Array.from(document.querySelectorAll('.day-shell[data-card-day] .day')).map(e=>getComputedStyle(e).clipPath));
                 console.log('RESTORED_DAY_CONTOUR',JSON.stringify(originalContour));
-                assert.ok(originalContour.length===4&&originalContour.every(e=>e.includes('#day-shape')),JSON.stringify(originalContour));
+                assert.ok(originalContour.length===4&&new Set(originalContour).size===4&&originalContour.every(e=>e.includes('#day-shape-')),JSON.stringify(originalContour));
                 const feedback=await p.evaluate(async()=>{
                   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
                   const selectors=['.hero-cta','.mvp-language button','.day-card-hit','#guest-rsvp input[name="attendance"]','.photo-frame'];
@@ -557,9 +573,16 @@ jobs:
                 assert.ok(feedback.every(x=>x.pressed&&parseFloat(x.scale)<1&&x.highlight==='rgba(0, 0, 0, 0)'&&x.released),JSON.stringify(feedback));
               }
               await p.waitForFunction(()=>[...document.querySelectorAll('.day-shell:not([hidden]) .day-photo')].every(e=>e.dataset.innerContour==='day-shape'));
-              const photoMasks=await p.evaluate(()=>Array.from(document.querySelectorAll('.day-shell:not([hidden]) .day-photo')).map(e=>({day:e.closest('.day-shell').dataset.cardDay,derived:e.dataset.innerContour,outer:getComputedStyle(e.closest('.day')).clipPath,clip:getComputedStyle(e).clipPath.slice(0,40),imageClip:getComputedStyle(e.querySelector('img')).clipPath,w:e.clientWidth,h:e.clientHeight})));
+              const photoMasks=await p.evaluate(()=>Array.from(document.querySelectorAll('.day-shell:not([hidden]) .day-photo')).map(e=>({day:e.closest('.day-shell').dataset.cardDay,derived:e.dataset.innerContour,contourId:e.dataset.contourId,outer:getComputedStyle(e.closest('.day')).clipPath,clip:getComputedStyle(e).clipPath.slice(0,40),imageClip:getComputedStyle(e.querySelector('img')).clipPath,w:e.clientWidth,h:e.clientHeight})));
               console.log('CARD_DERIVED_PHOTO_MASKS',JSON.stringify(photoMasks));
-              assert.ok(photoMasks.length===4&&photoMasks.every(e=>e.derived==='day-shape'&&e.outer.includes('#day-shape')&&e.clip.startsWith('polygon(')&&e.imageClip==='none'&&e.w>80&&e.h>80),JSON.stringify(photoMasks));
+              const city=await p.evaluate(()=>{
+                const img=document.querySelector('.bridge-scene img'),r=img.getBoundingClientRect();
+                return {src:img.getAttribute('src'),width:r.width,center:(r.left+r.right)/2,viewport:innerWidth,natural:img.naturalWidth};
+              });
+              console.log('CITY_PANORAMA_LAYOUT',JSON.stringify(city));
+              assert.ok(city.src.includes('bridge-panorama-v5.png')&&city.natural>0&&Math.abs(city.center-city.viewport/2)<3,JSON.stringify(city));
+              if(name==='mobile')assert.ok(city.width>=city.viewport*.96,JSON.stringify(city));
+              assert.ok(photoMasks.length===4&&photoMasks.every(e=>e.derived==='day-shape'&&e.contourId==='day-shape-'+e.day&&e.outer.includes('#'+e.contourId)&&e.clip.startsWith('polygon(')&&e.imageClip==='none'&&e.w>80&&e.h>80),JSON.stringify(photoMasks));
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-programme-rsvp.png',fullPage:true});
               await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),2);
@@ -717,7 +740,7 @@ jobs:
           curl -fsSL --retry 3 --max-time 20 "$BASE/version.json?v=${GITHUB_SHA:0:12}" | grep -Fq "\"revision\":\"${GITHUB_SHA:0:12}\""
           curl -fsSL --retry 3 --max-time 20 "$BASE/index.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.html
           cmp /tmp/mvp-live.html _mvp/index.html
-          for asset in couple birch-right birch-top-left hero-lower-left welcome-left welcome-right welcome-small-left program-right flowers-left flowers-right sprig ladybird strawberry bridge skyline forest; do
+          for asset in couple birch-right birch-top-left hero-lower-left welcome-left welcome-right welcome-small-left program-right flowers-left flowers-right sprig ladybird strawberry bridge bridge-panorama-v5 skyline forest; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.png
             cmp /tmp/mvp-live.png "_mvp/assets/$asset.png"
           done
