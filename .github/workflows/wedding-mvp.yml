@@ -433,7 +433,7 @@ jobs:
                 return r?{count:document.querySelectorAll('.welcome-program-divider').length,above:r.top-w.bottom,below:pr.top-r.bottom,width:r.width,center:(r.left+r.right)/2,programCenter:(pr.left+pr.right)/2,hidden:d.getAttribute('aria-hidden')}:null;
               });
               console.log('WELCOME_PROGRAM_DIVIDER',JSON.stringify(divider));
-              assert.ok(divider&&divider.count===1&&divider.above>=10&&divider.below>=10&&divider.width>=160&&Math.abs(divider.center-divider.programCenter)<2&&divider.hidden==='true',JSON.stringify(divider));
+              assert.ok(divider&&divider.count===1&&divider.above>=10&&divider.below>=10&&divider.width>=90&&divider.width<=120&&Math.abs(divider.center-divider.programCenter)<2&&divider.hidden==='true',JSON.stringify(divider));
               const editorial=await p.evaluate(()=>{
                 const left=document.querySelector('.welcome .photo-shell:has(.frame-estate)'),right=document.querySelector('.welcome .photo-shell:has(.frame-city)'),copy=document.querySelector('.welcome-text'),lr=left.getBoundingClientRect(),rr=right.getBoundingClientRect(),cr=copy.getBoundingClientRect();
                 return {leftRatio:lr.height/lr.width,rightRatio:rr.height/rr.width,leftRotate:getComputedStyle(left.closest('.welcome-card')).rotate,rightRotate:getComputedStyle(right.closest('.welcome-card')).rotate,noTextOverlap:innerWidth<=700?cr.top>=Math.max(lr.bottom,rr.bottom)-2:Math.max(lr.right,rr.right)<cr.left,photoOverlap:lr.right>rr.left&&lr.bottom>rr.top,botanicals:document.querySelectorAll('.welcome .welcome-botanical').length};
