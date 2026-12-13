@@ -406,3 +406,21 @@ html:not(.programme-view) body .program .day-copy small svg{
   html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{border-radius:0!important}
   html:not(.programme-view) body .rsvp .rsvp-content{padding:40px 24px 48px!important}
 }
+
+/* Override the card-local style sheet's location rules without changing title typography. */
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small{
+ color:#68705e!important;font-size:16px!important;font-weight:400!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small svg{
+ color:#838c70!important;flex:0 0 13px!important;width:13px!important;height:16px!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] :is(.day,.day-copy,.day-photo),
+html:not(.programme-view) body .rsvp .rsvp-content{
+ mask-image:none!important;
+}
+.mvp-overview-photo-credits{max-width:760px;margin:12px auto 28px;padding-inline:6%;font-size:16px;line-height:1.5;color:#68705e;text-align:center;box-sizing:border-box}
+.mvp-overview-photo-credits summary{cursor:pointer;font-size:16px}
+.mvp-overview-photo-credits ul{list-style:none;padding:0;text-align:left}
+.mvp-overview-photo-credits li{margin:8px 0}
+.mvp-overview-photo-credits a{color:inherit;text-decoration:underline}
+html[lang=ru] .mvp-overview-photo-credits [lang=en],html[lang=en] .mvp-overview-photo-credits [lang=ru]{display:none}
