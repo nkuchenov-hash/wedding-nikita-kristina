@@ -635,8 +635,13 @@ jobs:
               assert.equal(await p.$('.guest-delegated-person'),null);
               const hierarchy=await p.evaluate(()=>({question:parseFloat(getComputedStyle(document.querySelector('.guest-delegated legend')).fontSize),answer:parseFloat(getComputedStyle(document.querySelector('.guest-attendance label')).fontSize)}));
               assert.ok(hierarchy.question>hierarchy.answer,JSON.stringify(hierarchy));
+              await p.select('.guest-person-select','veronika');
+              await p.click('.guest-add-person');
               await p.$eval('#guest-rsvp input[value=none]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
+              const refusal=await p.evaluate(()=>{const form=document.querySelector('#guest-rsvp');return {delegatedHidden:form.querySelector('.guest-delegated').hidden,delegatedDisabled:form.querySelector('.guest-delegated').disabled,commentHidden:form.querySelector('.guest-comment').hidden,commentDisabled:form.querySelector('textarea[name=comment]').disabled,noteVisible:!!form.querySelector('.guest-personal-note').getClientRects().length,submitVisible:!!form.querySelector('.guest-submit').getClientRects().length,valid:form.checkValidity(),fields:[...new FormData(form).keys()]}});
+              assert.deepEqual(refusal,{delegatedHidden:true,delegatedDisabled:true,commentHidden:true,commentDisabled:true,noteVisible:true,submitVisible:true,valid:true,fields:['attendance']});
+              console.log('RSVP_REFUSAL_MINIMAL_OK',JSON.stringify(refusal));
               await p.$eval('#guest-rsvp button[type=submit]',e=>e.click());
               assert.match(await p.$eval('#guest-rsvp output',e=>e.textContent),/не отправлен/);
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
