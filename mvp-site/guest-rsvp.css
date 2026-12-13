@@ -501,31 +501,3 @@ html:not(.programme-view) body .bridge-scene img{
     width:100%!important;max-width:100%!important;
   }
 }
-
-
-/* Refusal: optional actions remain available without opening unnecessary fields. */
-#guest-rsvp .guest-finish:has(.guest-optional-toggle:not([hidden])){
-  gap:20px!important;
-}
-#guest-rsvp .guest-optional-toggle{
-  display:block;
-  width:fit-content;
-  max-width:100%;
-  margin:0;
-  padding:4px 0;
-  min-height:44px;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  color:#536746;
-  font:inherit;
-  font-size:17px;
-  line-height:1.35;
-  text-align:left;
-  text-decoration:underline;
-  text-underline-offset:4px;
-  cursor:pointer;
-}
-#guest-rsvp .guest-finish:has(.guest-optional-toggle:not([hidden])) .guest-submit{
-  margin-top:4px;
-}
