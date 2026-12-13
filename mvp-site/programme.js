@@ -301,3 +301,40 @@
  document.addEventListener('visibilitychange',clear);
  mobile.addEventListener('change',clear);
 })();
+
+
+/* RSVP ornament and independent hand-drawn contour. No changes to the card paths. */
+;(()=>{
+ if(location.pathname.endsWith('/program.html'))return;
+ const form=document.querySelector('.rsvp-content'),heading=form?.querySelector('h2');
+ if(!heading)return;
+ const ns='http://www.w3.org/2000/svg';
+ const make=(tag,attrs={})=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e};
+ const defs=document.querySelector('svg.shape-definitions defs')||document.querySelector('#day-shape')?.parentElement;
+ if(defs){
+   const clip=make('clipPath',{id:'mvp-rsvp-paper-edge',clipPathUnits:'objectBoundingBox'});
+   const path=make('path');clip.append(path);defs.append(clip);
+   const draw=()=>{
+     const r=form.getBoundingClientRect();
+     const t=Math.min(.034,13/Math.max(1,r.height)),b=Math.min(.028,11/Math.max(1,r.height));
+     path.setAttribute('d',[
+       'M .09 '+(t*1.1),'C .18 '+(-t*.2)+' .28 '+(t*1.35)+' .39 '+(t*.7),
+       'S .56 '+(-t*.4)+' .67 '+(t*.55),'S .83 '+(t*1.1)+' .91 '+(t*.32),
+       'C .977 0 .994 '+(t*1.8)+' .994 '+(t*3),
+       'C .99 .19 .971 .24 .984 .34','S 1 .49 .989 .60','S .971 .76 .987 '+(1-b*3),
+       'C .995 '+(1-b*.8)+' .966 '+(1-b*.05)+' .91 '+(1-b*.5),
+       'S .73 '+(1+b*.3)+' .63 '+(1-b*.6),'S .47 '+(1-b*1.35)+' .37 '+(1-b*.4),
+       'S .18 '+(1+b*.1)+' .09 '+(1-b*.5),
+       'C .025 '+(1-b*.5)+' .003 '+(1-b*1.7)+' .008 '+(1-b*3.2),
+       'C .023 .77 .007 .71 .013 .60','S .001 .45 .012 .34','S .031 .17 .012 '+(t*3.1),
+       'C .005 '+(t*1.4)+' .032 '+(t*.4)+' .09 '+(t*1.1)+' Z'
+     ].join(' '));
+   };
+   draw();new ResizeObserver(draw).observe(form);
+ }
+ if(!form.querySelector('.rsvp-rings-divider')){
+   const svg=make('svg',{class:'rsvp-rings-divider',viewBox:'0 0 180 24',fill:'none','aria-hidden':'true'});
+   svg.append(make('path',{d:'M0 12H68 M112 12H180',stroke:'currentColor','stroke-width':'.8'}),make('circle',{cx:'85',cy:'12',r:'8',stroke:'currentColor','stroke-width':'1.4'}),make('circle',{cx:'95',cy:'12',r:'8',stroke:'currentColor','stroke-width':'1.4'}));
+   heading.after(svg);
+ }
+})();
