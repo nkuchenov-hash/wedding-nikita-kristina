@@ -480,3 +480,24 @@ html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo[dat
 html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
   clip-path:none!important;
 }
+
+
+/* Large centered city drawing. Its transparent margins are trimmed at build time;
+   preserve the artwork itself, with no horizontal cropping. */
+html:not(.programme-view) body .bridge-scene{
+  width:min(100%,1240px)!important;
+  max-width:100%!important;
+  margin-inline:auto!important;
+  padding-inline:0!important;
+  overflow:visible!important;
+}
+html:not(.programme-view) body .bridge-scene img{
+  width:100%!important;max-width:100%!important;
+  height:auto!important;object-fit:contain!important;
+  margin-inline:auto!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .bridge-scene{
+    width:100%!important;max-width:100%!important;
+  }
+}
