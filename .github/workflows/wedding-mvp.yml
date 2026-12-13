@@ -659,6 +659,16 @@ jobs:
               assert.equal(welcomeInvitation.closing,'Очень ждём тебя!');
               assert.equal(welcomeInvitation.overflow,false);
               console.log('PERSONAL_WELCOME_OK',JSON.stringify(welcomeInvitation));
+              const welcomeRhythm=await p.evaluate(()=>{
+                const rect=e=>e.getBoundingClientRect(),greeting=document.querySelector('.welcome-text h2'),collage=document.querySelector('.welcome-collage'),inv=document.querySelector('.welcome-invitation');
+                const botanicalBottom=Math.max(rect(collage).bottom,...[...collage.querySelectorAll('.welcome-botanical')].map(e=>rect(e).bottom));
+                const call=inv.querySelector('.welcome-call'),period=inv.querySelector('.welcome-period'),date=inv.querySelector('.welcome-date'),venue=inv.querySelector('.welcome-venue'),closing=inv.querySelector('.welcome-closing'),signature=inv.querySelector('.welcome-signature');
+                const size=e=>parseFloat(getComputedStyle(e).fontSize);
+                return {mobile:innerWidth<=700,flowerGap:rect(greeting).top-botanicalBottom,callSize:size(call),bodySize:size(period),dateSize:size(date),venueSize:size(venue),closingSize:size(closing),signatureSize:size(signature),overflow:inv.scrollWidth>inv.clientWidth+1};
+              });
+              console.log('WELCOME_TYPOGRAPHIC_RHYTHM',JSON.stringify(welcomeRhythm));
+              assert.ok(!welcomeRhythm.overflow&&welcomeRhythm.bodySize>=16&&welcomeRhythm.venueSize>=16&&welcomeRhythm.callSize>welcomeRhythm.bodySize&&welcomeRhythm.dateSize>welcomeRhythm.callSize&&welcomeRhythm.closingSize>welcomeRhythm.signatureSize,JSON.stringify(welcomeRhythm));
+              if(welcomeRhythm.mobile)assert.ok(welcomeRhythm.flowerGap>=28,JSON.stringify(welcomeRhythm));
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.textContent),/Фредис/);
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());

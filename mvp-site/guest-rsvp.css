@@ -564,3 +564,90 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{box-si
 html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{box-sizing:border-box;min-width:0;overflow-wrap:break-word;}
 html:not(.programme-view) body .welcome .welcome-text .welcome-date{box-sizing:border-box;max-width:100%;}
 html:not(.programme-view) body .welcome .welcome-text .welcome-venue span{min-width:0;}
+
+/* Editorial rhythm: separate greeting from the collage, group date and venue,
+   keep the invitation readable without adding another decorative panel. */
+html:not(.programme-view) body .welcome .welcome-text{
+  min-width:0;
+}
+html:not(.programme-view) body .welcome .welcome-text h2{
+  line-height:1.13!important;letter-spacing:-.032em!important;
+  margin:0 auto!important;text-wrap:balance;
+}
+html:not(.programme-view) body .welcome .welcome-text>.divider{
+  margin:16px auto 23px!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
+  gap:20px;max-width:560px;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{
+  line-height:1.48!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{
+  padding:12px 12px 14px;line-height:1.22!important;
+  font-size:clamp(23px,2.4vw,36px)!important;
+  letter-spacing:-.018em;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-call:before{
+  inset:5px 5px 4px;transform:none;
+  background:linear-gradient(100deg,#e9e9cc26,#e4e6c690 44%,#eae9d32e);
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
+  gap:5px;padding:13px 0 11px;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-date{
+  padding:2px 22px 4px;line-height:1.05;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+  font-style:italic;line-height:1.25!important;
+  font-size:clamp(18px,1.8vw,26px)!important;
+  text-wrap:balance;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
+  font-size:clamp(16px,1.45vw,21px)!important;gap:6px;line-height:1.35!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{
+  margin-top:7px!important;line-height:1.2!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{
+  margin-top:-9px!important;line-height:1.25!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .welcome .welcome-text{
+    width:90%!important;margin:clamp(54px,15vw,80px) auto 0!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text h2{
+    font-size:clamp(35px,10.2vw,48px)!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text>.divider{
+    margin:15px auto 22px!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
+    gap:20px;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{
+    font-size:18px!important;line-height:1.48!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{
+    font-size:clamp(24px,6.45vw,29px)!important;line-height:1.2!important;
+    padding:13px 10px 15px;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
+    padding:12px 0 10px;gap:6px;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-date{
+    font-size:clamp(42px,11.5vw,53px);
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+    font-size:20px!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
+    font-size:17px!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{
+    font-size:26px!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{
+    font-size:18px!important;
+  }
+}
