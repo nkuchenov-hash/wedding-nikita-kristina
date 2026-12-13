@@ -242,3 +242,54 @@
   new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['lang']});
   root.classList.add('mvp-mobile-nav-ready');refresh();
 })();
+
+
+/* Shared tactile feedback for the guest-facing mobile invitation.
+   Independent CSS scale preserves existing photo/card transforms and contours. */
+;(()=>{
+ const mobile=matchMedia('(max-width:700px), (hover:none) and (pointer:coarse)');
+ const style=document.createElement('style');style.textContent=`
+ @media (max-width:700px), (hover:none) and (pointer:coarse){
+   html body,html body *,html body *::before,html body *::after{-webkit-tap-highlight-color:transparent!important}
+   html body :is(a,button,summary,[role="button"],[role="tab"],input[type="radio"],input[type="checkbox"]):focus:not(:focus-visible){outline:none!important}
+   html:not(.programme-view) body .program .day-shell[data-card-day]:active .day-card-hit{background:transparent!important}
+   html body .mvp-touch-feedback{transition:scale 135ms cubic-bezier(.2,.7,.25,1)!important;transform-origin:center}
+   html body .mvp-touch-feedback.mvp-touch-pressed{scale:.97!important;transition-duration:75ms!important}
+   html body .day-shell.mvp-touch-feedback.mvp-touch-pressed,html body .photo-frame.mvp-touch-feedback.mvp-touch-pressed{scale:.985!important}
+   html body .mvp-touch-feedback.mvp-touch-inline.mvp-touch-pressed{scale:1!important;opacity:.72!important}
+   @media(prefers-reduced-motion:reduce){
+     html body .mvp-touch-feedback{transition:none!important}
+     html body .mvp-touch-feedback.mvp-touch-pressed{scale:1!important;opacity:.8!important}
+   }
+ }
+ `;document.head.append(style);
+ const selector='a[href],button,summary,[role="button"],[role="tab"],input:not([type="hidden"]),select,textarea,.day-card-hit,.photo-frame,.day-shell,.rsvp-cta,.hero-cta';
+ let active=null;
+ const clear=()=>{if(!active)return;active.el.classList.remove('mvp-touch-pressed');active=null};
+ function targetFor(node){
+   if(!(node instanceof Element))return null;
+   const hit=node.closest(selector),label=node.closest('label');
+   if(hit?.closest('.day-shell'))return hit.closest('.day-shell');
+   if(label&&label.querySelector('input[type="radio"],input[type="checkbox"]'))return label;
+   return hit;
+ }
+ document.addEventListener('pointerdown',e=>{
+   if(!mobile.matches||!e.isPrimary||e.button!==0)return;
+   clear();
+   const el=targetFor(e.target);
+   if(!el||el.matches(':disabled,[aria-disabled="true"],[inert]')||el.closest('[inert]'))return;
+   el.classList.add('mvp-touch-feedback');
+   el.classList.toggle('mvp-touch-inline',getComputedStyle(el).display==='inline');
+   el.classList.add('mvp-touch-pressed');
+   active={el,id:e.pointerId,x:e.clientX,y:e.clientY};
+ },{capture:true,passive:true});
+ document.addEventListener('pointermove',e=>{
+   if(active&&e.pointerId===active.id&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>10)clear();
+ },{capture:true,passive:true});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>{if(active&&e.pointerId===active.id)clear()},{capture:true,passive:true});
+ window.addEventListener('scroll',clear,{capture:true,passive:true});
+ window.addEventListener('blur',clear);
+ window.addEventListener('pagehide',clear);
+ document.addEventListener('visibilitychange',clear);
+ mobile.addEventListener('change',clear);
+})();
