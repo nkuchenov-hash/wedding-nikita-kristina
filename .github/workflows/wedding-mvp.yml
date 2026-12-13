@@ -650,6 +650,15 @@ jobs:
               assert.equal(await p.$eval('html',e=>e.lang),'ru');
               await p.goto('http://127.0.0.1:4178/?guest=fredis&lang=ru',{waitUntil:'domcontentloaded'});
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Дорогой Фредис!/);
+              const welcomeInvitation=await p.$eval('.welcome-invitation',e=>({call:e.querySelector('.welcome-call').textContent,period:e.querySelector('.welcome-period').textContent,date:e.querySelector('time').dateTime,venue:e.querySelector('.welcome-venue').textContent,pre:e.querySelector('.welcome-before').textContent,closing:e.querySelector('.welcome-closing').textContent,overflow:e.scrollWidth>e.clientWidth+1}));
+              assert.match(welcomeInvitation.call,/Приглашаем тебя на нашу свадьбу/);
+              assert.match(welcomeInvitation.period,/С 17 по 20 июня/);
+              assert.equal(welcomeInvitation.date,'2027-06-20');
+              assert.match(welcomeInvitation.venue,/Александровский парк/);
+              assert.doesNotMatch(welcomeInvitation.pre,/регистрация/);
+              assert.equal(welcomeInvitation.closing,'Очень ждём тебя!');
+              assert.equal(welcomeInvitation.overflow,false);
+              console.log('PERSONAL_WELCOME_OK',JSON.stringify(welcomeInvitation));
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.textContent),/Фредис/);
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
@@ -682,6 +691,8 @@ jobs:
               assert.match(await p.$eval('#guest-rsvp output',e=>e.textContent),/не отправлен/);
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Dear Fredis!/);
+              assert.match(await p.$eval('.welcome-call',e=>e.textContent),/Join us for our wedding/);
+              assert.match(await p.$eval('.welcome-period',e=>e.textContent),/17 to 20 June/);
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Fredis/);
               await p.goto('http://127.0.0.1:4178/?guest=plusdemo&lang=ru',{waitUntil:'domcontentloaded'});
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
@@ -693,6 +704,7 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp .guest-companion',e=>e.hidden),true);
               await p.goto('http://127.0.0.1:4178/?guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/бабушка Люба/);
+              assert.match(await p.$eval('.welcome-before',e=>e.textContent),/регистрация/);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp input[name=event][value="17"]',e=>!e.disabled),true);
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),true);
