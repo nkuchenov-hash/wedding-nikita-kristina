@@ -14,7 +14,7 @@ concurrency:
 jobs:
   portrait-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Patch only deployed MVP homepage and verify
@@ -49,6 +49,41 @@ jobs:
           rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/scene-integrated-v3.webp "$USERNAME@$HOST:$remote/portrait-preview/"
           curl -fsSL --retry 2 --max-time 25 "$BASE/portrait-preview/scene-integrated-v3.webp?v=6775cd7f" -o /tmp/home-scene.webp
           cmp /tmp/home-scene.webp mvp-site/portrait-preview/scene-integrated-v3.webp
+          # Validate the candidate in a real browser before publishing, using the existing live assets.
+          mkdir -p /tmp/hero-qa _hero-qa
+          npm install --prefix /tmp/hero-qa --no-save --no-package-lock puppeteer-core@24
+          cat >/tmp/hero-qa/check.cjs <<'JS'
+          const puppeteer=require('puppeteer-core');
+          const fs=require('node:fs');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const chrome=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(fs.existsSync);
+            assert.ok(chrome,'Browser missing');
+            const b=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+            try{
+              for(const width of [360,390,430,1366]){
+                const p=await b.newPage();
+                await p.setViewport({width,height:width<701?844:768,deviceScaleFactor:1});
+                await p.setRequestInterception(true);
+                p.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===p.mainFrame()&&r.url().includes('hero-candidate=1'))r.respond({status:200,contentType:'text/html; charset=utf-8',body:fs.readFileSync('/tmp/home-after.html')});else r.continue()});
+                await p.goto('https://nikitakristina.ru/mvp/index.html?hero-candidate=1&lang=ru',{waitUntil:'domcontentloaded',timeout:30000});
+                await p.$eval('.hero-scene',i=>i.decode());
+                await p.evaluate(()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2000))]));
+                const m=await p.evaluate(()=>{
+                  const hero=document.querySelector('.hero'),img=hero.querySelector('.hero-scene'),edge=hero.querySelector('.hero-scene-edge'),r=img.getBoundingClientRect(),h=hero.getBoundingClientRect(),e=edge.getBoundingClientRect(),style=getComputedStyle(hero,'::before');
+                  return {image:img.currentSrc,center:(r.left+r.width*.246-h.left)/h.width,edgeDisplay:getComputedStyle(edge).display,edgeGap:Math.abs(e.right-r.left),background:style.backgroundImage,overflow:document.documentElement.scrollWidth>innerWidth};
+                });
+                assert.ok(m.image.includes('scene-integrated-v3.webp'),JSON.stringify(m));
+                assert.equal(m.overflow,false);
+                if(width<701){assert.ok(Math.abs(m.center-.5)<.015,JSON.stringify(m));assert.ok(m.edgeGap<1.5,JSON.stringify(m));assert.ok(m.background.includes('scene-integrated-v3.webp'),JSON.stringify(m))}
+                else assert.equal(m.edgeDisplay,'none');
+                await p.$('.hero').then(el=>el.screenshot({path:process.env.GITHUB_WORKSPACE+'/_hero-qa/hero-'+width+'.png'}));
+                console.log('HERO_QA',width,JSON.stringify(m));await p.close();
+              }
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node /tmp/hero-qa/check.cjs
           oldsha=$(sha256sum /tmp/home-before.html | cut -d' ' -f1)
           newsha=$(sha256sum /tmp/home-after.html | cut -d' ' -f1)
           tmpfile=".hero-install-${GITHUB_SHA:0:12}.html"
@@ -61,3 +96,8 @@ jobs:
         with:
           name: homepage-before-green-hero
           path: _hero-backup/index.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-hero-rendered-screens
+          path: _hero-qa
