@@ -775,3 +775,12 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welco
  html:not(.programme-view) body .welcome .welcome-text{width:92%!important;margin-top:var(--w-space-group,40px)!important}
  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.25;font-size:40px!important}
 }
+
+/* RSVP: date and its detail link are one visual group; semantic type comes from the shared manifest. */
+#guest-rsvp .guest-registration-row{display:grid;grid-template-columns:58px minmax(0,1fr) 32px;column-gap:var(--w-space-md);padding:0 var(--w-space-control) var(--w-space-lg);border-bottom:1px solid #87927855;align-items:start}
+#guest-rsvp .guest-registration-row>.guest-reg{grid-column:1/-1;grid-template-columns:58px minmax(0,1fr) 32px;padding:var(--w-space-lg) 0 var(--w-space-sm)!important;gap:var(--w-space-md)!important;border-bottom:0!important;align-items:start}
+#guest-rsvp .guest-registration-row>.guest-day-link{grid-column:2/4;margin:0!important;padding:var(--w-space-xs) 0 0;text-align:left;overflow-wrap:anywhere;align-self:start}
+#guest-rsvp .guest-event-text>strong,#guest-rsvp legend:not(.guest-sr-only),#guest-rsvp .guest-field>span,#guest-rsvp .guest-schedule-intro{color:#34462b!important;text-wrap:pretty}
+#guest-rsvp .guest-event-text>small{color:#435637!important;opacity:1!important}
+#guest-rsvp .guest-registration-row+.guest-schedule-row{padding-top:var(--w-space-lg)!important}
+@media(max-width:700px){#guest-rsvp .guest-registration-row,#guest-rsvp .guest-registration-row>.guest-reg{grid-template-columns:48px minmax(0,1fr) 32px;column-gap:var(--w-space-md)}}
