@@ -64,8 +64,7 @@ jobs:
           cp mvp-site/shadow-editor.css _mvp/shadow-editor.css
           cat mvp-site/shadow-editor.js >> _mvp/script.js
           cp mvp-site/compare.html _mvp/compare.html
-          mkdir -p _mvp/assets/programme-art
-          cp mvp-site/programme-art/*.svg _mvp/assets/programme-art/
+          # No generated vector programme artwork.
           cp design-system/typography.css _mvp/typography.css
           cat design-system/typography.css >> _mvp/style.css
           echo 'd73e65e881602d6d7db8e81abef41a8e1fc119ba87e2506c45484c7d1e200df6  mvp-site/welcome-panorama-v1.jpg' | sha256sum -c -
@@ -990,7 +989,7 @@ jobs:
                 assert.deepEqual(detail.small,[],'day '+day+' has text below the minimum type size');
                 assert.doesNotMatch(detail.text,/не гарантирует|does not guarantee ceremony access/i,'unsupported ticket-registration claim remains');
                 assert.equal(detail.captions,0,'no visible photo captions');
-                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.pd-hero'),f=h.querySelector('.pd-facts'),img=h.querySelector('figure img'),icons=[...f.querySelectorAll('.pd-fact-icon')];return icons.length===3&&icons.every(i=>i.naturalWidth>0)&&!!img&&img.naturalWidth>0&&f.getBoundingClientRect().bottom<=img.getBoundingClientRect().top+1&&getComputedStyle(h.querySelector('.pd-lead')).textAlign==='center'}),'reference layout: centered introduction, fact icons and photo below');
+                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.pd-hero'),f=h.querySelector('.pd-facts'),img=h.querySelector('figure img'),icons=[...f.querySelectorAll('.pd-fact-icon')];return icons.length===0&&!!img&&img.naturalWidth>0&&f.getBoundingClientRect().bottom<=img.getBoundingClientRect().top+1&&getComputedStyle(h.querySelector('.pd-lead')).textAlign==='center'}),'reference layout: centered introduction, facts and photo below');
                 const typeScale=await p.evaluate(()=>{const read=e=>({text:e.textContent.trim().slice(0,70),size:parseFloat(getComputedStyle(e).fontSize),family:getComputedStyle(e).fontFamily,lineHeight:parseFloat(getComputedStyle(e).lineHeight)});return {body:[...document.querySelectorAll('.programme-description p,.pd-fact strong,.pd-fact span,.pd-steps time,.pd-link,.programme-reply')].map(read),meta:[...document.querySelectorAll('.programme-tabs button')].map(read),subheads:[...document.querySelectorAll('.programme-description h5')].map(read)}});
                 console.log('PROGRAMME_TYPE_SCALE',JSON.stringify({name,day,...typeScale}));
                 assert.ok(typeScale.body.length>0&&typeScale.body.every(e=>e.size===(name==='mobile'?18:20)&&Math.abs(e.lineHeight-e.size*1.55)<.2&&e.family===typeScale.body[0].family),JSON.stringify(typeScale.body));
@@ -1051,7 +1050,8 @@ jobs:
                 await p.waitForFunction(()=>window.scrollY===0&&document.querySelector('.programme-sticky').hidden);
                 assert.equal(await p.$eval('.programme-sticky',e=>e.hidden),true,'compact programme bar starts hidden');
                 assert.equal(await p.$eval('.hero button.menu',e=>getComputedStyle(e).display!=='none'),true,'programme menu is at the top on all screens');
-                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.hero'),b=document.querySelector('.programme-tabs [aria-selected=true]');return h.offsetHeight>=120&&[...h.querySelectorAll('.pd-expanded-leaves')].every(i=>i.naturalWidth>0&&getComputedStyle(i).display!=='none')&&parseFloat(getComputedStyle(b).borderRadius)>20}),'expanded botanical programme header');
+                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.hero'),b=document.querySelector('.programme-tabs [aria-selected=true]');return h.offsetHeight>=120&&h.querySelectorAll('.pd-expanded-leaves').length===0&&parseFloat(getComputedStyle(b).borderRadius)>20}),'expanded botanical programme header');
+                assert.ok(await p.evaluate(()=>!document.querySelector('img[src*="programme-art/"]')&&![...document.querySelectorAll('.programme-detail,.program>h2')].some(e=>getComputedStyle(e,'::after').backgroundImage.includes('programme-art/'))),'No hand-drawn vector programme illustrations');
                 assert.equal(await p.evaluate(()=>[...document.querySelectorAll('img[src*="program-right"],img[src*="birch-right"],.pd-expanded-right,.program-right,.programme-right-branch')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').length),0,'long right branch forbidden on programme page');
                 await p.evaluate(()=>window.scrollTo({top:Math.min(1200,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
                 await p.waitForFunction(()=>!document.querySelector('.programme-sticky').hidden);
@@ -1064,7 +1064,7 @@ jobs:
                 await p.keyboard.press('Escape');
                 assert.equal(await p.$eval('.pd-sticky-nav',e=>e.hidden),true);
                 assert.equal(await p.$eval('.program>h2',e=>getComputedStyle(e,'::after').display),'block');
-                assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),m=s.querySelector('.pd-sticky-menu').getBoundingClientRect(),a=s.querySelector('.pd-sticky-motif').getBoundingClientRect(),r=g.getBoundingClientRect(),c=s.querySelector('.pd-sticky-content').getBoundingClientRect();return m.left>=r.left&&m.left-r.left<=80&&a.right<=r.right+1&&r.right-a.right<=80&&a.width>=44&&c.left>=m.right-1&&c.right<=a.left+1}),'balanced sticky header with menu and botanical motif');
+                assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),m=s.querySelector('.pd-sticky-menu').getBoundingClientRect(),r=g.getBoundingClientRect(),c=s.querySelector('.pd-sticky-content').getBoundingClientRect();return m.left>=r.left&&m.left-r.left<=80&&c.left>=m.right-1&&c.right<=r.right}),'balanced sticky header with menu');
                 assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.programme-tabs button,.pd-sticky-tabs button')].every(e=>{const r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return [...range.getClientRects()].every(t=>t.left>=r.left+3&&t.right<=r.right-3)})),'date tabs have real text padding, not clipped');
                 assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),b=s.querySelector('.pd-sticky-tabs [aria-pressed=true]'),r=b.getBoundingClientRect();return getComputedStyle(g).backgroundImage.includes('linear-gradient')&&parseFloat(getComputedStyle(b).borderRadius)>20&&r.left>=0&&r.right<=innerWidth&&s.getBoundingClientRect().height<175&&[...s.querySelectorAll('img')].every(i=>i.naturalWidth>0)}),'green sticky bar, pill and local botanical art');
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-sticky-mobile.png'});
@@ -1188,10 +1188,6 @@ jobs:
           for asset in programme-card-17-v10.jpg programme-card-18-v10.jpg programme-card-19-v7.jpg programme-card-20-v10.jpg programme-photo-proof-v10.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
-          done
-          for asset in corner.svg compact.svg divider.svg location.svg time.svg format.svg; do
-            curl -fsSL --retry 3 --max-time 20 "$BASE/assets/programme-art/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
-            cmp "/tmp/mvp-live-$asset" "_mvp/assets/programme-art/$asset"
           done
           echo ONLINE_MVP_VERIFIED
 
