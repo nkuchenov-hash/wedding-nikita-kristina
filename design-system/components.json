@@ -1012,6 +1012,25 @@
         "margin-top": "sm",
         "gap": "sm"
       }
+    },
+    {
+      "selector": ".programme-detail .pd-items",
+      "properties": {
+        "row-gap": "group"
+      }
+    },
+    {
+      "selector": ".programme-detail .pd-activity > p",
+      "properties": {
+        "margin-bottom": "none"
+      }
+    },
+    {
+      "selector": ".programme-detail .pd-activity-photos",
+      "properties": {
+        "margin-top": "sm",
+        "gap": "control"
+      }
     }
   ]
 }
