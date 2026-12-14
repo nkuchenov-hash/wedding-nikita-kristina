@@ -458,7 +458,7 @@ jobs:
               return name
           with ThreadPoolExecutor(max_workers=5) as pool:
               list(pool.map(prepare_activity,{**activity_photos,**json.loads(Path('mvp-site/detail-photo-sources.json').read_text())}.items()))
-          assert len(list((store/'processed').glob('*.jpg')))>=18
+          assert len(list((store/'processed').glob('*.jpg')))>=20
           revision=os.environ['GITHUB_SHA'][:12]
           def update_tags(text):
               def replace(m):
@@ -509,7 +509,7 @@ jobs:
             git commit -m "Store wedding photo originals and processed assets"
             git push origin HEAD:refs/heads/wedding-photo-store
           fi
-          test "$(find processed -type f -name '*.jpg' | wc -l)" -ge 18
+          test "$(find processed -type f -name '*.jpg' | wc -l)" -ge 20
           echo "PHOTO_STORAGE_VERIFIED $(git rev-parse HEAD)"
       - name: Install integrated green hero into homepage
         shell: bash
@@ -1158,7 +1158,7 @@ jobs:
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v3.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v3.png
           cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
-          for asset in programme-card-17-v8.jpg programme-card-18-v8.jpg programme-card-19-v7.jpg programme-card-20-v8.jpg programme-photo-proof-v8.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg; do
+          for asset in programme-card-17-v8.jpg programme-card-18-v8.jpg programme-card-19-v7.jpg programme-card-20-v8.jpg programme-photo-proof-v8.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
