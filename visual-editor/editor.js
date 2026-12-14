@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
 const catalogFontSheet=document.createElement('link');catalogFontSheet.rel='stylesheet';catalogFontSheet.href=new URL('../fonts/fonts.css',location.href).href;document.head.append(catalogFontSheet);
-const registry=await fetch('../components.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Не удалось загрузить дизайн-систему');return r.json()});
+const registry=JSON.parse(document.getElementById('wedding-registry').textContent);
+const revision=document.querySelector('meta[name="wedding-editor-revision"]').content;
 const styles=registry.components.flatMap(c=>[...c.selectors.map((q,i)=>({id:c.id+'.layout.'+i,label:'Контейнер '+(i+1),description:'Общий контейнер компонента · '+q,selectors:[q],component:c,container:true})),...c.styles.map(s=>({...s,component:c}))]);
 const byId=Object.fromEntries(styles.map(s=>[s.id,s]));
 const roles=registry.typography,roleById=Object.fromEntries(roles.map(t=>[t.id,t]));
@@ -13,13 +14,13 @@ const sizes={desktop:[1366,860],mobile:[390,844]};
 const loaded=new WeakSet(), selectedSamples={}, unmatchedSamples={};
 let page='home',view='both',selected=null,target='desktop',changes={},mode='edit',catalogHighlight=null;
 const key='wedding-visual-editor-draft-v2';
-try{changes=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+try{const draft=JSON.parse(localStorage.getItem(key)||'{}');if(draft&&typeof draft==='object'&&!Array.isArray(draft))for(const [id,ds] of Object.entries(draft)){if(!ds||typeof ds!=='object'||Array.isArray(ds))continue;const cleaned={};for(const d of devs){if(ds[d]&&typeof ds[d]==='object'&&!Array.isArray(ds[d]))cleaned[d]=ds[d]}changes[id]=cleaned}}catch{}
 for(const [id,ds] of Object.entries(changes))if(!id.startsWith('space.'))for(const props of Object.values(ds))for(const p of Object.keys(props))if(spacingProps.test(p))delete props[p];
 const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fonts=['Great Vibes','Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','system-ui'];
 const status=s=>$('status').textContent=s;
 const frame=d=>$(d);
-function url(p){const u=new URL(p==='home'||p==='rsvp'?'../index.html':'../program.html',location.href);u.searchParams.set('lang','ru');u.searchParams.set('typographyPreview','1');if(/^\d+$/.test(p))u.searchParams.set('day',p);if(p==='rsvp')u.hash='rsvp';return u}
+function url(p){const u=new URL(p==='home'||p==='rsvp'?'../index.html':'../program.html',location.href);u.searchParams.set('lang','ru');u.searchParams.set('typographyPreview','1');u.searchParams.set('v',revision);if(/^\d+$/.test(p))u.searchParams.set('day',p);if(p==='rsvp')u.hash='rsvp';return u}
 function fit(){if(mode!=='edit')return;const canvas=$('canvas'),visible=devs.filter(d=>view==='both'||view===d),w=canvas.clientWidth;const availableHeight=Math.max(280,innerHeight-canvas.getBoundingClientRect().top-50);const factor=Math.min(1,(w-(visible.length-1)*12)/visible.reduce((a,d)=>a+sizes[d][0],0),availableHeight/Math.max(...visible.map(d=>sizes[d][1])));for(const d of devs){const f=frame(d),s=f.closest('.screen'),[fw,fh]=sizes[d];s.hidden=!visible.includes(d);s.style.width=Math.floor(fw*factor)+'px';f.parentElement.style.width=s.style.width;f.parentElement.style.height=Math.round(fh*factor)+'px';f.style.transform='scale('+factor+')';s.querySelector('.screen-label').textContent=(d==='desktop'?'Компьютер':'Телефон')+' · '+fw+' px · '+Math.round(factor*100)+'%'}}
 new ResizeObserver(fit).observe($('canvas'));addEventListener('resize',fit);
 function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes))}catch{}$('save').disabled=!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
@@ -84,4 +85,4 @@ if(highlight&&catalogHighlight!==highlight){catalogHighlight=highlight;requestAn
 $('page').onchange=e=>load(e.target.value);document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{view=b.dataset.device;document.querySelectorAll('[data-device]').forEach(x=>x.classList.toggle('active',x===b));fit()});document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{target=b.dataset.target;renderSelection()});
 $('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role)delete changes['type.'+selected.role]?.[target];if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
 $('save').onclick=()=>{const u=new URL('https://github.com/nkuchenov-hash/wedding-nikita-kristina/issues/new');u.searchParams.set('title','Wedding visual design update');u.searchParams.set('body','WEDDING_DESIGN_UPDATE_V3\n'+JSON.stringify({schema:3,changes}));window.open(u.href,'_blank','noopener');status('Подтвердите создание заявки в GitHub. После записи в репозиторий изменения появятся в дизайн-системе.')};
-saveDraft();load('home');fit();
+saveDraft();load('home');fit();document.documentElement.dataset.editorReady='true';const startup=$('editor-startup');if(startup)startup.hidden=true;
