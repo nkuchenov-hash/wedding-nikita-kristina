@@ -165,6 +165,7 @@ jobs:
                   for line in source.splitlines(keepends=True): self.offsets.append(self.offsets[-1]+len(line))
                   self.stack=[]
                   self.remove=[]
+                  self.protected=False
               def pos(self):
                   line,col=self.getpos()
                   return self.offsets[line-1]+col
@@ -184,7 +185,10 @@ jobs:
                   item=self.stack[i]
                   del self.stack[i:]
                   end=self.source.index('>',self.pos())+1
-                  if item[2]: self.remove.append((item[1],end))
+                  if item[2]:
+                      fragment=self.source[item[1]:end]
+                      if not re.search(r'data-photo-slot=|class="(?:hero|welcome|program|rsvp)\b|id="(?:reply|guest-rsvp)"',fragment):
+                          self.remove.append((item[1],end))
                   if tag in {'h2','h3','h4'} and re.fullmatch(r'\s*(?:Контакты|Локации|Contacts|Locations)\s*',''.join(item[3]),re.I):
                       parent=next((e for e in reversed(self.stack) if e[0] in {'section','footer','aside'}),None)
                       if parent is not None:
@@ -448,7 +452,7 @@ jobs:
               assert.deepEqual(report.small,[],name+' has text below the minimum type size');
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.mvp-locations,.mvp-location-grid,iframe[src*="yandex.ru/map-widget"]').length),0,'No standalone map section on the homepage');
               assert.equal(await p.evaluate(()=>[...document.querySelectorAll('h2,h3,h4,footer a')].filter(e=>/^(Контакты|Локации|Contacts|Locations)$/i.test(e.textContent.trim())).length),0,'No standalone contact or location heading');
-              assert.deepEqual(await p.$eval('.mvp-compact-nav-link',nodes=>nodes.map(e=>e.textContent.trim())),['Главная','Программа','Ответить']);
+              assert.deepEqual(await p.$$eval('.mvp-compact-nav-link',nodes=>nodes.map(e=>e.textContent.trim())),['Главная','Программа','Ответить']);
               const homepageOrder=await p.evaluate(()=>{
                 const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp'];
                 const nodes=selectors.map(s=>document.querySelector(s));
