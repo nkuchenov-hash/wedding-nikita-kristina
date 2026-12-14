@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer-core';
+import {existsSync} from 'node:fs';
+const executablePath=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
+const b=await puppeteer.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+try {
+ const p=await b.newPage();await p.setViewport({width:1920,height:1080});
+ p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+ await p.goto('https://nikitakristina.ru/mvp/editor/index.html',{waitUntil:'domcontentloaded'});
+ await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.hero-text h1')),{timeout:45000});
+ await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))});
+ const click=async(d,q)=>{await p.evaluate(({d,q})=>{const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);e.scrollIntoView({block:'center',behavior:'instant'});e.click()},{d,q})};
+ const snap=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{const doc=document.getElementById(d).contentDocument,c=doc.defaultView.getComputedStyle(doc.querySelector('.hero-text h1'));return[d,{family:c.fontFamily,weight:c.fontWeight,size:c.fontSize,style:c.fontStyle,line:c.lineHeight}]})));
+ const orig=await snap();await click('mobile','.hero-text h1');
+ assert.match(await p.$eval('#selection',e=>e.textContent),/Первый экран.*Имена пары/s);
+ await p.$eval('[data-property="line-height"]',e=>{e.value='145';e.dispatchEvent(new Event('input',{bubbles:true}))});
+ const now=await snap(),strip=({line,...rest})=>rest;
+ assert.deepEqual(now.desktop,orig.desktop);assert.deepEqual(strip(now.mobile),strip(orig.mobile));
+ assert.ok(Math.abs(parseFloat(now.mobile.line)/parseFloat(now.mobile.size)-1.45)<.03,JSON.stringify(now));
+ await p.click('#open-style');
+ await p.waitForFunction(()=>document.querySelector('#style-hero\\.names')||document.getElementById('style-hero.names'));
+ assert.match(await p.$eval('#catalog',e=>e.textContent),/Имена пары/);
+ await p.click('#mode-edit');
+ await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
+ await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')));
+ await click('desktop','.programme-description h3');
+ assert.match(await p.$eval('#selection',e=>e.textContent),/Страница программы.*Название дня/s);
+ await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
+ await p.click('#save');
+ const body=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
+ assert.match(body,/WEDDING_DESIGN_UPDATE_V2/);assert.deepEqual(JSON.parse(body.split('\n')[1]).changes['hero.names'].mobile,{'line-height':'1.45'});
+ console.log('REAL_SITE_COMPONENT_INSPECTOR_OK');
+}finally{await b.close()}
