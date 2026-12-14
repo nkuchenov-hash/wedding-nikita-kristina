@@ -314,6 +314,9 @@ jobs:
             setLanguage(lang);
           })();
           """
+          # Editor font assets are local, and only needed after a saved font change.
+          if Path('design-system/visual-settings.json').exists():
+              html=html.replace('</head>','<link rel="stylesheet" href="editor/fonts/fonts.css"></head>',1)
           # Inline RSVP and personal greeting, isolated from the main site.
           js+=Path('mvp-site/guest-previews.js').read_text()+'\n'+Path('mvp-site/guest-rsvp.js').read_text()
           import shutil
@@ -1138,7 +1141,7 @@ jobs:
           before=$(ssh $SSH_OPTS "$USERNAME@$HOST" "sha256sum '$DESTINATION/index.html' '$DESTINATION/preview/index.html' '$DESTINATION/admin/index.php'")
           ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp'"
           cp -a mvp-site/portrait-preview _mvp/portrait-preview
-          rsync --archive --delete --no-perms --omit-dir-times --timeout=120 --rsh "ssh $SSH_OPTS" _mvp/ "$USERNAME@$HOST:$DESTINATION/mvp/"
+          rsync --archive --delete --exclude='/editor/' --no-perms --omit-dir-times --timeout=120 --rsh "ssh $SSH_OPTS" _mvp/ "$USERNAME@$HOST:$DESTINATION/mvp/"
           after=$(ssh $SSH_OPTS "$USERNAME@$HOST" "sha256sum '$DESTINATION/index.html' '$DESTINATION/preview/index.html' '$DESTINATION/admin/index.php'")
           test "$before" = "$after"
           echo CURRENT_SITE_UNCHANGED
