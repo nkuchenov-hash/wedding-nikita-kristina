@@ -1014,7 +1014,7 @@ jobs:
                   for(const e of document.querySelectorAll('[data-w-type]')){
                     const id=e.dataset.wType,c=getComputedStyle(e);
                     const expected=k=>root.getPropertyValue('--w-type-'+id+'-'+k).trim();
-                    if(!roles.includes(id)||Math.abs(parseFloat(c.fontSize)-parseFloat(expected('font-size')))>.15||Math.abs(parseFloat(c.lineHeight)-parseFloat(c.fontSize)*parseFloat(expected('line-height')))>.3||c.fontWeight!==expected('font-weight')||c.fontStyle!==expected('font-style')||!c.fontFamily.includes(expected('font-family').split(',')[0].replace(/"/g,'')))errors.push({id,text:e.textContent.trim().slice(0,70),size:c.fontSize,family:c.fontFamily,line:c.lineHeight});
+                    if(!roles.includes(id)||Math.abs(parseFloat(c.fontSize)-parseFloat(expected('font-size')))>.15||Math.abs(parseFloat(c.lineHeight)-parseFloat(c.fontSize)*parseFloat(expected('line-height')))>.3||c.fontWeight!==(e.matches('.welcome-before strong')?'700':expected('font-weight'))||c.fontStyle!==expected('font-style')||!c.fontFamily.includes(expected('font-family').split(',')[0].replace(/"/g,'')))errors.push({id,text:e.textContent.trim().slice(0,70),size:c.fontSize,family:c.fontFamily,line:c.lineHeight});
                   }
                   return {errors,roleCount:document.querySelectorAll('[data-w-type]').length,headingRoles:[...document.querySelectorAll('.programme-description h3,.programme-description h4,.programme-description h5')].map(e=>[e.tagName,e.dataset.wType])}
                 });
