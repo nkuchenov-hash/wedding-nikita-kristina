@@ -117,3 +117,20 @@ html:not(.programme-view) body .hero.hero-approved .hero-cta span{color:inherit!
 @media(max-width:370px){
  html:not(.programme-view) body .hero.hero-approved .hero-text h1{--w-layout-font-scale:.94}
 }
+
+/* Desktop transition: mirror the existing CTA-to-hero-edge spacing below the edge.
+   Keep the approved hero geometry and photo crop completely unchanged. */
+@layer weddingGlobalSpacing {
+ @media(min-width:701px){
+  html:not(.programme-view) body .hero.hero-approved ~ .welcome,
+  html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
+   padding-top:calc(max(640px,100svh) * @desktop-ctaBottom@ / 100)!important;
+  }
+ }
+}
+@media(min-width:701px){
+ html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-text{
+  align-self:start!important;
+  margin-top:0!important;
+ }
+}
