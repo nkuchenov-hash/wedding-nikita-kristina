@@ -476,6 +476,8 @@ jobs:
                   hidden:img.getAttribute('aria-hidden'),viewport:innerWidth,naturalWidth:img.naturalWidth,inkMass:mass};
               });
               console.log('WELCOME_PROGRAM_DIVIDER_OPTICAL_LAYOUT',JSON.stringify(divider));
+              const dividerStyle=await p.$eval('.welcome-program-divider',img=>({className:img.className,inlineStyle:img.getAttribute('style'),computedTransform:getComputedStyle(img).transform,computedTranslate:getComputedStyle(img).translate,position:getComputedStyle(img).position,left:getComputedStyle(img).left,top:getComputedStyle(img).top,parentClass:img.parentElement.className}));
+              console.log('WELCOME_PROGRAM_DIVIDER_STYLE',JSON.stringify(dividerStyle));
               assert.ok(divider&&divider.count===1&&divider.above>=35&&divider.below>=35&&Math.abs(divider.above-divider.below)<=18&&divider.width>=Math.min(divider.viewport*.82,600)&&divider.naturalWidth>600&&divider.inkMass>0&&Math.abs(divider.opticalCenter-divider.programCenter)<3&&Math.abs(divider.opticalCenter-divider.viewport/2)<3&&divider.hidden==='true',JSON.stringify(divider));
               const editorial=await p.evaluate(()=>{
                 const left=document.querySelector('.welcome .photo-shell:has(.frame-estate)'),right=document.querySelector('.welcome .photo-shell:has(.frame-city)'),copy=document.querySelector('.welcome-text'),lr=left.getBoundingClientRect(),rr=right.getBoundingClientRect(),cr=copy.getBoundingClientRect();
