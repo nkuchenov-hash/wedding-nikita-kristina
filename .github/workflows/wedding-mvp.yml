@@ -262,7 +262,7 @@ jobs:
           assets=root/'assets'
           page=(root/'index.html').read_text()
           photos={
-              '17':(None,None,None,None,None,'Усадьба Марьино — художественная иллюстрация'),
+              '17':('https://maryino.events/sites/default/files/styles/promo/public/images/products/27-07-23/2021-05-14-4-2000x1200_0.jpg?itok=vl9ETd2V','https://usadbamaryino.com/amusements/stable','Усадьба Марьино','Официальная фотогалерея','https://usadbamaryino.com/amusements/stable','Прогулка на конной карете в усадьбе Марьино'),
               '18':('https://upload.wikimedia.org/wikipedia/commons/1/11/%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','Dmitry91','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Разведённый Дворцовый мост в белую ночь'),
               '19':(None,None,None,None,None,'Солнечный Петербург — художественная иллюстрация'),
               '20':(None,None,None,None,None,'Свадебный ужин — атмосферная иллюстрация')
@@ -293,6 +293,25 @@ jobs:
               return day,downloaded
           with ThreadPoolExecutor(max_workers=4) as pool:
               outcomes=dict(pool.map(prepare,photos))
+          assert outcomes['17'], 'Maryino day card must use a real activity photograph'
+          activity_photos={
+              'maryino-carriage.jpg':'https://maryino.events/sites/default/files/styles/promo/public/images/products/27-07-23/2021-05-14-4-2000x1200_0.jpg?itok=vl9ETd2V',
+              'maryino-farm.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/6.jpg',
+              'maryino-alpacas.jpg':'https://usadbamaryino.ru/sites/default/files/images/blog/boas55jbono.jpg',
+              'maryino-ostriches.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/13.jpg'
+          }
+          def prepare_activity(item):
+              name,url=item
+              target=assets/name
+              with tempfile.TemporaryDirectory() as td:
+                  raw=Path(td)/'source'
+                  subprocess.run(['curl','-fLsS','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
+                  subprocess.run([convert,str(raw),'-auto-orient','-resize','1600x1200>','-strip','-quality','90',str(target)],check=True)
+              assert target.stat().st_size>12000, name+' activity photo is missing or invalid'
+              print('MARYINO_ACTIVITY_PHOTO',name,target.stat().st_size,flush=True)
+              return name
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              list(pool.map(prepare_activity,activity_photos.items()))
           revision=os.environ['GITHUB_SHA'][:12]
           def update_tags(text):
               def replace(m):
@@ -365,10 +384,16 @@ jobs:
               if(await p.$eval('html',e=>e.lang)==='en')await p.$eval('.mvp-language [data-lang=ru]',e=>e.click());
               const report=await p.evaluate(async()=>{
                 await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
-                return {bad:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src),overflow:document.documentElement.scrollWidth>innerWidth};
+                const min=matchMedia('(max-width:700px)').matches?16:14;
+                const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
+                const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',size:getComputedStyle(e).fontSize}));
+                return {bad:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src),overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls]};
               });
               assert.deepEqual(report.bad,[]);
               assert.equal(report.overflow,false);
+              assert.deepEqual(report.small,[],name+' has text below the minimum type size');
+              const locationMaps=await p.evaluate(()=>({cards:document.querySelectorAll('#locations .mvp-location-card').length,maps:document.querySelectorAll('#locations iframe[src*="yandex.ru/map-widget"]').length}));
+              assert.deepEqual(locationMaps,{cards:2,maps:2},'Both fixed wedding locations must have Yandex maps');
               if(name!=='mobile'){
                 const nav=await p.evaluate(()=>Array.from(document.querySelectorAll('.mvp-compact-nav-link')).filter(e=>e.getClientRects().length).map(e=>({label:e.textContent.trim(),size:parseFloat(getComputedStyle(e).fontSize),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
                 console.log('COMPACT_NAV',JSON.stringify(nav));
@@ -745,13 +770,25 @@ jobs:
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp input[name=event][value="17"]',e=>!e.disabled),true);
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),true);
-              await p.goto('http://127.0.0.1:4178/program.html?day=17&guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
-              assert.match(await p.$eval('.programme-detail',e=>e.innerText),/Как добраться/);
-              assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),'17');
-              assert.equal(await p.evaluate(()=>document.querySelectorAll('.programme-tabs button').length),4);
-              await p.click('.programme-tabs [data-day="20"]');
-              assert.match(await p.$eval('.programme-description',e=>e.innerText),/Александровский парк/);
-              assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+              for(const day of ['17','18','19','20']){
+                await p.goto('http://127.0.0.1:4178/program.html?day='+day+'&lang=ru',{waitUntil:'domcontentloaded'});
+                await p.waitForSelector('.pd-transport-card');
+                await p.evaluate(async()=>Promise.all([...document.querySelectorAll('.pd-photo img')].map(i=>i.decode().catch(()=>{}))));
+                const detail=await p.evaluate(()=>{
+                  const min=matchMedia('(max-width:700px)').matches?16:14;
+                  const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
+                  const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,size:getComputedStyle(e).fontSize}));
+                  return {text:document.querySelector('.programme-description').innerText,transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>i.getAttribute('src'))};
+                });
+                assert.match(detail.text,/Как добраться/,'day '+day+' must explain transport');
+                assert.ok(detail.transport>=3,'day '+day+' must have transport options');
+                assert.equal(detail.maps,['17','20'].includes(day)?1:0,'day '+day+' map count');
+                assert.equal(detail.overflow,false,'day '+day+' horizontal overflow');
+                assert.deepEqual(detail.small,[],'day '+day+' has text below the minimum type size');
+                assert.doesNotMatch(detail.text,/не гарантирует|does not guarantee ceremony access/i,'unsupported ticket-registration claim remains');
+                if(day==='17')assert.ok(detail.images.length>=4&&detail.images.every(src=>/maryino-(carriage|farm|alpacas|ostriches)\.jpg/.test(src||'')),JSON.stringify(detail.images));
+                if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-mobile.png',fullPage:true});
+              }
               await p.close();
               console.log('BROWSER_TEST_OK',name);
             }
@@ -844,6 +881,14 @@ jobs:
           cmp /tmp/mvp-live.css _mvp/style.css
           curl -fsSL --retry 3 --max-time 20 "$BASE/compare.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-compare.html
           cmp /tmp/mvp-live-compare.html _mvp/compare.html
+          for page in program.html script.js day-17.html; do
+            curl -fsSL --retry 3 --max-time 20 "$BASE/$page?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$page"
+            cmp "/tmp/mvp-live-$page" "_mvp/$page"
+          done
+          for asset in maryino-carriage.jpg maryino-farm.jpg maryino-alpacas.jpg maryino-ostriches.jpg; do
+            curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
+            cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
+          done
           for kind in upper lower third fourth; do
             for n in 0 1 2; do
               asset="welcome-shadow-$kind-$n-v22.png"
