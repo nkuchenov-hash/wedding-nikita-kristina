@@ -29,6 +29,25 @@ for r in roles:
     css+='[data-w-type="'+rid+'"]{'+''.join(k+':var(--w-type-'+rid+'-'+k+')!important;' for k in keys)+'}\n'
 css+='[data-w-type]:is(h1,h2,h3,h4,h5,h6){text-wrap:balance;overflow-wrap:anywhere;-webkit-text-stroke:0!important;text-shadow:none!important;font-synthesis:none!important;}\n'
 css+='}\n'
+# Shared responsive layout spacing. Components reference roles, never private values.
+spacing=manifest.get('spacing',[])
+spacing_ids={r['id'] for r in spacing}
+assert len(spacing_ids)==len(spacing)
+for r in spacing:
+    for d in ('desktop','mobile'):
+        assert isinstance(r[d],(int,float)) and 0<=r[d]<=240,(r['id'],d)
+def spacing_tokens(device):
+    return ':root{\n'+''.join('  --w-space-'+r['id']+':'+str(r[device])+'px;\n' for r in spacing)+'}\n'
+css+=spacing_tokens('desktop')+'@media(max-width:700px){\n'+spacing_tokens('mobile')+'}\n'
+css+='@layer weddingGlobalSpacing{\n'
+for binding in manifest.get('spacingBindings',[]):
+    css+=binding['selector']+'{'
+    for prop,role in binding['properties'].items():
+        assert role in spacing_ids,(binding['selector'],prop,role)
+        assert prop in ('gap','row-gap','column-gap','margin','margin-top','margin-bottom','margin-inline','margin-block','margin-inline-start','margin-inline-end','padding','padding-top','padding-bottom','padding-inline','padding-block','padding-inline-start','padding-inline-end'),prop
+        css+=prop+':var(--w-space-'+role+')!important;'
+    css+='}\n'
+css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
 js+=r"""
