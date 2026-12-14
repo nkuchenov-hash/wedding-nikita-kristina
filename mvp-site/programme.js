@@ -29,10 +29,75 @@ html.programme-view body .programme-detail .pd-section>h4{
   overflow-wrap:anywhere!important;word-break:normal!important;min-width:0!important;max-width:100%!important;
 }
 `;
+ style.textContent+=`
+/* Editorial programme opening. All rules are isolated from the homepage. */
+html.programme-view body .hero{position:relative!important;display:block!important;height:76px!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;border:0!important;color:#31472f!important}
+html.programme-view body .hero :is(.hero-bg,.hero-top-left,.hero-birch,.hero-leaves,.hero-skyline,.hero-couple){display:none!important}
+html.programme-view body .hero::before,html.programme-view body .hero::after{display:none!important}
+html.programme-view body .hero .hero-text{position:absolute!important;inset:0 118px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;transform:none!important;width:auto!important;height:auto!important;min-height:0!important;pointer-events:none}
+html.programme-view body .hero .hero-text h1{font-size:clamp(22px,2.4vw,32px)!important;font-weight:400!important;line-height:1.15!important;letter-spacing:0!important;color:#31472f!important;text-align:center!important;margin:0!important;padding:0!important;white-space:nowrap!important;text-shadow:none!important}
+html.programme-view body .hero .hero-text h1 *{font-size:inherit!important;color:inherit!important;line-height:inherit!important;text-shadow:none!important}
+html.programme-view body .hero .hero-text h1 br{display:none!important}
+html.programme-view body .hero nav.nav{display:none!important}
+html.programme-view body .hero button.menu{position:absolute!important;inset:16px auto auto 18px!important;display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-height:44px!important;padding:8px!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;transform:none!important;color:#31472f!important;z-index:30!important}
+html.programme-view body .hero button.menu svg{width:26px!important;height:26px!important;color:inherit!important;stroke:currentColor!important}
+html.programme-view body .hero .mvp-language{position:absolute!important;inset:16px 18px auto auto!important;display:flex!important;align-items:center!important;gap:0!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#31472f!important}
+html.programme-view body .hero .mvp-language button{border:0!important;border-radius:0!important;background:none!important;color:#53634a!important;font:400 16px/1.2 var(--serif,Georgia,serif)!important;min-width:36px!important;min-height:44px!important;padding:8px 4px!important}
+html.programme-view body .hero .mvp-language button[aria-pressed=true]{color:#31472f!important;text-decoration:underline!important;text-decoration-color:#aa9562!important;text-underline-offset:6px!important}
+html.programme-view body .hero .mvp-language button+button::before{content:'/';color:#aa9562;margin-right:8px}
+html.programme-view body .program{margin-top:clamp(32px,5vw,70px)!important;padding:0 clamp(16px,5vw,76px)!important}
+html.programme-view body .program>h2{font-size:clamp(52px,7vw,100px)!important;line-height:1.12!important;font-weight:400!important;letter-spacing:-.035em!important;text-align:center!important;color:#31472f!important;margin:0 auto 32px!important;padding:0!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+html.programme-view body .program>h2::after{content:'';display:block;width:60px;height:1px;background:#aa9562;margin:22px auto 0}
+html.programme-view body .programme-detail .programme-tabs{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0!important;max-width:680px!important;width:100%!important;border-bottom:1px solid #87927866!important;margin:0 auto clamp(42px,6vw,80px)!important;padding:0!important}
+html.programme-view body .programme-detail .programme-tabs button{min-width:0!important;min-height:48px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:transparent!important;color:#526147!important;padding:10px 3px 12px!important;font-weight:400!important;white-space:nowrap!important}
+html.programme-view body .programme-detail .programme-tabs button[aria-selected=true]{border-bottom-color:#aa9562!important;color:#31472f!important;font-weight:600!important;background:none!important}
+html.programme-view body .programme-detail .pd-hero{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;max-width:900px!important;margin-inline:auto!important}
+html.programme-view body .programme-detail .pd-hero-heading{text-align:center!important;margin:0 auto 32px!important;width:100%;max-width:900px}
+html.programme-view body .programme-detail .pd-hero-heading .pd-date{font:400 clamp(24px,3vw,34px)/1.3 var(--serif,Georgia,serif)!important;color:#56694c!important;margin:0 0 12px!important}
+html.programme-view body .programme-detail .pd-hero-heading h3{font-weight:500!important;line-height:1.13!important;text-align:center!important;color:#31472f!important;margin:0 auto!important;text-wrap:balance;overflow-wrap:normal!important;letter-spacing:-.025em!important}
+html.programme-view body .programme-detail .pd-hero-heading::after{content:'';display:block;width:50px;height:1px;margin:22px auto 0;background:#aa9562}
+html.programme-view body .programme-detail .pd-hero>figure{width:100%!important;margin:0 0 34px!important}
+html.programme-view body .programme-detail .pd-hero>figure img{aspect-ratio:2/1!important;object-fit:cover!important;border-radius:0!important}
+html.programme-view body .programme-detail .pd-hero-copy{width:100%!important;max-width:780px!important;margin:0 auto!important}
+html.programme-view body .programme-detail .pd-hero-copy .pd-lead{max-width:66ch!important}
+html.programme-view body .programme-detail .pd-hero .pd-facts{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html.programme-view body .programme-detail .pd-hero .pd-fact{display:flex!important;flex-direction:column!important}
+html.programme-view .programme-sticky[hidden]{display:none!important}
+html.programme-view .programme-sticky:not([hidden]){position:fixed!important;inset:0 0 auto!important;z-index:80!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px;box-sizing:border-box;min-height:58px;padding:8px max(20px,calc((100vw - 900px)/2));background:#eff0e8;color:#31472f;border-bottom:1px solid #aeb8a1;box-shadow:0 2px 9px #31472f12;font:400 20px/1.2 var(--serif,Georgia,serif)}
+html.programme-view .programme-sticky button{min-height:44px;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap;padding:6px 0;cursor:pointer}
+html.programme-view .programme-sticky button::after{content:' ↑';color:#857343;font-size:16px}
+html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62754f;outline-offset:3px}
+@media(max-width:700px){
+ html.programme-view body .hero{height:68px!important}
+ html.programme-view body .hero button.menu{inset:12px auto auto 10px!important}
+ html.programme-view body .hero .mvp-language{inset:12px 10px auto auto!important}
+ html.programme-view body .hero .hero-text{inset:0 98px 0 60px!important}
+ html.programme-view body .hero .hero-text h1{font-size:18px!important;white-space:normal!important}
+ html.programme-view body .program{margin-top:34px!important;padding-inline:5%!important}
+ html.programme-view body .program>h2{font-size:clamp(44px,12vw,60px)!important;margin-bottom:24px!important}
+ html.programme-view body .program>h2::after{margin-top:18px}
+ html.programme-view body .programme-detail .programme-tabs{margin-bottom:40px!important}
+ html.programme-view body .programme-detail .pd-hero-heading{margin-bottom:24px!important}
+ html.programme-view body .programme-detail .pd-hero-heading h3{font-size:clamp(62px,16vw,76px)!important}
+ html.programme-view body .programme-detail .pd-hero-heading .pd-date{font-size:26px!important}
+ html.programme-view body .programme-detail .pd-hero>figure{margin-bottom:25px!important}
+ html.programme-view body .programme-detail .pd-hero>figure img{aspect-ratio:4/3!important}
+ html.programme-view body .programme-detail .pd-hero .pd-facts{grid-template-columns:1fr!important}
+ html.programme-view body .programme-detail .pd-hero .pd-fact{display:grid!important;grid-template-columns:88px minmax(0,1fr)!important}
+ html.programme-view .programme-sticky:not([hidden]){padding-inline:18px;font-size:18px}
+}
+`;
  document.head.append(style);
  const panel=document.createElement('div');panel.className='programme-detail';
  panel.innerHTML='<div class="programme-tabs" role="tablist"></div><article class="programme-description" role="tabpanel" id="programme-panel"></article>';
  program.append(panel);const tabs=panel.querySelector('.programme-tabs'),article=panel.querySelector('article');
+ const sticky=document.createElement('div');sticky.className='programme-sticky';sticky.hidden=true;
+ const stickyTitle=document.createElement('span'),stickyDay=document.createElement('button');stickyDay.type='button';
+ sticky.append(stickyTitle,stickyDay);document.body.append(sticky);
+ const syncSticky=()=>{sticky.hidden=tabs.getBoundingClientRect().bottom>0};
+ stickyDay.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ window.addEventListener('scroll',syncSticky,{passive:true});window.addEventListener('resize',syncSticky,{passive:true});
+ const displayNames={'17':['Регистрация брака','Marriage ceremony'],'18':['Белые ночи','White Nights'],'19':['Свободный день','Free day'],'20':['Торжество','Celebration']};
  for(const day of dates){const b=document.createElement('button');b.type='button';b.dataset.day=day;b.id='programme-tab-'+day;b.setAttribute('role','tab');b.setAttribute('aria-controls','programme-panel');tabs.append(b);b.onclick=()=>selectDay(day,true);b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=dates.indexOf(day),n=e.key==='Home'?0:e.key==='End'?dates.length-1:(i+(e.key==='ArrowRight'?1:-1)+dates.length)%dates.length;selectDay(dates[n],true);tabs.querySelector('[data-day="'+dates[n]+'"]').focus()}}
  // Typeset Russian programme copy on every render, including day and language changes.
  const typeset=value=>{
@@ -74,6 +139,7 @@ html.programme-view body .programme-detail .pd-section>h4{
  const i=lang()==='en'?1:0,d=info[selected],v=days[selected],L=x=>x[i];
  for(const b of tabs.children){b.textContent=b.dataset.day+t(' июня',' June');b.setAttribute('aria-selected',String(b.dataset.day===selected));b.tabIndex=b.dataset.day===selected?0:-1}
  tabs.setAttribute('aria-label',t('Дни свадьбы','Wedding days'));article.setAttribute('aria-labelledby','programme-tab-'+selected);article.replaceChildren();
+ stickyTitle.textContent=t('Программа','Schedule');stickyDay.textContent=selected+t(' июня',' June');stickyDay.setAttribute('aria-label',t('Выбрать другой день: ','Choose another day: ')+stickyDay.textContent);requestAnimationFrame(syncSticky);
  const fallback=program.querySelector('[data-photo-slot="day-'+selected+'"]')?.getAttribute('src')||'assets/day-petersburg-reference.png';
  function openProgrammePhoto(source){
    let dlg=document.querySelector('dialog.pd-image-view');
@@ -108,8 +174,11 @@ html.programme-view body .programme-detail .pd-section>h4{
  function items(data,cls='pd-items'){const box=el('div',cls);for(const item of data){const b=el('div','pd-item');b.append(el('h5','',L(item[0])),el('p','',L(item[1])));box.append(b)}return box}
  function note(title,body){const n=el('aside','pd-note');n.append(el('h5','',title),el('p','',body));article.append(n)}
  function link(href,label){const a=el('a','pd-link',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a}
- const hero=el('header','pd-hero'),copy=el('div','pd-hero-copy');copy.append(el('p','pd-date',L(v.date)),el('h3','',L(d[0])),el('p','pd-lead',L(v.intro)));
- const facts=el('div','pd-facts');for(const pair of [[t('Место','Location'),L(d[1]).split(' · ')[0]],[t('Время','Time'),L(v.time)],[t('Формат','Format'),L(v.format)]]){const f=el('div','pd-fact');f.append(el('span','',pair[0]),el('strong','',pair[1]));facts.append(f)}copy.append(facts);hero.append(copy);if(selected==='17')hero.classList.add('pd-hero-text-only');else hero.append(figure(0));article.append(hero);
+ const hero=el('header','pd-hero'),copy=el('div','pd-hero-copy'),heading=el('div','pd-hero-heading');
+ heading.append(el('div','pd-date',selected+t(' июня',' June')),el('h3','',L(displayNames[selected])));
+ hero.append(heading);if(selected!=='17')hero.append(figure(0));
+ copy.append(el('p','pd-lead',L(v.intro)));
+ const facts=el('div','pd-facts');for(const pair of [[t('Место','Location'),L(d[1]).split(' · ')[0]],[t('Время','Time'),L(v.time)],[t('Формат','Format'),L(v.format)]]){const f=el('div','pd-fact');f.append(el('span','',pair[0]),el('strong','',pair[1]));facts.append(f)}copy.append(facts);hero.append(copy);if(selected==='17')hero.classList.add('pd-hero-text-only');article.append(hero);
  if(selected==='17')note(t('О приглашении на регистрацию','About ceremony invitations'),mode==='invited'?t('Будем ждать тебя на регистрации! После церемонии запланирован обед в узком кругу.','We look forward to seeing you at the ceremony! A private family lunch follows.'):t('Регистрация 17 июня — камерная, для отдельно приглашённых близких. Если ты получил(а) приглашение на церемонию, пожалуйста, подтверди участие в анкете.','The 17 June ceremony is an intimate gathering for separately invited close family and friends. If you received an invitation to the ceremony, please confirm your attendance in the RSVP.'));
  if(selected==='18'||selected==='19')note(t('Свободный формат','An optional get-together'),t('Присоединяйтесь по желанию. Каждый самостоятельно оплачивает билеты, еду, напитки и выбранные развлечения.','Join if you wish. Everyone covers their own tickets, meals, drinks and activities.'));
  const schedule=section(t('Как пройдёт день','The plan for the day')),timeline=el('div','pd-timeline'),steps=el('ol','pd-steps');for(const step of v.timeline){const li=el('li');li.append(el('time','',L(step[0])),el('h5','',L(step[1])),el('p','',L(step[2])));steps.append(li)}timeline.append(steps);if(selected==='17')timeline.classList.add('pd-timeline-text');else timeline.append(figure(1));schedule.append(timeline);
@@ -189,13 +258,14 @@ html.programme-view body .programme-detail .pd-section>h4{
 ;(()=>{
   const hero=document.querySelector('.hero'),trigger=hero?.querySelector('button.menu'),nav=hero?.querySelector('nav'),links=[...document.querySelectorAll('.mvp-compact-nav-link')];
   if(!trigger||!nav||links.length!==3||!('showModal' in HTMLDialogElement.prototype))return;
-  const mobile=matchMedia('(max-width:700px)'),root=document.documentElement;
+  const root=document.documentElement,mobile=matchMedia(root.classList.contains('programme-view')?'(min-width:0px)':'(max-width:700px)');
   const style=document.createElement('style');
   style.textContent=`
 @media(max-width:700px){
   html.mvp-mobile-nav-ready .hero nav.nav{display:none!important}
   html.mvp-mobile-nav-open,html.mvp-mobile-nav-open body{overflow:hidden!important;overscroll-behavior:none}
 }
+html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open body{overflow:hidden!important;overscroll-behavior:none}
 #mobile-wedding-menu:not([open]){display:none!important}
 #mobile-wedding-menu[open]{
   position:fixed!important;inset:0 0 0 auto!important;display:flex!important;flex-direction:column!important;

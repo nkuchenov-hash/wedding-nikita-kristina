@@ -992,9 +992,9 @@ jobs:
                 assert.ok(typeScale.subheads.every(e=>e.size===(name==='mobile'?32:36)),JSON.stringify(typeScale.subheads));
                 assert.ok(detail.headings.h3>=(day==='17'?(name==='mobile'?62:80):(name==='mobile'?50:56))&&detail.headings.h4>=(name==='mobile'?50:64)&&detail.headings.h5===(name==='mobile'?32:36),JSON.stringify(detail.headings));
                 const headingRhythm=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.pd-section>h4')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return {text:e.textContent,size:parseFloat(s.fontSize),lineRatio:parseFloat(s.lineHeight)/parseFloat(s.fontSize),fits:[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3)}}));
-                assert.ok(headingRhythm.every(e=>e.size/detail.headings.h5>=1.55&&e.lineRatio>=.91&&e.lineRatio<=.95&&e.fits),JSON.stringify(headingRhythm));
+                assert.ok(headingRhythm.every(e=>e.size/detail.headings.h5>=1.55&&e.lineRatio>=.91&&e.lineRatio<=1.15&&e.fits),JSON.stringify(headingRhythm));
                 const headingWeights=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.programme-description h4,.programme-description h5')].map(e=>{const s=getComputedStyle(e);return {tag:e.tagName,text:e.textContent,weight:s.fontWeight,ratio:parseFloat(s.lineHeight)/parseFloat(s.fontSize),stroke:parseFloat(s.webkitTextStrokeWidth)}}));
-                assert.ok(headingWeights.every(x=>x.tag==='H5'?x.weight==='600'&&x.ratio>=1.03&&x.ratio<=1.05&&x.stroke===0:x.weight==='500'&&x.ratio>=.91&&x.ratio<=.95&&x.stroke<.4),JSON.stringify(headingWeights));
+                assert.ok(headingWeights.every(x=>x.tag==='H5'?x.weight==='600'&&x.ratio>=1.03&&x.ratio<=1.05&&x.stroke===0:x.weight==='500'&&x.ratio>=.91&&x.ratio<=(x.tag==='H3'?1.15:.95)&&x.stroke<.4),JSON.stringify(headingWeights));
                 if(day==='17')assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-section>h4')].some(e=>e.textContent.includes('в\u00a0Марьино'))),'Russian short preposition must stay with the next word');
                 assert.ok(await p.$eval('.pd-section',e=>parseFloat(getComputedStyle(e).paddingTop)>=52),'larger section spacing');
                 if(day==='17'||day==='18'||day==='19'){
@@ -1037,6 +1037,15 @@ jobs:
                   assert.equal(detail.iconFont,true,'Material Symbols Rounded font must load');
                   assert.ok(detail.icons.every(x=>/^(directions_car|local_taxi|train|directions_bus|subway|tram|directions_walk)$/.test(x)),'real filled transport icons');
                 }
+                assert.equal(await p.$eval('.programme-sticky',e=>e.hidden),true,'compact programme bar starts hidden');
+                assert.equal(await p.$eval('.hero button.menu',e=>getComputedStyle(e).display!=='none'),true,'programme menu is at the top on all screens');
+                await p.evaluate(()=>window.scrollTo({top:Math.min(1200,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
+                await p.waitForFunction(()=>!document.querySelector('.programme-sticky').hidden);
+                assert.equal(await p.$eval('.programme-sticky button',e=>e.textContent),day+' июня');
+                const stickyTop=await p.$eval('.programme-sticky',e=>e.getBoundingClientRect().top);
+                assert.ok(Math.abs(stickyTop)<1,'programme bar remains at viewport top');
+                await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+                await p.waitForFunction(()=>document.querySelector('.programme-sticky').hidden);
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-mobile.png',fullPage:true});
               }
               await p.close();
