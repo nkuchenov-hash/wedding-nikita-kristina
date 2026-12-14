@@ -884,7 +884,7 @@ jobs:
           SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
           ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp/portrait-preview'"
           rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/ "$USERNAME@$HOST:$DESTINATION/mvp/portrait-preview/"
-          for asset in index.html portrait-1.webp portrait-2.webp hero-full-1.webp hero-full-2.webp; do
+          for asset in index.html real-couple.webp portrait-1.webp portrait-2.webp hero-full-1.webp hero-full-2.webp; do
             curl -fsSL --retry 2 --max-time 15 "https://nikitakristina.ru/mvp/portrait-preview/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/portrait-$asset"
             cmp "/tmp/portrait-$asset" "mvp-site/portrait-preview/$asset"
           done
