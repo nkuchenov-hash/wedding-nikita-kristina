@@ -102,7 +102,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  const mainTitle=program.querySelector(':scope > h2');if(mainTitle&&expanded){mainTitle.classList.add('pd-main-title');expanded.append(mainTitle)}
  const sitebar=document.createElement('header');sitebar.className='pd-sitebar';sitebar.innerHTML='<a class="pd-sitebrand"></a><nav class="pd-site-links" aria-label="Навигация"></nav><div class="pd-site-language"></div>';document.body.prepend(sitebar);
  const sitebrand=sitebar.querySelector('.pd-sitebrand'),siteLinks=sitebar.querySelector('.pd-site-links'),siteLanguage=sitebar.querySelector('.pd-site-language');
- function refreshSitebar(){sitebrand.textContent=t('Никита & Кристина','Nikita & Kristina');sitebrand.href=url('./');sitebrand.onclick=e=>{e.preventDefault();go('./')};siteLinks.replaceChildren();siteLinks.setAttribute('aria-label',t('Навигация','Navigation'));for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);if(path==='program.html')link.setAttribute('aria-current','page');link.onclick=e=>{e.preventDefault();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};siteLinks.append(link)}siteLanguage.replaceChildren();for(const code of ['ru','en']){const b=document.createElement('button');b.type='button';b.textContent=code.toUpperCase();b.setAttribute('aria-pressed',String(lang()===code));b.onclick=()=>document.querySelector('.hero .mvp-language [data-lang="'+code+'"]')?.click();siteLanguage.append(b)}}
+ function refreshSitebar(){sitebrand.textContent=t('Никита и Кристина','Nikita & Kristina');sitebrand.href=url('./');sitebrand.onclick=e=>{e.preventDefault();go('./')};siteLinks.replaceChildren();siteLinks.setAttribute('aria-label',t('Навигация','Navigation'));for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);if(path==='program.html')link.setAttribute('aria-current','page');link.onclick=e=>{e.preventDefault();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};siteLinks.append(link)}siteLanguage.replaceChildren();for(const code of ['ru','en']){const b=document.createElement('button');b.type='button';b.textContent=code.toUpperCase();b.setAttribute('aria-pressed',String(lang()===code));b.onclick=()=>document.querySelector('.hero .mvp-language [data-lang="'+code+'"]')?.click();siteLanguage.append(b)}}
  // No newly drawn vector botanical artwork. The programme opening stays clean until raster artwork is approved.
  const panel=document.createElement('div');panel.className='programme-detail';
  panel.innerHTML='<div class="programme-tabs" role="tablist"></div><article class="programme-description" role="tabpanel" id="programme-panel"></article>';
@@ -114,14 +114,14 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  const green=document.createElement('div'),stickyContent=document.createElement('div'),stickyTabs=document.createElement('div');green.className='pd-sticky-green';stickyContent.className='pd-sticky-content';stickyTabs.className='pd-sticky-tabs';stickyTabs.setAttribute('role','group');
  stickyContent.append(stickyTitle,stickyDay);green.append(stickyContent);
  // No floating ladybird or unapproved replacement art in compact header.
- for(const day of dates){const b=document.createElement('button');b.type='button';b.dataset.day=day;b.onclick=()=>{selectDay(day,true);requestAnimationFrame(()=>{const top=article.getBoundingClientRect().top+window.scrollY-sticky.offsetHeight-16;window.scrollTo({top:Math.max(0,top),behavior:'instant'})})};stickyTabs.append(b)}
+ for(const day of dates){const b=document.createElement('button');b.type='button';b.dataset.day=day;b.onclick=()=>{selectDay(day,true);requestAnimationFrame(()=>{const top=article.getBoundingClientRect().top+window.scrollY-sticky.offsetHeight-(matchMedia('(min-width:701px)').matches?68:0)-16;window.scrollTo({top:Math.max(0,top),behavior:'instant'})})};stickyTabs.append(b)}
  const stickyMenu=document.createElement('button'),stickyNav=document.createElement('nav');stickyMenu.type='button';stickyMenu.className='pd-sticky-menu';stickyMenu.setAttribute('aria-expanded','false');stickyMenu.setAttribute('aria-controls','pd-sticky-navigation');stickyMenu.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';stickyNav.id='pd-sticky-navigation';stickyNav.className='pd-sticky-nav';stickyNav.hidden=true;
  const closeStickyNav=()=>{stickyNav.hidden=true;stickyMenu.setAttribute('aria-expanded','false')};
  stickyMenu.onclick=()=>{stickyNav.hidden=!stickyNav.hidden;stickyMenu.setAttribute('aria-expanded',String(!stickyNav.hidden))};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!stickyNav.hidden){closeStickyNav();stickyMenu.focus()}});
  green.append(stickyMenu);sticky.append(green,stickyNav,stickyTabs);document.body.append(sticky);
  function updateStickyLabel(){const i=lang()==='en'?1:0,names={'17':['Регистрация','Ceremony'],'18':['Белые ночи','White Nights'],'19':['Свободный день','Free day'],'20':['Торжество','Celebration']},longNames={'17':['Выездная регистрация','Wedding ceremony'],'18':names['18'],'19':names['19'],'20':names['20']};stickyDay.textContent=matchMedia('(max-width:700px)').matches?names[selected][i]:selected+t(' июня — ',' June — ')+longNames[selected][i]}
- const syncSticky=()=>{sitebar.classList.toggle('pd-scrolled',window.scrollY>1);const offset=matchMedia('(max-width:700px)').matches?0:68;sticky.hidden=window.scrollY<=1||tabs.getBoundingClientRect().bottom>offset;if(sticky.hidden)closeStickyNav()};
+ const syncSticky=()=>{sitebar.classList.toggle('pd-scrolled',window.scrollY>1);const offset=matchMedia('(max-width:700px)').matches?0:68;sticky.hidden=window.scrollY<=1||(!matchMedia('(max-width:700px)').matches&&tabs.getBoundingClientRect().bottom>offset);if(sticky.hidden)closeStickyNav()};
  stickyDay.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  window.addEventListener('scroll',syncSticky,{passive:true});window.addEventListener('resize',()=>{updateStickyLabel();syncSticky()},{passive:true});
  const displayNames={'17':['Регистрация брака','Marriage ceremony'],'18':['Белые ночи','White Nights'],'19':['Свободный день','Free day'],'20':['Торжество','Celebration']};
@@ -605,4 +605,74 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
  });
  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
  window.addEventListener('resize',()=>normalize(document.body),{passive:true});
+})();
+
+/* Persistent shared navigation: one translucent green surface, original controls and actions. */
+;(()=>{
+ const root=document.documentElement,hero=document.querySelector('.hero');
+ if(!hero)return;
+ const style=document.createElement('style');
+ style.textContent=`
+ :root{--w-header-surface:rgba(38,59,32,.88);--w-header-ink:#fff9ed;--w-header-height:68px}
+ html{scroll-padding-top:calc(var(--w-header-height) + var(--w-space-sm,8px))}
+ html body .wedding-site-header,html.programme-view body .pd-sitebar,html.programme-view body .pd-sitebar.pd-scrolled{
+   background:var(--w-header-surface)!important;color:var(--w-header-ink)!important;
+   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #fff9ed24!important;
+ }
+ html body .wedding-site-header{
+   position:fixed!important;inset:0 0 auto!important;z-index:100!important;box-sizing:border-box;
+   height:var(--w-header-height);display:flex;align-items:center;justify-content:center;
+   padding-inline:var(--w-space-gutter,56px);isolation:isolate;
+ }
+ html body .wedding-site-header nav.nav{
+   position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;
+   width:auto!important;max-width:none!important;margin:0!important;padding:0!important;transform:none!important;
+   background:none!important;border:0!important;box-shadow:none!important;gap:var(--w-space-lg,24px)!important;
+ }
+ html body .wedding-site-header nav.nav a{color:inherit!important;white-space:nowrap!important;text-decoration:none!important}
+ html body .wedding-site-header .mvp-language{
+   position:absolute!important;inset:auto var(--w-space-gutter,56px) auto auto!important;display:flex!important;
+   align-items:center!important;gap:2px!important;padding:3px!important;margin:0!important;border:1px solid #fff9ed66!important;
+   border-radius:999px!important;background:transparent!important;color:inherit!important;box-shadow:none!important;transform:none!important;
+ }
+ html body .wedding-site-header button.menu{display:none!important}
+ html body .wedding-site-header :is(a,button):focus-visible{outline:2px solid #fff9ed;outline-offset:3px}
+ @media(max-width:700px){
+   :root{--w-header-height:64px}
+   html body .wedding-site-header{justify-content:flex-end;gap:var(--w-space-sm,8px);padding-inline:var(--w-space-md,12px)}
+   html body .wedding-site-header nav.nav{display:none!important}
+   html body .wedding-site-header .mvp-language{position:static!important;inset:auto!important}
+   html body .wedding-site-header button.menu{
+     position:static!important;inset:auto!important;display:grid!important;place-items:center!important;
+     flex:none;width:44px!important;height:44px!important;min-width:44px!important;
+     padding:8px!important;margin:0!important;border:0!important;background:none!important;
+     color:inherit!important;box-shadow:none!important;transform:none!important;
+   }
+   html body .wedding-site-header button.menu svg{width:26px;height:26px;color:inherit!important;stroke:currentColor!important}
+   html.programme-view body .hero::before{
+     content:''!important;display:block!important;position:absolute!important;inset:0 0 auto!important;
+     height:var(--w-header-height)!important;z-index:3!important;pointer-events:none;
+     background:var(--w-header-surface)!important;backdrop-filter:blur(12px);
+   }
+   html.programme-view body .programme-sticky:not([hidden]){
+     background:var(--w-header-surface)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+     border-bottom:1px solid #fff9ed24!important;color:var(--w-header-ink)!important;
+   }
+   html.programme-view body .programme-sticky .pd-sticky-green{background:none!important;color:var(--w-header-ink)!important}
+   html.programme-view body .programme-sticky .pd-sticky-tabs{background:none!important;color:var(--w-header-ink)!important}
+   html.programme-view body .programme-sticky .pd-sticky-tabs button{color:var(--w-header-ink)!important}
+   html.programme-view body .programme-sticky .pd-sticky-tabs button[aria-pressed=true]{background:#788644!important}
+ }
+ @media(min-width:701px){
+   html.programme-view body .pd-sitebar{height:var(--w-header-height)}
+ }
+ `;
+ document.head.append(style);
+ if(root.classList.contains('programme-view'))return;
+ const nav=hero.querySelector('nav.nav'),language=hero.querySelector('.mvp-language'),menu=hero.querySelector('button.menu');
+ if(!nav||!language||!menu)return;
+ const header=document.createElement('header');header.className='wedding-site-header';
+ document.body.prepend(header);header.append(nav,language,menu);
+ nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация');
+ new MutationObserver(()=>nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация')).observe(root,{attributes:true,attributeFilter:['lang']});
 })();
