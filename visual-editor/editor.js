@@ -30,8 +30,9 @@ doc.addEventListener('pointerleave',()=>{hover?.removeAttribute('data-editor-hov
 doc.addEventListener('click',ev=>{if(!$('inspect').checked)return;const found=identify(ev.target);if(!found)return;ev.preventDefault();ev.stopImmediatePropagation();pick(found,d)},true);
 doc.addEventListener('submit',ev=>{ev.preventDefault();ev.stopImmediatePropagation()},true);
 const ob=new MutationObserver(records=>{if(records.some(x=>x.type==='childList'&&x.target.closest?.('main,.programme-detail,.rsvp'))){requestAnimationFrame(()=>{apply(doc,d);collect(d)})}});ob.observe(doc.body,{childList:true,subtree:true});
-}collect(d);doc.fonts.ready.then(()=>{collect(d);if(mode==='system')renderCatalog()});if(page==='rsvp')setTimeout(()=>doc.querySelector('.rsvp')?.scrollIntoView(),100)}
+doc.documentElement.dataset.visualEditorReady='true';}collect(d);doc.fonts.ready.then(()=>{collect(d);if(mode==='system')renderCatalog()});if(page==='rsvp')setTimeout(()=>doc.querySelector('.rsvp')?.scrollIntoView(),100)}
 for(const d of devs)frame(d).onload=()=>bindFrame(frame(d),d);
+setInterval(()=>{for(const d of devs)try{const f=frame(d),doc=f.contentDocument;if(doc?.querySelector('.hero-text h1')&&!loaded.has(doc))bindFrame(f,d)}catch{}},150);
 function load(p){page=p;$('page').value=p;selected?.el?.removeAttribute('data-editor-selected');selected=null;renderSelection();for(const d of devs)frame(d).src=url(p).href}
 window.showWeddingPage=(path,day,hash)=>load(path.includes('program')?(day||'20'):hash?.includes('rsvp')?'rsvp':'home');
 window.syncWeddingDay=(day,source)=>{if(page===day)return;page=day;$('page').value=day;for(const d of devs){const w=frame(d).contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}};
