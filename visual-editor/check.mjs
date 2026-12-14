@@ -24,12 +24,12 @@ try {
  const another=await read('mobile','.program>h2');
  assert.equal(another.role,'h2');assert.equal(another.line,updated.line);
  await p.click('#open-style');
- await p.waitForFunction(()=>document.querySelectorAll('.type-card').length===9);
- assert.deepEqual(await p.$$eval('.type-card',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
+ await p.waitForFunction(()=>document.querySelectorAll('.type-card[id^="style-"]').length===9&&document.querySelectorAll('.type-card[id^="space-"]').length>0);
+ assert.deepEqual(await p.$eval('.type-card[id^="style-"]',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
  await p.click('#mode-edit');
  await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
  await ready('.programme-description h3');
- const sameRole=await read('mobile','.program>h2');assert.equal(sameRole.line,updated.line,'H2 change must persist across pages');
+ const sameRole=await read('mobile','.pd-main-title');assert.equal(sameRole.line,updated.line,'H2 change must persist across pages');
  await click('desktop','.programme-description h3');assert.match(await p.$eval('#selection',e=>e.textContent),/Название дня.*H1/s);
  await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
  await p.click('#save');
