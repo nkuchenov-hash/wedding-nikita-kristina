@@ -691,27 +691,10 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
   }
 }
 
-/* Final balance: keep the June date/title related but not crowded, and
-   optically center the asymmetric city artwork between the two sections. */
+/* Final balance: tune the date/title gap and center the panorama between sections. */
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
   margin-bottom:11px!important;
 }
-html:not(.programme-view) body .bridge-scene{
-  padding-block:clamp(49px,4vw,64px) clamp(91px,7vw,112px)!important;
-  overflow:hidden!important;
-}
-html:not(.programme-view) body .bridge-scene img{
-  transform:translateX(4.8%)!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-    margin-bottom:11px!important;
-  }
-  html:not(.programme-view) body .bridge-scene{
-    padding-block:47px 93px!important;
-    overflow:hidden!important;
-  }
-  html:not(.programme-view) body .bridge-scene img{
-    transform:translateX(3.7%)!important;
-  }
+html:not(.programme-view) body .welcome-program-divider{
+  transform:translate(1.1%, -9px)!important;
 }
