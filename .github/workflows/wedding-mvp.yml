@@ -994,7 +994,18 @@ jobs:
                 return {dateTitle:t.top-d.bottom,titleVenue:v.top-t.bottom};
               });
               console.log('WELCOME_DATE_RHYTHM',JSON.stringify(welcomeDateRhythm));
-              assert.ok(welcomeDateRhythm.dateTitle>=11&&welcomeDateRhythm.dateTitle<=13&&welcomeDateRhythm.titleVenue>=7&&welcomeDateRhythm.titleVenue<=9,JSON.stringify(welcomeDateRhythm));
+              assert.ok((name==='mobile'?welcomeDateRhythm.dateTitle>=3&&welcomeDateRhythm.dateTitle<=5:welcomeDateRhythm.dateTitle>=11&&welcomeDateRhythm.dateTitle<=13)&&welcomeDateRhythm.titleVenue>=7&&welcomeDateRhythm.titleVenue<=9,JSON.stringify(welcomeDateRhythm));
+              if(name==='mobile'){
+                const hierarchy=await p.evaluate(()=>{
+                  const q=s=>document.querySelector('.welcome-text '+s),r=e=>e.getBoundingClientRect(),c=e=>getComputedStyle(e);
+                  const h=q('h2'),call=q('.welcome-call'),period=q('.welcome-period'),date=q('.welcome-date'),event=q('.welcome-day-title'),venue=q('.welcome-venue'),close=q('.welcome-closing'),sig=q('.welcome-signature'),inv=q('.welcome-invitation');
+                  return {greeting:c(h).fontStyle,call:c(call).fontStyle,date:c(date).fontStyle,event:c(event).fontStyle,closing:c(close).fontStyle,signature:c(sig).fontStyle,callGap:r(period).top-r(call).bottom,signGap:r(sig).top-r(close).bottom,mainGap:r(q('.welcome-main-day')).top-r(q('.welcome-intro')).bottom,closingGap:r(q('.welcome-signoff')).top-r(q('.welcome-main-day')).bottom,invHeight:r(inv).height,dateWeight:parseInt(c(date).fontWeight),dash:c(q('.welcome-date-dash')).display,mainBorder:c(q('.welcome-main-day')).borderBottomWidth};
+                });
+                console.log('WELCOME_MOBILE_HIERARCHY',JSON.stringify(hierarchy));
+                assert.ok(hierarchy.greeting==='italic'&&hierarchy.signature==='italic'&&[hierarchy.call,hierarchy.date,hierarchy.event,hierarchy.closing].every(x=>x==='normal')&&hierarchy.dateWeight>=500&&hierarchy.dash==='none'&&hierarchy.mainBorder==='0px'&&hierarchy.callGap>=10&&hierarchy.callGap<=14&&hierarchy.signGap>=3&&hierarchy.signGap<=5&&hierarchy.mainGap>=20&&hierarchy.mainGap<=26&&hierarchy.closingGap>=20&&hierarchy.closingGap<=26,JSON.stringify(hierarchy));
+                await p.$eval('.welcome-text',e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+                await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/mobile-welcome-hierarchy.png'});
+              }
               const dateAndPin=await p.evaluate(()=>{
                 const date=document.querySelector('.welcome-date'),greeting=document.querySelector('.welcome-text h2'),venue=document.querySelector('.welcome-venue'),svg=venue.querySelector('svg'),span=venue.querySelector('span'),range=document.createRange();
                 range.setStart(span.firstChild,0);range.setEnd(span.firstChild,1);
