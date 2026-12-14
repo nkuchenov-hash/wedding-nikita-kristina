@@ -693,7 +693,7 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
 
 /* Final balance: tune the date/title gap and center the panorama between sections. */
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-  margin-bottom:11px!important;
+  margin-bottom:16px!important;
 }
 
 /* The welcome panorama is inserted by the page script; target it independently
