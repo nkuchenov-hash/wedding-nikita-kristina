@@ -7,11 +7,13 @@ selectors={}
 for c in manifest['components']:
     for i,q in enumerate(c['selectors']):selectors[f"{c['id']}.layout.{i}"]=[q]
     for s in c['styles']:selectors[s['id']]=s['selectors']
-fonts={'Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','system-ui','EB Garamond 12','FreeSerif','Times New Roman'}
+roles={t['id']:t for t in manifest['typography']}
+type_props={'font-family','font-size','font-weight','font-style','line-height','letter-spacing'}
+fonts={'Great Vibes','Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','system-ui','EB Garamond 12','FreeSerif','Times New Roman'}
 def validate(k,v):
     v=str(v)
     if k=='font-family':
-        m=re.fullmatch(r'"([A-Za-z0-9 -]+)",(serif|sans-serif)',v)
+        m=re.fullmatch(r'"([A-Za-z0-9 -]+)",(serif|sans-serif|cursive)',v)
         assert m and m[1] in fonts,k
     elif k=='font-weight':
         assert re.fullmatch(r'[1-9]00',v),k
@@ -25,6 +27,9 @@ def validate(k,v):
         n=float(v)
         assert math.isfinite(n) and (.6<=n<=2.5 if k=='line-height' else 0<=n<=1),k
         v=format(n,'.6g')
+    elif k=='letter-spacing' and v.endswith('em'):
+        n=float(v[:-2]);assert math.isfinite(n) and -.15<=n<=.2,k
+        v=format(n,'.6g')+'em'
     elif k in ('font-size','letter-spacing','margin-top','margin-bottom','padding-top','padding-bottom','padding-left','padding-right','gap','max-width','border-radius'):
         if k=='max-width' and v=='none':return v
         assert re.fullmatch(r'-?\d+(?:\.\d+)?px',v),k
@@ -35,16 +40,26 @@ def validate(k,v):
     else:raise ValueError('Unknown property '+k)
     return v
 def merge(data):
-    assert data['schema']==2 and isinstance(data['changes'],dict)
+    assert data['schema']==3 and isinstance(data['changes'],dict)
     path=root/'visual-settings.json'
     stored=json.loads(path.read_text()) if path.exists() else {}
     count=0
+    # Migrate legacy component font overrides out of the layout settings.
+    for ds in stored.values():
+        for props in ds.values():
+            for k in type_props:props.pop(k,None)
     for id,devices in data['changes'].items():
-        assert id in selectors and isinstance(devices,dict),id
+        is_type=id.startswith('type.') and id[5:] in roles
+        assert (is_type or id in selectors) and isinstance(devices,dict),id
         for d,props in devices.items():
             assert d in ('desktop','mobile') and isinstance(props,dict)
             for k,v in props.items():
-                stored.setdefault(id,{}).setdefault(d,{})[k]=validate(k,v)
+                if is_type:
+                    assert k in type_props,'Only typography properties in a type role'
+                    roles[id[5:]][d][k]=validate(k,v)
+                else:
+                    assert k not in type_props,'Typography must be edited via a shared role'
+                    stored.setdefault(id,{}).setdefault(d,{})[k]=validate(k,v)
                 count+=1
     assert count>0
     # Compile before writing either file, so an invalid update cannot leave a partial result.
@@ -62,13 +77,14 @@ def merge(data):
         return ':root{'+ ';'.join(tokens)+'}\n'+'\n'.join(rules)
     css=root/'typography.css'
     marker='/* BEGIN VISUAL DESIGN SYSTEM */'
-    original=css.read_text().split(marker)[0].rstrip()
+    original=css.read_text().split(marker)[0].split('/* BEGIN SAVED TYPOGRAPHY STYLES */')[0].rstrip()
     new=original+'\n\n'+marker+'\n@layer weddingVisualSaved{\n@media(min-width:701px){\n'+rules('desktop')+'\n}\n@media(max-width:700px){\n'+rules('mobile')+'\n}\n}\n/* END VISUAL DESIGN SYSTEM */\n'
+    (root/'components.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     path.write_text(json.dumps(stored,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
     css.write_text(new)
     print('VISUAL_DESIGN_PROPERTIES_SAVED',count)
 if __name__=='__main__':
     raw=os.environ.get('REQUEST') or sys.stdin.read()
-    prefix='WEDDING_DESIGN_UPDATE_V2\n'
+    prefix='WEDDING_DESIGN_UPDATE_V3\n'
     assert raw.startswith(prefix) and len(raw)<40000
     merge(json.loads(raw[len(prefix):]))
