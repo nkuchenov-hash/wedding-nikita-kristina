@@ -73,8 +73,8 @@ jobs:
             await p.waitForFunction(()=>document.querySelector('#mobile').contentDocument.querySelector('h5').style.fontFamily.includes('EB Garamond'));
             await p.click('[data-edit="mobile"]');
             await p.$eval('#sub-weight',e=>{e.value=700;e.dispatchEvent(new Event('input',{bubbles:true}))});
-            await p.$eval('#sub-line',e=>{e.value=.8;e.dispatchEvent(new Event('input',{bubbles:true}))});
-            assert.deepEqual(await p.evaluate(()=>{const e=document.querySelector('#mobile').contentDocument.querySelector('h5');return [e.style.fontWeight,e.style.lineHeight]}),['700','0.8']);
+            await p.$eval('#sub-line',e=>{e.value=1.35;e.dispatchEvent(new Event('input',{bubbles:true}))});
+            assert.deepEqual(await p.evaluate(()=>{const e=document.querySelector('#mobile').contentDocument.querySelector('h5');return [e.style.fontWeight,e.style.lineHeight]}),['700','1.35']);
             const faces=['Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope'];
             for(const f of faces)assert.ok(await p.evaluate(async f=>(await document.fonts.load('400 24px "'+f+'"','Свадьба')).length>0,f),f);
             await p.reload({waitUntil:'networkidle0'});
