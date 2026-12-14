@@ -551,7 +551,7 @@ jobs:
               assert.equal(heroPolish.fade,'none');
               assert.ok(heroPolish.lowerZ>heroPolish.waveZ);
               console.log('WELCOME_SPACING',JSON.stringify(spacing));
-              assert.ok(spacing.before>=30 && spacing.after>=35);
+              assert.ok(Math.abs(spacing.before-(name==='mobile'?20:32))<=2 && spacing.after>=35,JSON.stringify(spacing));
               assert.equal(spacing.branches,4);
               await p.waitForFunction(()=>document.querySelector('.welcome-program-divider')?.naturalWidth>600);
               const divider=await p.$eval('.welcome-program-divider',async img=>{

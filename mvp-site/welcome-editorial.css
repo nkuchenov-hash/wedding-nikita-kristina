@@ -226,7 +226,7 @@ main section.welcome, main section.program, main section.details, main section.r
 }
 
 /* Keep the hero-to-photo transition compact; other section gaps stay intact. */
-main section.welcome{margin-block-start:48px!important}
+main section.welcome{margin-block-start:32px!important}
 @media(max-width:700px){
-  main section.welcome{margin-block-start:32px!important}
+  main section.welcome{margin-block-start:20px!important}
 }
