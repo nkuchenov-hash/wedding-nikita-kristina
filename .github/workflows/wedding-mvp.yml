@@ -327,51 +327,57 @@ jobs:
           assets=root/'assets'
           page=(root/'index.html').read_text()
           photos={
-              '17':('https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm','https://usadbamaryino.ru/','Усадьба Марьино','Официальная фотогалерея','https://usadbamaryino.ru/','Английский парк усадьбы Марьино — пруд и пергола'),
-              '18':('https://upload.wikimedia.org/wikipedia/commons/1/11/%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','Dmitry91','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Разведённый Дворцовый мост в белую ночь'),
+              '17':('https://ivbg.ru/wp-content/uploads/2026/08/pbi8FJqbg7Fx-1068x580.jpeg','https://ivbg.ru/8427412-gubernator-lenoblasti-pokazal-kadry-iz-usad-by-mar-ino.html','Фото: t.me/drozdenko_au_lo; IVBG','Фотография усадьбы',None,'Усадьба Марьино — дворец и цветущие гортензии'),
+              '18':('https://upload.wikimedia.org/wikipedia/commons/f/fb/%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D0%B1%D1%83%D1%80%D0%B3_-_panoramio.jpg','https://commons.wikimedia.org/wiki/File:Санкт-Петебург_-_panoramio.jpg','markklimyuk9000','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Разведённый Дворцовый мост в белую ночь'),
               '19':(None,None,None,None,None,'Солнечный Петербург — художественная иллюстрация'),
-              '20':('https://img.restoclub.ru/uploads/place/3/6/d/6/36d639b8179d9bc2088bea2ddd42e930_w1230_h820--no-cut.webp?v=3','https://www.restoclub.ru/spb/place/aleksandrovskij-park','Фотогалерея ресторана Александровский парк',None,None,'Свадебный банкет — интерьер ресторана Александровский парк')
+              '20':('https://aleksandrpark.ru/wp-content/uploads/2025/09/10.jpg','https://aleksandrpark.ru/','Фотогалерея ресторана Александровский парк',None,None,'Свадебная веранда — цветочная арка и белые стулья в Александровском парке')
           }
           convert=shutil.which('magick') or shutil.which('convert')
           assert convert
           # Individually graded photographic masters, inspired by the two actual welcome
           # photographs: warm golden highlights, clean blue skies, leafy olive greens.
           # The evening scene must remain an evening scene. No generated substitutes.
+          # Grade and reframe each real photograph independently. Preserve the accepted
+          # 19 June image byte-for-byte using its existing recipe and asset URL.
           grades={
-              '17': ['-modulate','105,104,97','-channel','R','-gamma','1.085','+channel','-channel','B','-gamma','.95','+channel','+sigmoidal-contrast','1.7x55%'],
-              '18': ['-modulate','108,88,100','-channel','R','-gamma','1.045','+channel','-channel','B','-gamma','.975','+channel','-gamma','1.12','+sigmoidal-contrast','2.1x50%'],
-              '19': ['-modulate','105,87,100','-channel','R','-gamma','1.025','+channel','-channel','B','-gamma','.97','+channel','+sigmoidal-contrast','1.9x55%'],
-              '20': ['-modulate','108,88,100','-channel','R','-gamma','.985','+channel','-channel','B','-gamma','1.065','+channel','-gamma','1.06','+sigmoidal-contrast','1.5x55%']
+              '17': ['-gamma','1.22,1.17,1.10','-modulate','103,84,100','+sigmoidal-contrast','2x50%'],
+              '18': ['-gamma','1.20,1.17,1.18','-modulate','103,90,100','+sigmoidal-contrast','1.6x50%'],
+              '20': ['-gamma','1.16,1.12,1.10','-modulate','105,92,100','+sigmoidal-contrast','1.5x55%']
           }
+          focus={'17':.52,'18':.655,'20':.53}
+          def card_filename(day):
+              return f'programme-card-{day}-v{"7" if day=="19" else "8"}.jpg'
           def prepare(day):
-              target=assets/f'programme-card-{day}-v7.jpg'
+              target=assets/card_filename(day)
               url,source,author,lic,licurl,alt=photos[day]
               if day=='19':
-                  # Restore the exact previous approved card image preparation, not a new city image.
-                  source=assets/'welcome-city-generated-v17.jpg'
-                  subprocess.run([convert,str(source),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','92',str(target)],check=True)
+                  original=assets/'welcome-city-generated-v17.jpg'
+                  subprocess.run([convert,str(original),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','92',str(target)],check=True)
                   print('PROGRAMME_CARD_RESTORED',day,target.stat().st_size,flush=True)
                   return day,True
               with tempfile.TemporaryDirectory() as td:
                   raw=Path(td)/'source'
+                  master=Path(td)/'oriented.png'
                   subprocess.run(['curl','-fLsS','--retry','2','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
-                  subprocess.run([convert,str(raw),'-auto-orient','-colorspace','sRGB','-resize','1440x1440>','-background','#f4f0e5','-alpha','remove',*grades[day],'-unsharp','0x0.6+0.35+0.02','-strip','-quality','94',str(target)],check=True)
+                  subprocess.run([convert,str(raw),'-auto-orient','-colorspace','sRGB','-resize','1800x1800>','-background','#f4f0e5','-alpha','remove',str(master)],check=True)
+                  w,h=map(int,subprocess.check_output([convert,str(master),'-format','%w %h','info:'],text=True).split())
+                  cw=min(w,round(h*1.15))
+                  ch=min(h,round(cw/1.15))
+                  x=max(0,min(w-cw,round(w*focus[day]-cw/2)))
+                  y=max(0,(h-ch)//2)
+                  credit=' | '.join(str(v) for v in (author,source,lic,licurl,'Color and crop adjusted') if v)
+                  subprocess.run([convert,str(master),'-crop',f'{cw}x{ch}+{x}+{y}','+repage',*grades[day],'-unsharp','0x0.6+0.35+0.02','-strip','-set','comment',credit,'-quality','94',str(target)],check=True)
               assert target.stat().st_size>10000, day
               print('PROGRAMME_CARD_GRADED_PHOTOGRAPH',day,target.stat().st_size,grades[day],flush=True)
               return day,True
           with ThreadPoolExecutor(max_workers=4) as pool:
               outcomes=dict(pool.map(prepare,photos))
           assert all(outcomes.values()) and len(outcomes)==4
-          # Small image proofs allow visual QA of the exact output rather than guessing
-          # from the filter parameters or CSS alone.
-          import base64
-          for day in photos:
-              thumb=subprocess.check_output([convert,str(assets/f'programme-card-{day}-v7.jpg'),'-resize','380x380>','-quality','76','jpg:-'])
-              encoded=base64.b64encode(thumb).decode('ascii')
-              for offset in range(0,len(encoded),800):
-                  print('PHOTO_PROOF',day,offset,encoded[offset:offset+800],flush=True)
-          # Retain source records in build logs without adding visible labels to the invitation.
-          for day,record in photos.items():print('PHOTO_SOURCE',day,record[1],record[2],record[3],flush=True)
+          import json
+          credits={day:{'file':card_filename(day),'source':record[1],'author':record[2],'license':record[3],'license_url':record[4],'modified':day!='19'} for day,record in photos.items()}
+          (assets/'programme-photo-sources.json').write_text(json.dumps(credits,ensure_ascii=False,indent=2))
+          # A proof of the actual photographs, not a mockup, for visual verification.
+          subprocess.run([convert,*[str(assets/card_filename(day)) for day in ('17','18','19','20')],'-thumbnail','260x250','-gravity','center','-background','#f4f0e5','-extent','270x250','+append','-quality','88',str(assets/'programme-photo-proof-v8.jpg')],check=True)
           activity_photos={
               'maryino-park-pergola.jpg':'https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm',
               'maryino-park-bridge.jpg':'https://usadbamaryino.ru/sites/default/files/images/single/20170811_190822.jpg',
@@ -403,7 +409,7 @@ jobs:
                   hit=re.search(r'data-photo-slot="day-(17|18|19|20)"',tag)
                   if not hit:return tag
                   day=hit.group(1)
-                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/programme-card-{day}-v7.jpg?v={revision}"',tag,count=1)
+                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/{card_filename(day)}?v={revision}"',tag,count=1)
                   tag=re.sub(r'\s(?:srcset|sizes)="[^"]*"','',tag)
                   if outcomes[day] or day!='18':
                       tag=re.sub(r'\balt="[^"]*"',lambda _: 'alt="'+escape(photos[day][5],quote=True)+'"',tag,count=1)
@@ -560,7 +566,7 @@ jobs:
                });
                console.log('PROGRAMME_PHOTO_TREATMENT',JSON.stringify({viewport:name,photos:photoTreatment}));
                assert.equal(photoTreatment.length,4);
-               assert.equal(await p.evaluate(()=>document.querySelector('[data-photo-slot="day-17"]').getAttribute('alt')),'Английский парк усадьбы Марьино — пруд и пергола');
+               assert.equal(await p.evaluate(()=>document.querySelector('[data-photo-slot="day-17"]').getAttribute('alt')),'Усадьба Марьино — дворец и цветущие гортензии');
                assert.ok(photoTreatment.every(x=>Math.abs(x.imageW-(x.photoW-2*x.frame))<=1&&Math.abs(x.imageH-(x.photoH-2*x.frame))<=1&&x.fit==='cover'&&x.position==='50% 50%'&&x.naturalW>0&&x.naturalH>0),'Image must fit the actual inset box, never its intrinsic pixel size: '+JSON.stringify(photoTreatment));
                assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&Math.abs(x.frame-x.referenceFrame)<=1&&x.outerGap===0&&x.cardPadding===0&&x.imageFilter==='none'),JSON.stringify(photoTreatment));
                if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.38&&x.share<=.46&&x.photoH>=230),JSON.stringify(photoTreatment));
@@ -1089,6 +1095,10 @@ jobs:
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v3.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v3.png
           cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
+          for asset in programme-card-17-v8.jpg programme-card-18-v8.jpg programme-card-19-v7.jpg programme-card-20-v8.jpg programme-photo-proof-v8.jpg programme-photo-sources.json; do
+            curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
+            cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
+          done
           echo ONLINE_MVP_VERIFIED
 
   portrait-preview:
