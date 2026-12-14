@@ -315,8 +315,7 @@ jobs:
           })();
           """
           # Editor font assets are local, and only needed after a saved font change.
-          if Path('design-system/visual-settings.json').exists():
-              html=html.replace('</head>','<link rel="stylesheet" href="editor/fonts/fonts.css"></head>',1)
+          # All typography assets are installed independently by the shared build.
           # Inline RSVP and personal greeting, isolated from the main site.
           js+=Path('mvp-site/guest-previews.js').read_text()+'\n'+Path('mvp-site/guest-rsvp.js').read_text()
           import shutil
@@ -325,16 +324,6 @@ jobs:
           with css.open('a') as f:
               f.write(Path('mvp-site/guest-rsvp.css').read_text())
           js+='\n'+Path('mvp-site/programme.js').read_text()
-          js+="""
-          ;(()=>{
-            const applyDayHeadings=()=>{
-              const size=matchMedia('(max-width:700px)').matches?'34px':'42px';
-              document.querySelectorAll('.day-copy h3').forEach(el=>el.style.setProperty('font-size',size,'important'));
-            };
-            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyDayHeadings,{once:true});else applyDayHeadings();
-            window.addEventListener('resize',applyDayHeadings,{passive:true});
-          })();
-          """
           script.write_text(js)
           p.write_text(html)
           Path('_mvp/program.html').write_text(html.replace('<html lang="ru">','<html lang="ru" class="programme-view">',1))
@@ -517,6 +506,18 @@ jobs:
           mkdir -p _mvp/portrait-preview
           cp mvp-site/portrait-preview/scene-integrated-v3.webp _mvp/portrait-preview/
           python3 mvp-site/install-green-hero.py _mvp/index.html
+      - name: Compile shared typography and bind every page to the same nine styles
+        run: |
+          set -euo pipefail
+          python3 design-system/compile-typography.py _mvp
+          bash design-system/build-fonts.sh _mvp/fonts
+          python3 - <<'PY'
+          from pathlib import Path
+          for p in (Path('_mvp/index.html'),Path('_mvp/program.html'),Path('_mvp/day-17.html')):
+              html=p.read_text()
+              html=html.replace('</head>','<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css"><script defer src="typography-bindings.js"></script></head>',1)
+              p.write_text(html)
+          PY
       - name: Browser test desktop and mobile before deployment
         shell: bash
         run: |
@@ -993,16 +994,24 @@ jobs:
                 assert.doesNotMatch(detail.text,/не гарантирует|does not guarantee ceremony access/i,'unsupported ticket-registration claim remains');
                 assert.equal(detail.captions,0,'no visible photo captions');
                 assert.ok(await p.evaluate(()=>{const h=document.querySelector('.pd-hero'),f=h.querySelector('.pd-facts'),img=h.querySelector('figure img'),icons=[...f.querySelectorAll('.pd-fact-icon')];return icons.length===0&&!!img&&img.naturalWidth>0&&f.getBoundingClientRect().bottom<=img.getBoundingClientRect().top+1&&getComputedStyle(h.querySelector('.pd-lead')).textAlign==='center'}),'reference layout: centered introduction, facts and photo below');
-                const typeScale=await p.evaluate(()=>{const read=e=>({text:e.textContent.trim().slice(0,70),size:parseFloat(getComputedStyle(e).fontSize),family:getComputedStyle(e).fontFamily,lineHeight:parseFloat(getComputedStyle(e).lineHeight)});return {body:[...document.querySelectorAll('.programme-description p,.pd-fact strong,.pd-fact span,.pd-steps time,.pd-link,.programme-reply')].map(read),meta:[...document.querySelectorAll('.programme-tabs button')].map(read),subheads:[...document.querySelectorAll('.programme-description h5')].map(read)}});
-                console.log('PROGRAMME_TYPE_SCALE',JSON.stringify({name,day,...typeScale}));
-                assert.ok(typeScale.body.length>0&&typeScale.body.every(e=>e.size===(name==='mobile'?18:20)&&Math.abs(e.lineHeight-e.size*1.55)<.2&&e.family===typeScale.body[0].family),JSON.stringify(typeScale.body));
-                assert.ok(typeScale.meta.every(e=>e.size>=18&&e.family.includes('Georgia')),JSON.stringify(typeScale.meta));
-                assert.ok(typeScale.subheads.every(e=>e.size===(name==='mobile'?32:36)),JSON.stringify(typeScale.subheads));
-                assert.ok(detail.headings.h3>=(day==='17'?(name==='mobile'?52:80):(name==='mobile'?50:56))&&detail.headings.h4>=(name==='mobile'?50:64)&&detail.headings.h5===(name==='mobile'?32:36),JSON.stringify(detail.headings));
-                const headingRhythm=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.pd-section>h4')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return {text:e.textContent,size:parseFloat(s.fontSize),lineRatio:parseFloat(s.lineHeight)/parseFloat(s.fontSize),fits:[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3)}}));
-                assert.ok(headingRhythm.every(e=>e.size/detail.headings.h5>=1.55&&e.lineRatio>=.91&&e.lineRatio<=1.15&&e.fits),JSON.stringify(headingRhythm));
-                const headingWeights=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.programme-description h4,.programme-description h5')].map(e=>{const s=getComputedStyle(e);return {tag:e.tagName,text:e.textContent,weight:s.fontWeight,ratio:parseFloat(s.lineHeight)/parseFloat(s.fontSize),stroke:parseFloat(s.webkitTextStrokeWidth)}}));
-                assert.ok(headingWeights.every(x=>x.tag==='H5'?x.weight==='600'&&x.ratio>=1.03&&x.ratio<=1.05&&x.stroke===0:x.weight==='500'&&x.ratio>=.91&&x.ratio<=(x.tag==='H3'?1.15:.95)&&x.stroke<.4),JSON.stringify(headingWeights));
+                const typeScale=await p.evaluate(async()=>{
+                  await document.fonts.ready;
+                  window.refreshWeddingTypography();
+                  const root=getComputedStyle(document.documentElement);
+                  const roles=['h0','h1','h2','h3','h4','body','caption','button','label'];
+                  const errors=[];
+                  for(const e of document.querySelectorAll('[data-w-type]')){
+                    const id=e.dataset.wType,c=getComputedStyle(e);
+                    const expected=k=>root.getPropertyValue('--w-type-'+id+'-'+k).trim();
+                    if(!roles.includes(id)||Math.abs(parseFloat(c.fontSize)-parseFloat(expected('font-size')))>.15||Math.abs(parseFloat(c.lineHeight)-parseFloat(c.fontSize)*parseFloat(expected('line-height')))>.3||c.fontWeight!==expected('font-weight')||c.fontStyle!==expected('font-style')||!c.fontFamily.includes(expected('font-family').split(',')[0].replace(/"/g,'')))errors.push({id,text:e.textContent.trim().slice(0,70),size:c.fontSize,family:c.fontFamily,line:c.lineHeight});
+                  }
+                  return {errors,roleCount:document.querySelectorAll('[data-w-type]').length,headingRoles:[...document.querySelectorAll('.programme-description h3,.programme-description h4,.programme-description h5')].map(e=>[e.tagName,e.dataset.wType])}
+                });
+                assert.ok(typeScale.roleCount>15,JSON.stringify(typeScale));
+                assert.deepEqual(typeScale.errors,[],'Every component must use the shared semantic typography');
+                assert.ok(typeScale.headingRoles.every(([tag,role])=>role===({H3:'h1',H4:'h2',H5:'h3'})[tag]),JSON.stringify(typeScale));
+                const headingRhythm=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.pd-section>h4')].map(e=>{const r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return {text:e.textContent,fits:[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3)}}));
+                assert.ok(headingRhythm.every(e=>e.fits),JSON.stringify(headingRhythm));
                 if(day==='17')assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-section>h4')].some(e=>e.textContent.includes('в\u00a0Марьино'))),'Russian short preposition must stay with the next word');
                 assert.ok(await p.$eval('.pd-section',e=>parseFloat(getComputedStyle(e).paddingTop)>=52),'larger section spacing');
                 if(day==='17'||day==='18'||day==='19'){
