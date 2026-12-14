@@ -729,20 +729,22 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
   }
 }
 
-/* Programme photographs use the same warm inset print edge and quiet depth
-   as the two overlapping photographs in the invitation block. */
+/* Match the invitation prints: one paper edge, no extra card-to-photo gutter. */
+html:not(.programme-view) body .program .day-shell[data-card-day] .day{
+  padding:0!important;
+}
 html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo{
+  --card-photo-frame:4px;
   background:#fffaf0!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;
   filter:drop-shadow(0 3px 3px #51442d15) drop-shadow(0 9px 13px #51442d15)!important;
 }
 html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
-  inset:6px!important;width:calc(100% - 12px)!important;height:calc(100% - 12px)!important;object-position:center center!important;
+  inset:var(--card-photo-frame)!important;
+  width:calc(100% - 2 * var(--card-photo-frame))!important;
+  height:calc(100% - 2 * var(--card-photo-frame))!important;
+  object-position:center center!important;
   max-width:none!important;border:0!important;border-radius:0!important;
   clip-path:var(--card-photo-image-clip)!important;object-fit:cover!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
-    inset:4px!important;width:calc(100% - 8px)!important;height:calc(100% - 8px)!important;
-  }
+  filter:sepia(.14) saturate(.9) contrast(.96) brightness(1.035)!important;
 }
