@@ -157,7 +157,7 @@
             ".welcome-date"
           ],
           "description": "20 июня",
-          "typography": "h2"
+          "typography": "h3"
         },
         {
           "id": "welcome.event",
