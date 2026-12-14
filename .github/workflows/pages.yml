@@ -20,11 +20,11 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: wedding-admin-recovery-20261120-final
+  group: wedding-pages-publication
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.event_name != 'push' || (github.event.head_commit.message != 'Publish isolated wedding MVP with transparent artwork' && github.event.head_commit.message != 'Publish portrait test exclusively on GitHub Pages')
+    if: (github.event_name != 'push' || (github.event.head_commit.message != 'Publish isolated wedding MVP with transparent artwork' && github.event.head_commit.message != 'Publish portrait test exclusively on GitHub Pages')) && (github.event_name != 'push' || github.event.head_commit.message != 'Keep typography editor in all Pages publications')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -226,6 +226,8 @@ jobs:
         run: |
           python3 hero-test/stage.py
           cp hero-test/compare.html _pages/hero-test/compare.html
+      - name: Always include the shared typography editor
+        run: bash typography-lab/build-pages.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
