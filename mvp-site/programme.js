@@ -233,15 +233,9 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  // Keep the large display scale unless a nonbreaking word group exceeds its actual column.
  function fitProgrammeTitle(){
    const h=article.querySelector('.pd-hero h3');
-   if(!h||!h.clientWidth)return;
+   if(!h)return;
    h.style.removeProperty('font-size');
-   const original=parseFloat(getComputedStyle(h).fontSize),r=h.getBoundingClientRect();
-   const range=document.createRange();range.selectNodeContents(h);
-   const fits=()=>[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3);
-   let size=original;
-   const minimum=matchMedia('(max-width:700px)').matches?50:56;
-   while(!fits()&&size>minimum){size=Math.max(minimum,size-1);h.style.setProperty('font-size',size+'px','important')}
-   if(!fits())h.style.setProperty('overflow-wrap','anywhere','important');else h.style.removeProperty('overflow-wrap');
+   h.style.setProperty('overflow-wrap','anywhere','important');
  }
  const titleResize=new ResizeObserver(()=>fitProgrammeTitle());titleResize.observe(panel);
  window.addEventListener('resize',fitProgrammeTitle,{passive:true});
