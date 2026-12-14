@@ -78,8 +78,7 @@
           "selectors": [
             ".nav a",
             ".nav button",
-            ".mvp-compact-nav-link",
-            ".pd-site-links a"
+            ".mvp-compact-nav-link"
           ],
           "description": "Основное меню сайта",
           "typography": "button"
@@ -88,8 +87,7 @@
           "id": "nav.language",
           "label": "Переключатель языка",
           "selectors": [
-            ".mvp-language button",
-            ".pd-site-language button"
+            ".mvp-language button"
           ],
           "description": "Русский / английский",
           "typography": "button"
@@ -120,8 +118,7 @@
           "id": "nav.brand",
           "label": "Название свадьбы",
           "selectors": [
-            ".wedding-site-brand",
-            ".pd-sitebrand"
+            ".wedding-site-brand"
           ],
           "description": "Постоянное название свадьбы слева в основной навигации",
           "typography": "button"
@@ -378,15 +375,6 @@
             ".programme-detail figcaption"
           ],
           "description": "Подпись под иллюстрациями",
-          "typography": "caption"
-        },
-        {
-          "id": "programme.kicker",
-          "label": "Надзаголовок программы",
-          "selectors": [
-            ".pd-reference-kicker"
-          ],
-          "description": "Название раздела в зелёной шапке",
           "typography": "caption"
         }
       ]
@@ -969,16 +957,16 @@
       }
     },
     {
-      "selector": ".pd-sitebar",
+      "selector": ".wedding-site-header",
       "properties": {
         "padding-inline": "gutter",
         "gap": "md"
       }
     },
     {
-      "selector": ".pd-site-links",
+      "selector": ".wedding-site-header nav.nav",
       "properties": {
-        "gap": "sm"
+        "gap": "lg"
       }
     },
     {
