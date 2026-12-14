@@ -1,30 +1,61 @@
-name: Publish wedding typography laboratory
+name: Publish typography editor on GitHub Pages only
 on:
   push:
     branches: [main]
     paths:
       - 'typography-lab/**'
-      - 'design-system/**'
       - '.github/workflows/typography-lab.yml'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+  pages: write
+  id-token: write
 concurrency:
   group: wedding-typography-lab
   cancel-in-progress: true
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Preserve already published Pages previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p _pages /tmp/previous-pages
+          for workflow in hero-test-pages.yml pages.yml publish-guest-preview.yml typography-lab.yml; do
+            gh run list --workflow "$workflow" --status success --limit 5 --json databaseId,updatedAt || echo '[]'
+          done | jq -s 'add | sort_by(.updatedAt) | reverse | .[].databaseId' > /tmp/previous-pages/runs
+          found=0
+          while read -r run; do
+            rm -f /tmp/previous-pages/artifact.tar
+            if gh run download "$run" -n github-pages -D /tmp/previous-pages >/dev/null 2>&1 && test -s /tmp/previous-pages/artifact.tar; then
+              tar -xf /tmp/previous-pages/artifact.tar -C _pages
+              if test -s _pages/preview/index.html; then found=1; break; fi
+              rm -rf _pages; mkdir _pages
+            fi
+          done < /tmp/previous-pages/runs
+          if test "$found" = 0; then
+            node tools/stage-guest-online.mjs
+            mkdir -p _pages/design-preview
+            cp design-preview/index.html _pages/design-preview/index.html
+            printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Сайт готовится</title>Сайт готовится' > _pages/index.html
+            # Preserve the portrait preview rather than silently deleting it.
+            python3 hero-test/stage.py
+            cp hero-test/compare.html _pages/hero-test/compare.html
+          fi
+          touch _pages/.nojekyll
       - name: Build lab and local Cyrillic fonts
-        shell: bash
         run: |
           set -euo pipefail
           mkdir -p _type-lab/fonts
           cp typography-lab/index.html _type-lab/index.html
-          cp design-system/typography.css _type-lab/typography.css
           npm install --prefix /tmp/wedding-type-fonts --no-audit --no-fund --no-save --no-package-lock @fontsource/cormorant-garamond @fontsource/eb-garamond @fontsource/lora @fontsource/playfair-display @fontsource/literata @fontsource/pt-serif @fontsource/source-serif-4 @fontsource/manrope puppeteer-core@24
           python3 - <<'PY'
           from pathlib import Path
@@ -48,166 +79,48 @@ jobs:
               assert list(target.rglob('*cyrillic*woff2')),name+' missing Cyrillic'
           (out/'fonts.css').write_text('\n'.join(css))
           PY
-      - name: Browser test preset, mobile controls and local Cyrillic fonts
-        shell: bash
+      - name: Build standalone typography sample pages from repository
         run: |
           set -euo pipefail
-          mkdir -p /tmp/type-test/mvp
-          cp -a _type-lab /tmp/type-test/typography-lab
-          cat > /tmp/type-test/mvp/program.html <<'HTML'
-          <!doctype html><html lang="ru" class="programme-view"><body><div class="program"><h2>Программа</h2><div class="programme-detail"><article class="programme-description"><h3>Скажем друг другу «Да!»</h3><section class="pd-section"><h4>Как пройдёт день</h4><h5>Прибытие гостей</h5><p>Текст приглашения</p></section></article></div></div></body></html>
-          HTML
-          cp /tmp/type-test/mvp/program.html /tmp/type-test/mvp/index.html
-          python3 -m http.server 4182 --directory /tmp/type-test >/tmp/type-http.log 2>&1 &
-          cd /tmp/wedding-type-fonts
-          cat > check.mjs <<'JS'
-          import assert from 'node:assert/strict';
-          import puppeteer from 'puppeteer-core';
-          import {existsSync} from 'node:fs';
-          const chrome=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
-          const b=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-          try {
-            const p=await b.newPage();
-            await p.setViewport({width:1440,height:950});
-            await p.goto('http://127.0.0.1:4182/typography-lab/',{waitUntil:'networkidle0'});
-            assert.equal(await p.$$eval('.preset',e=>e.length),8);
-            await p.click('[data-preset="2"]');
-            await p.waitForFunction(()=>document.querySelector('#mobile').contentDocument.querySelector('h5').style.fontFamily.includes('EB Garamond'));
-            await p.click('[data-edit="mobile"]');
-            await p.$eval('#sub-weight',e=>{e.value=700;e.dispatchEvent(new Event('input',{bubbles:true}))});
-            await p.$eval('#sub-line',e=>{e.value=1.35;e.dispatchEvent(new Event('input',{bubbles:true}))});
-            assert.deepEqual(await p.evaluate(()=>{const e=document.querySelector('#mobile').contentDocument.querySelector('h5');return [e.style.fontWeight,e.style.lineHeight]}),['700','1.35']);
-            const faces=['Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope'];
-            for(const f of faces)assert.ok(await p.evaluate(async f=>(await document.fonts.load('400 24px "'+f+'"','Свадьба')).length>0,f),f);
-            await p.reload({waitUntil:'networkidle0'});
-            assert.equal(await p.$eval('#sub-weight',e=>e.value),'700');
-            await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
-            await p.click('[data-view="mobile"]');
-            assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-            console.log('TYPOGRAPHY_LAB_TEST_OK');
-          } finally {await b.close()}
-          JS
-          node check.mjs
-      - name: Verify editor on actual published wedding pages before deployment
-        shell: bash
+          python3 typography-lab/stage-demo.py
+          rm -rf _pages/typography-lab
+          cp -a _type-lab _pages/typography-lab
+          printf '%s\n' "${GITHUB_SHA:0:12}" > _pages/typography-lab/version.txt
+      - name: Browser verification without REG.RU
         run: |
           set -euo pipefail
-          cp _type-lab/index.html /tmp/wedding-type-fonts/candidate.html
-          cd /tmp/wedding-type-fonts
-          cat > live-check.mjs <<'JS'
-          import assert from 'node:assert/strict';
-          import puppeteer from 'puppeteer-core';
-          import {existsSync,readFileSync} from 'node:fs';
-          const chrome=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
-          const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-          try{
-            const p=await browser.newPage();
-            await p.setViewport({width:1920,height:1080});
-            await p.setRequestInterception(true);
-            p.on('request',req=>{
-              const u=new URL(req.url());
-              if(u.hostname==='nikitakristina.ru'&&u.pathname==='/typography-lab/'&&req.resourceType()==='document') return req.respond({status:200,contentType:'text/html; charset=utf-8',body:readFileSync('candidate.html')});
-              if(u.hostname==='nikitakristina.ru'&&u.pathname.startsWith('/typography-lab/fonts/')){
-                const file=process.env.GITHUB_WORKSPACE+'/_type-lab/fonts/'+u.pathname.slice('/typography-lab/fonts/'.length);
-                if(existsSync(file))return req.respond({status:200,contentType:file.endsWith('.css')?'text/css':file.endsWith('.woff2')?'font/woff2':'font/woff',body:readFileSync(file)});
-              }
-              if(u.hostname!=='nikitakristina.ru')return req.abort();
-              req.continue();
-            });
-            await p.goto('https://nikitakristina.ru/typography-lab/?candidate=1',{waitUntil:'domcontentloaded'});
-            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')),{timeout:45000});
-            await p.click('[data-preset="5"]');
-            const actual=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{
-              const doc=document.getElementById(d).contentDocument;
-              const e=doc.querySelector('.programme-description h3'),c=doc.defaultView.getComputedStyle(e);
-              const h2=doc.querySelector('.program>h2'),sc=doc.defaultView.getComputedStyle(h2);
-              return [d,{family:c.fontFamily,style:c.fontStyle,size:parseFloat(c.fontSize),line:parseFloat(c.lineHeight)/parseFloat(c.fontSize),sectionFamily:sc.fontFamily,sectionLine:parseFloat(sc.lineHeight)/parseFloat(sc.fontSize)}]
-            })));
-            const initial=await actual();
-            for(const d of ['desktop','mobile']){
-              assert.match(initial[d].family,/Literata/,JSON.stringify(initial));
-              assert.equal(initial[d].style,'normal',JSON.stringify(initial));
-              assert.match(initial[d].sectionFamily,/Literata/,JSON.stringify(initial));
-            }
-            await p.click('[data-edit="mobile"]');
-            const set=async (id,v)=>p.$eval(id,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
-            await set('#title-line','1.65');
-            await set('#title-size','44');
-            await set('#title-face','Lora');
-            await p.$eval('#title-face',e=>e.dispatchEvent(new Event('change',{bubbles:true})));
-            await p.waitForFunction(()=>{const d=document.getElementById('mobile').contentDocument;const c=d.defaultView.getComputedStyle(d.querySelector('.programme-description h3'));return c.fontFamily.includes('Lora')&&Math.abs(parseFloat(c.lineHeight)/parseFloat(c.fontSize)-1.65)<.02&&parseFloat(c.fontSize)===44});
-            const changed=await actual();
-            assert.equal(changed.desktop.family,initial.desktop.family);
-            assert.ok(Math.abs(changed.desktop.line-initial.desktop.line)<.02);
-            await set('#section-line','1.50');
-            const section=await actual();assert.ok(Math.abs(section.mobile.sectionLine-1.5)<.02,JSON.stringify(section));
-            await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
-            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-tabs [data-day="19"][aria-selected="true"]')));
-            const changedDay=await actual();assert.match(changedDay.mobile.family,/Lora/);assert.ok(Math.abs(changedDay.mobile.line-1.65)<.02);
-            const layout=await p.evaluate(()=>{const a=document.querySelector('.desktop .device').getBoundingClientRect(),b=document.querySelector('.phone .device').getBoundingClientRect(),f=document.getElementById('desktop').getBoundingClientRect();return {gap:b.left-a.right,extra:a.width-f.width}});
-            assert.ok(layout.gap>=0&&layout.gap<24&&Math.abs(layout.extra)<4,JSON.stringify(layout));
-            await p.click('#reset');
-            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')&&!document.getElementById(d).contentDocument.querySelector('.programme-description h3').dataset.labOriginal));
-            // Reproduce the reported regression: start with the actual current site,
-            // then move only the line-height control without changing any other typography.
-            await p.reload({waitUntil:'domcontentloaded'});
-            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')));
-            await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))});
-            await p.waitForFunction(()=>document.querySelector('#preview-diagnostics').textContent.includes('Телефон:'));
-            const snapshot=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{
-              const doc=document.getElementById(d).contentDocument;
-              const selectors=['.programme-description h3','.program>h2','.programme-description h5','.programme-description .pd-lead'];
-              return [d,selectors.map(q=>{const el=doc.querySelector(q),c=doc.defaultView.getComputedStyle(el);return {family:c.fontFamily,weight:c.fontWeight,style:c.fontStyle,size:c.fontSize,tracking:c.letterSpacing,synthesis:c.fontSynthesis,line:c.lineHeight}})]
-            })));
-            const original=await snapshot();
-            await p.click('[data-edit="mobile"]');
-            await set('#title-line','1.55');
-            const edited=await snapshot();
-            const strip=({line,...rest})=>rest;
-            assert.deepEqual(edited.desktop,original.desktop,'Desktop must remain unchanged');
-            assert.deepEqual(strip(edited.mobile[0]),strip(original.mobile[0]),'Only mobile title line-height may change');
-            assert.deepEqual(edited.mobile.slice(1),original.mobile.slice(1),'Other roles must remain unchanged');
-            assert.notEqual(edited.mobile[0].line,original.mobile[0].line);
-            assert.ok(Math.abs(parseFloat(edited.mobile[0].line)/parseFloat(edited.mobile[0].size)-1.55)<.02);
-            await set('#title-line','1.25');
-            const dragged=await snapshot();
-            assert.deepEqual(strip(dragged.mobile[0]),strip(original.mobile[0]));
-            assert.ok(Math.abs(parseFloat(dragged.mobile[0].line)/parseFloat(dragged.mobile[0].size)-1.25)<.02);
-            await p.click('[data-preset="5"]');
-            const presetBefore=await snapshot();
-            await set('#title-line','1.45');
-            const presetAfter=await snapshot();
-            assert.deepEqual(strip(presetBefore.mobile[0]),strip(presetAfter.mobile[0]),'Changing line-height must preserve preset font');
-            assert.deepEqual(presetAfter.desktop,presetBefore.desktop);
-            assert.ok(Math.abs(parseFloat(presetAfter.mobile[0].line)/parseFloat(presetAfter.mobile[0].size)-1.45)<.02);
-            console.log('LINE_HEIGHT_ISOLATION_OK',JSON.stringify({original,edited,dragged,presetBefore,presetAfter}));
-            console.log('REAL_WEDDING_PREVIEW_TEST_OK',JSON.stringify({initial,changed,section,changedDay,layout}));
-          }finally{await browser.close()}
-          JS
-          node live-check.mjs
-      - name: Deploy only the independent typography laboratory
-        shell: bash
+          mkdir -p /tmp/type-http/wedding-nikita-kristina
+          ln -s "$GITHUB_WORKSPACE/_pages" /tmp/type-http/wedding-nikita-kristina/site
+          python3 -m http.server 4182 --directory /tmp/type-http >/tmp/type-http.log 2>&1 &
+          cp typography-lab/check-pages.mjs /tmp/wedding-type-fonts/check-pages.mjs
+          node /tmp/wedding-type-fonts/check-pages.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _pages
+      - name: Verify Pages artifact availability
         env:
-          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
-          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
-          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
-          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
-          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
-          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 12); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' | grep -q '[0-9]'; then
+              sleep 8
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify published GitHub Pages URL
         run: |
           set -euo pipefail
-          [[ "$DESTINATION" == /var/www/* ]]
-          PORT=${PORT:-22}
-          mkdir -p "$HOME/.ssh"
-          chmod 700 "$HOME/.ssh"
-          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
-          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
-          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
-          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/typography-lab'"
-          rsync --archive --no-perms --omit-dir-times --timeout=90 --rsh "ssh $SSH_OPTS" _type-lab/ "$USERNAME@$HOST:$DESTINATION/typography-lab/"
-          curl -fsSL --retry 3 --max-time 20 "https://nikitakristina.ru/typography-lab/?v=${GITHUB_SHA:0:12}" -o /tmp/type-live.html
-          cmp /tmp/type-live.html _type-lab/index.html
-          curl -fsSL --retry 3 --max-time 20 "https://nikitakristina.ru/typography-lab/fonts/fonts.css?v=${GITHUB_SHA:0:12}" -o /tmp/type-live.css
-          cmp /tmp/type-live.css _type-lab/fonts/fonts.css
-          echo TYPOGRAPHY_LAB_ONLINE_VERIFIED
+          BASE=https://nkuchenov-hash.github.io/wedding-nikita-kristina/typography-lab
+          for i in $(seq 1 12); do
+            if curl -fsSL --max-time 15 "$BASE/version.txt?v=${GITHUB_SHA:0:12}" | grep -Fxq "${GITHUB_SHA:0:12}" && curl -fsSL --max-time 15 "$BASE/demo/program.html" | grep -Fq 'programme.js' && curl -fsSL --max-time 15 "$BASE/fonts/fonts.css" >/dev/null; then
+              echo TYPOGRAPHY_GITHUB_PAGES_VERIFIED
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
