@@ -5,6 +5,7 @@ on:
     paths:
       - 'mvp-site/**'
       - 'design-system/**'
+      - 'visual-editor/**'
       - '.github/workflows/wedding-mvp.yml'
   workflow_dispatch:
 permissions:
@@ -511,6 +512,9 @@ jobs:
           set -euo pipefail
           python3 design-system/compile-typography.py _mvp
           bash design-system/build-fonts.sh _mvp/fonts
+          mkdir -p _mvp/editor
+          cp visual-editor/index.html visual-editor/editor.css visual-editor/editor.js _mvp/editor/
+          printf '%s\n' "${GITHUB_SHA:0:12}" > _mvp/editor/version.txt
           python3 - <<'PY'
           from pathlib import Path
           for p in (Path('_mvp/index.html'),Path('_mvp/program.html'),Path('_mvp/day-17.html')):
@@ -1124,6 +1128,8 @@ jobs:
           }finally{await b.close()}
           JS
           node check.mjs
+          cp "$GITHUB_WORKSPACE/visual-editor/check.mjs" ./visual-check.mjs
+          EDITOR_URL=http://127.0.0.1:4178/editor/index.html node visual-check.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: wedding-mvp-rendered-screens
@@ -1152,7 +1158,7 @@ jobs:
           before=$(ssh $SSH_OPTS "$USERNAME@$HOST" "sha256sum '$DESTINATION/index.html' '$DESTINATION/preview/index.html' '$DESTINATION/admin/index.php'")
           ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp'"
           cp -a mvp-site/portrait-preview _mvp/portrait-preview
-          rsync --archive --delete --exclude='/editor/' --no-perms --omit-dir-times --timeout=120 --rsh "ssh $SSH_OPTS" _mvp/ "$USERNAME@$HOST:$DESTINATION/mvp/"
+          rsync --archive --delete --no-perms --omit-dir-times --timeout=120 --rsh "ssh $SSH_OPTS" _mvp/ "$USERNAME@$HOST:$DESTINATION/mvp/"
           after=$(ssh $SSH_OPTS "$USERNAME@$HOST" "sha256sum '$DESTINATION/index.html' '$DESTINATION/preview/index.html' '$DESTINATION/admin/index.php'")
           test "$before" = "$after"
           echo CURRENT_SITE_UNCHANGED
@@ -1178,6 +1184,10 @@ jobs:
           done
           curl -fsSL --retry 3 --max-time 20 "$BASE/style.css?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.css
           cmp /tmp/mvp-live.css _mvp/style.css
+          for file in components.json typography-global.css typography-bindings.js editor/index.html editor/editor.js editor/editor.css editor/version.txt; do
+            curl -fsSL --retry 3 --max-time 20 "$BASE/$file?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-shared-check
+            cmp /tmp/mvp-shared-check "_mvp/$file"
+          done
           curl -fsSL --retry 3 --max-time 20 "$BASE/compare.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-compare.html
           cmp /tmp/mvp-live-compare.html _mvp/compare.html
           for page in program.html script.js day-17.html; do
