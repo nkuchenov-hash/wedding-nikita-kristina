@@ -804,7 +804,6 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welco
    Typography is still provided by the shared semantic roles and modifiers. */
 .welcome-invitation>.welcome-intro,.welcome-invitation>.welcome-signoff{display:contents}
 @media(max-width:700px){
- html:not(.programme-view) body .welcome .welcome-text h2{--w-layout-font-scale:.95}
  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
    width:100%;max-width:100%;gap:var(--w-space-xl)!important
  }
