@@ -1,0 +1,43 @@
+name: Apply approved visual design-system update
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+  actions: write
+concurrency:
+  group: wedding-design-system-visual-write
+  cancel-in-progress: false
+jobs:
+  save:
+    if: github.event.issue.user.login == github.repository_owner && github.event.issue.title == 'Wedding visual design update' && startsWith(github.event.issue.body, 'WEDDING_DESIGN_UPDATE_V2')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate approved component update
+        env:
+          REQUEST: ${{ github.event.issue.body }}
+        run: python3 visual-editor/save-design.py
+      - name: Commit shared design system
+        run: |
+          git config user.name "wedding-design-system[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add design-system/typography.css design-system/visual-settings.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Save approved visual design-system settings"
+            git push origin main
+          fi
+      - name: Rebuild real wedding site with saved styles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run wedding-mvp.yml --ref main
+      - name: Confirm saved change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE" --body "Saved to the shared component design system. Rebuild of the actual wedding site requested; see Actions for publication status."
+          gh issue close "$ISSUE"
