@@ -784,3 +784,18 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welco
 #guest-rsvp .guest-event-text>small{color:#435637!important;opacity:1!important}
 #guest-rsvp .guest-registration-row+.guest-schedule-row{padding-top:var(--w-space-lg)!important}
 @media(max-width:700px){#guest-rsvp .guest-registration-row,#guest-rsvp .guest-registration-row>.guest-reg{grid-template-columns:48px minmax(0,1fr) 32px;column-gap:var(--w-space-md)}}
+
+/* Selected short invitation, variant 1. Keep the existing photo composition and raster assets. */
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{max-width:640px;gap:var(--w-space-lg,24px)!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{padding:10px 12px!important;background:#e6e8d438!important;border-radius:22px}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call::before{display:none!important;content:none!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{max-width:48ch;margin-inline:auto!important;text-wrap:pretty}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{padding:var(--w-space-lg,24px) 0!important;margin:0!important;border-color:#a1a78c77!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.5;padding:0!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{--w-layout-font-scale:1.08}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{--w-layout-font-scale:1.4;margin-top:0!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{--w-layout-font-scale:1.15;margin-top:0!important}
+@media(max-width:700px){
+ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.25}
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{gap:var(--w-space-lg,16px)!important}
+}
