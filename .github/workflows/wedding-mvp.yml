@@ -69,6 +69,7 @@ jobs:
           print('WELCOME_ARTWORK_CENTER',cx,shift,w+2*shift)
           PY
           test -s _mvp/index.html
+          node --check mvp-site/programme.js
           node --check _mvp/script.js
           python3 - <<'PY'
           from pathlib import Path
