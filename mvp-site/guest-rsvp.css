@@ -667,3 +667,26 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
   html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{margin-bottom:20px!important}
   html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{margin-bottom:14px!important}
 }
+
+/* Tighten the greeting-to-invitation transition and treat date + title as one phrase. */
+html:not(.programme-view) body .welcome .welcome-text>.divider{
+  margin:9px auto 10px!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+  margin-bottom:6px!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+  margin-top:0!important;margin-bottom:14px!important;
+  font-style:italic;font-weight:400!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .welcome .welcome-text>.divider{
+    margin:8px auto 9px!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+    margin-bottom:5px!important;
+  }
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+    margin-top:0!important;margin-bottom:14px!important;
+  }
+}

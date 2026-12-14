@@ -654,6 +654,8 @@ jobs:
               assert.match(welcomeInvitation.call,/Приглашаем тебя на нашу свадьбу/);
               assert.match(welcomeInvitation.period,/С 17 по 20 июня/);
               assert.equal(welcomeInvitation.date,'2027-06-20');
+              assert.equal(await p.$eval('.welcome-date',e=>e.textContent),'20 июня —');
+              assert.equal(await p.$eval('.welcome-day-title',e=>e.textContent),'главный день нашей свадьбы');
               assert.match(welcomeInvitation.venue,/Александровский парк/);
               assert.doesNotMatch(welcomeInvitation.pre,/регистрация/);
               assert.equal(welcomeInvitation.closing,'Очень ждём тебя!');
@@ -702,6 +704,8 @@ jobs:
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Dear Fredis!/);
               assert.match(await p.$eval('.welcome-call',e=>e.textContent),/Join us for our wedding/);
+              assert.equal(await p.$eval('.welcome-date',e=>e.textContent),'20 June —');
+              assert.equal(await p.$eval('.welcome-day-title',e=>e.textContent),'our wedding day');
               assert.match(await p.$eval('.welcome-period',e=>e.textContent),/17 to 20 June/);
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Fredis/);
               await p.goto('http://127.0.0.1:4178/?guest=plusdemo&lang=ru',{waitUntil:'domcontentloaded'});

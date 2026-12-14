@@ -156,8 +156,8 @@
     const setWelcome=(selector,ru,eng)=>invitation.querySelector(selector).textContent=en?eng:ru;
     setWelcome('.welcome-call',single?'Приглашаем тебя на нашу свадьбу в Петербурге!':'Приглашаем вас на нашу свадьбу в Петербурге!',single?'Join us for our wedding in Saint Petersburg!':'Join us for our wedding in Saint Petersburg!');
     setWelcome('.welcome-period','С 17 по 20 июня нас ждут несколько особенных дней, которые мы хотим провести в кругу близких людей.','From 17 to 20 June, we have several special days ahead that we want to spend with the people closest to us.');
-    setWelcome('.welcome-date','20 июня','20 June');
-    setWelcome('.welcome-day-title','Главный день нашей свадьбы','Our wedding celebration');
+    setWelcome('.welcome-date','20 июня —','20 June —');
+    setWelcome('.welcome-day-title','главный день нашей свадьбы','our wedding day');
     setWelcome('.welcome-venue span','Александровский парк','Alexandrovsky Park');
     // 17 June registration is mentioned as an invitation only for the invited group.
     if(registrationMode==='invited'){
