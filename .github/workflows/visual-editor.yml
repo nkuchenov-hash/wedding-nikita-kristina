@@ -21,13 +21,18 @@ jobs:
       - name: Prepare editor with shared component registry and font files
         run: |
           set -euo pipefail
-          mkdir -p _editor
+          mkdir -p _editor _pages
           cp visual-editor/index.html visual-editor/editor.css visual-editor/editor.js design-system/components.json _editor/
           # Reuse the existing local Cyrillic font build.
           bash typography-lab/build-pages.sh
           cp -a _type-lab/fonts _editor/fonts
           printf '%s\n' "${GITHUB_SHA:0:12}" > _editor/version.txt
-          node --check _editor/editor.js
+          node --input-type=module --check < _editor/editor.js
+          tmp=$(mktemp -d)
+          cp design-system/components.json design-system/typography.css "$tmp/"
+          printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V2' '{"schema":2,"changes":{"hero.names":{"mobile":{"line-height":"1.45"}}}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py
+          grep -Fq -- '--w-visual-hero-names-line-height:1.45' "$tmp/typography.css"
+          test -s "$tmp/visual-settings.json"
       - name: Publish only editor subdirectory
         env:
           HOST: ${{ secrets.WEDDING_SFTP_HOST }}
