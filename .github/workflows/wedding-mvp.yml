@@ -724,7 +724,7 @@ jobs:
                 return {date:parseFloat(getComputedStyle(date).fontSize),greeting:parseFloat(getComputedStyle(greeting).fontSize),highlight:getComputedStyle(date,'::before').display,pinGap:t.left-i.right,pinOffset:Math.abs((i.top+i.bottom-t.top-t.bottom)/2),mobile:innerWidth<=700};
               });
               console.log('WELCOME_DATE_AND_PIN',JSON.stringify(dateAndPin));
-              assert.ok(dateAndPin.highlight==='none'&&dateAndPin.pinGap>=0&&dateAndPin.pinGap<=12&&dateAndPin.pinOffset<=9,JSON.stringify(dateAndPin));
+              assert.ok(dateAndPin.highlight==='block'&&dateAndPin.pinGap>=0&&dateAndPin.pinGap<=12&&dateAndPin.pinOffset<=9,JSON.stringify(dateAndPin));
               if(dateAndPin.mobile)assert.ok(dateAndPin.date<=34&&dateAndPin.date<dateAndPin.greeting,JSON.stringify(dateAndPin));
               assert.ok(!welcomeRhythm.overflow&&welcomeRhythm.bodySize>=16&&welcomeRhythm.venueSize>=16&&welcomeRhythm.callSize>welcomeRhythm.bodySize&&welcomeRhythm.dateSize>welcomeRhythm.callSize&&welcomeRhythm.closingSize>welcomeRhythm.signatureSize,JSON.stringify(welcomeRhythm));
               if(welcomeRhythm.mobile)assert.ok(welcomeRhythm.flowerGap>=28,JSON.stringify(welcomeRhythm));

@@ -705,10 +705,11 @@ body img.welcome-program-divider{
 /* Invitation hierarchy: greeting first, restrained date, inline location icon. */
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
   font-size:clamp(30px,3vw,39px)!important;
-  line-height:1.15!important;padding:0 6px!important;margin-bottom:12px!important;
+  line-height:1.15!important;padding:0 14px!important;margin-bottom:12px!important;
 }
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date::before{
-  content:none!important;display:none!important;
+  content:""!important;display:block!important;inset:4px 0 0;
+  background:#e9e9d1;border-radius:48% 45% 45% 50%/38% 42% 42% 43%;transform:rotate(-1.5deg);
 }
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
   margin-bottom:8px!important;
