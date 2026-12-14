@@ -77,7 +77,7 @@ css=re.search(r'const css=\x60(.*?)\x60;',fit,re.S).group(1)
 hero,n=re.subn(r'<img\b[^>]*class="hero-bg[^"]*"[^>]*>', '<img class="hero-bg hero-scene" src="portrait-desktop.webp" alt="Никита и Кристина">',hero,count=1)
 assert n==1,'Background image missing'
 styles.append(css)
-styles.append('.hero .hero-scene{display:block!important}html,body{margin:0}body{overflow-x:hidden}.hero-test-label{position:fixed;bottom:0;right:0;font:12px system-ui;color:#fff;background:#263a27;padding:4px 8px;z-index:100;pointer-events:none}')
+styles.append('.hero .hero-scene{display:block!important}html,body{margin:0!important;max-width:100%;overflow-x:clip!important}.hero{overflow:hidden!important}.hero-test-label{position:fixed;bottom:0;right:0;font:12px system-ui;color:#fff;background:#263a27;padding:4px 8px;z-index:100;pointer-events:none}')
 js="""const pic=document.querySelector('.hero-scene'),mq=matchMedia('(max-width:700px)');function swap(){pic.src=mq.matches?'portrait-mobile.webp':'portrait-desktop.webp'}mq.addEventListener('change',swap);swap();document.addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault()}const b=e.target.closest('button');if(b){e.preventDefault()}});"""
 html='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Примерка свадебного портрета</title><style>'+ '\n'.join(styles)+'</style></head><body>'+''.join(defs)+hero+'<script>'+js+'</script></body></html>'
 (OUT/'index.html').write_text(html,encoding='utf-8')
