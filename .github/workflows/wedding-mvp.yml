@@ -781,7 +781,8 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp input[name=event][value="17"]',e=>!e.disabled),true);
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),true);
               for(const day of ['17','18','19','20']){
-                await p.goto('http://127.0.0.1:4178/program.html?day='+day+'&lang=ru',{waitUntil:'domcontentloaded'});
+                const guest=day==='17'?'&guest=lyuba':'';
+                await p.goto('http://127.0.0.1:4178/program.html?day='+day+guest+'&lang=ru',{waitUntil:'domcontentloaded'});
                 await p.waitForSelector('.pd-transport-card');
                 assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),day,'selected day must match query');
                 await p.evaluate(async()=>Promise.all([...document.querySelectorAll('.pd-photo img')].map(i=>i.decode().catch(()=>{}))));
