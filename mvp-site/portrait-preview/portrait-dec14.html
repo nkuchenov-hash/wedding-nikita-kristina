@@ -8,12 +8,12 @@ const css=`
 .hero .hero-scene{position:absolute!important;filter:none!important;pointer-events:none;z-index:-3!important;max-width:none!important}
 @media(min-width:701px){
 .hero .hero-scene{inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;mask-image:none!important;clip-path:url(#hero-shape)!important}
-.hero::before{content:""!important;display:block!important;position:absolute;inset:0;z-index:-2!important;pointer-events:none;clip-path:url(#hero-shape);background:linear-gradient(90deg,transparent 37%,rgba(39,58,32,.08) 49%,rgba(39,58,32,.58) 68%,rgba(39,58,32,.8) 100%),linear-gradient(0deg,rgba(39,58,32,.68),transparent 38%)!important}
+.hero::before{content:""!important;display:block!important;position:absolute;inset:0;z-index:-2!important;pointer-events:none;clip-path:url(#hero-shape);background:linear-gradient(90deg,transparent 37%,rgba(37,49,20,.08) 49%,rgba(37,49,20,.48) 68%,rgba(37,49,20,.68) 100%),linear-gradient(0deg,rgba(64,78,28,.65),transparent 38%)!important}
 }
 @media(max-width:700px){
 .hero{--portrait-zone:clamp(265px,80cqw,430px)!important}
-.hero .hero-scene{inset:0 auto auto 0!important;width:100%!important;height:auto!important;object-fit:contain!important;object-position:top center!important;clip-path:none!important;mask-image:linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.92) 46%,rgba(0,0,0,.42) 57%,transparent 69%)!important}
-.hero::before{content:""!important;display:block!important;position:absolute;inset:0;z-index:-4!important;pointer-events:none;clip-path:url(#hero-mobile-shape);background:linear-gradient(180deg,#324527 0%,#30452b 56%,rgba(48,69,43,.48) 88%,#30452b 100%),url("/mvp/assets/forest.png") right center/auto 100% no-repeat,#30452b!important}
+.hero .hero-scene{inset:0 auto auto 0!important;width:100%!important;height:auto!important;object-fit:contain!important;object-position:top center!important;clip-path:none!important;mask-image:linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.85) 46%,rgba(0,0,0,.42) 57%,rgba(0,0,0,.23) 69%,rgba(0,0,0,.08) 83%,transparent 96%)!important}
+.hero::before{content:""!important;display:block!important;position:absolute;inset:0;z-index:-4!important;pointer-events:none;clip-path:url(#hero-mobile-shape);background:radial-gradient(ellipse at 82% 57%,rgba(106,122,51,.13),transparent 60%),linear-gradient(180deg,#455326 0%,#495921 42%,#485521 68%,#414e1e 100%)!important}
 }
 `;
 const frames=[...document.querySelectorAll('iframe')];
