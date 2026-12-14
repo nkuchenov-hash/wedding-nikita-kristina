@@ -908,6 +908,15 @@ jobs:
                 assert.ok(typeScale.subheads.every(e=>e.size===(name==='mobile'?32:36)),JSON.stringify(typeScale.subheads));
                 assert.ok(detail.headings.h3>=(name==='mobile'?56:64)&&detail.headings.h4>=(name==='mobile'?44:48)&&detail.headings.h5>=(name==='mobile'?32:36),JSON.stringify(detail.headings));
                 assert.ok(await p.$eval('.pd-section',e=>parseFloat(getComputedStyle(e).paddingTop)>=52),'larger section spacing');
+                if(day==='17'||day==='18'||day==='19'){
+                  const noteStyle=await p.$eval('.pd-note',e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,border:s.borderLeftWidth,radius:s.borderTopRightRadius,padding:s.paddingTop}});
+                  assert.deepEqual(noteStyle,{background:'rgb(232, 236, 223)',border:'3px',radius:'8px',padding:name==='mobile'?'17px':'20px'},'Preserve original invitation panel');
+                }
+                if(day==='17'){
+                  const activitySpacing=await p.$eval('.pd-activity',es=>es.map(e=>{const p=e.querySelector('p'),g=e.querySelector('.pd-activity-photos');return {gap:g.getBoundingClientRect().top-p.getBoundingClientRect().bottom,rowGap:parseFloat(getComputedStyle(e.parentElement).rowGap)}}));
+                  assert.ok(activitySpacing.length===5&&activitySpacing.every(x=>x.gap>=0&&x.gap<=9&&x.rowGap>=40),JSON.stringify(activitySpacing));
+                }
+
                 if(day==='17'){
                   await p.click('.pd-activity-photos .pd-photo');
                   await p.waitForFunction(()=>{const d=document.querySelector('dialog.pd-image-view[open]');return d&&d.querySelector('img').naturalWidth>0&&parseFloat(d.querySelector('img').style.width)>0});
