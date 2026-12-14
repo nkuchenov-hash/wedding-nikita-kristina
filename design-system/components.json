@@ -76,7 +76,8 @@
           "selectors": [
             ".nav a",
             ".nav button",
-            ".mvp-compact-nav-link"
+            ".mvp-compact-nav-link",
+            ".pd-site-links a"
           ],
           "description": "Основное меню сайта",
           "typography": "button"
@@ -85,7 +86,8 @@
           "id": "nav.language",
           "label": "Переключатель языка",
           "selectors": [
-            ".mvp-language button"
+            ".mvp-language button",
+            ".pd-site-language button"
           ],
           "description": "Русский / английский",
           "typography": "button"
@@ -269,7 +271,7 @@
           "id": "programme.heading",
           "label": "Заголовок «Программа»",
           "selectors": [
-            "html.programme-view .program>h2"
+            "html.programme-view .hero .pd-main-title"
           ],
           "description": "Общее название страницы",
           "typography": "h2"
@@ -364,6 +366,15 @@
             ".programme-detail figcaption"
           ],
           "description": "Подпись под иллюстрациями",
+          "typography": "caption"
+        },
+        {
+          "id": "programme.kicker",
+          "label": "Надзаголовок программы",
+          "selectors": [
+            ".pd-reference-kicker"
+          ],
+          "description": "Название раздела в зелёной шапке",
           "typography": "caption"
         }
       ]
@@ -906,10 +917,10 @@
       }
     },
     {
-      "selector": ".programme-detail .programme-tabs",
+      "selector": ".hero .programme-tabs",
       "properties": {
-        "margin-bottom": "xl",
-        "padding-block": "sm",
+        "margin-top": "md",
+        "padding-bottom": "lg",
         "gap": "sm"
       }
     },
@@ -1031,6 +1042,13 @@
       "properties": {
         "margin-top": "sm",
         "gap": "control"
+      }
+    },
+    {
+      "selector": ".programme-detail .pd-hero",
+      "properties": {
+        "margin-top": "xl",
+        "margin-bottom": "group"
       }
     }
   ]
