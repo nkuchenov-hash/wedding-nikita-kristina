@@ -792,7 +792,7 @@
       }
     },
     {
-      "selector": ".welcome-text p,.rsvp-content>p",
+      "selector": ".welcome-text p:not(.welcome-date):not(.welcome-day-title),.rsvp-content>p",
       "properties": {
         "margin-bottom": "md"
       }
@@ -960,6 +960,18 @@
       "properties": {
         "padding-block": "control",
         "padding-inline": "lg"
+      }
+    },
+    {
+      "selector": ".welcome-text .welcome-date",
+      "properties": {
+        "margin-bottom": "control"
+      }
+    },
+    {
+      "selector": ".welcome-text .welcome-day-title",
+      "properties": {
+        "margin-bottom": "sm"
       }
     }
   ]
