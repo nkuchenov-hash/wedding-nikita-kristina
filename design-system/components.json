@@ -800,7 +800,8 @@
     {
       "selector": ".day-copy",
       "properties": {
-        "padding": "lg"
+        "padding": "lg",
+        "padding-bottom": "gutter"
       }
     },
     {
