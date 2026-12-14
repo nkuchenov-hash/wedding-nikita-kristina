@@ -86,6 +86,70 @@ jobs:
           } finally {await b.close()}
           JS
           node check.mjs
+      - name: Verify editor on actual published wedding pages before deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp _type-lab/index.html /tmp/wedding-type-fonts/candidate.html
+          cd /tmp/wedding-type-fonts
+          cat > live-check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import puppeteer from 'puppeteer-core';
+          import {existsSync,readFileSync} from 'node:fs';
+          const chrome=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
+          const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+          try{
+            const p=await browser.newPage();
+            await p.setViewport({width:1920,height:1080});
+            await p.setRequestInterception(true);
+            p.on('request',req=>{
+              const u=new URL(req.url());
+              if(u.hostname==='nikitakristina.ru'&&u.pathname==='/typography-lab/'&&req.resourceType()==='document') return req.respond({status:200,contentType:'text/html; charset=utf-8',body:readFileSync('candidate.html')});
+              if(u.hostname==='nikitakristina.ru'&&u.pathname.startsWith('/typography-lab/fonts/')){
+                const file=process.env.GITHUB_WORKSPACE+'/_type-lab/fonts/'+u.pathname.slice('/typography-lab/fonts/'.length);
+                if(existsSync(file))return req.respond({status:200,contentType:file.endsWith('.css')?'text/css':file.endsWith('.woff2')?'font/woff2':'font/woff',body:readFileSync(file)});
+              }
+              if(u.hostname!=='nikitakristina.ru')return req.abort();
+              req.continue();
+            });
+            await p.goto('https://nikitakristina.ru/typography-lab/?candidate=1',{waitUntil:'domcontentloaded'});
+            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')),{timeout:45000});
+            await p.click('[data-preset="5"]');
+            const actual=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{
+              const doc=document.getElementById(d).contentDocument;
+              const e=doc.querySelector('.programme-description h3'),c=doc.defaultView.getComputedStyle(e);
+              const h2=doc.querySelector('.program>h2'),sc=doc.defaultView.getComputedStyle(h2);
+              return [d,{family:c.fontFamily,style:c.fontStyle,size:parseFloat(c.fontSize),line:parseFloat(c.lineHeight)/parseFloat(c.fontSize),sectionFamily:sc.fontFamily,sectionLine:parseFloat(sc.lineHeight)/parseFloat(sc.fontSize)}]
+            })));
+            const initial=await actual();
+            for(const d of ['desktop','mobile']){
+              assert.match(initial[d].family,/Literata/,JSON.stringify(initial));
+              assert.equal(initial[d].style,'normal',JSON.stringify(initial));
+              assert.match(initial[d].sectionFamily,/Literata/,JSON.stringify(initial));
+            }
+            await p.click('[data-edit="mobile"]');
+            const set=async (id,v)=>p.$eval(id,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
+            await set('#title-line','1.65');
+            await set('#title-size','44');
+            await set('#title-face','Lora');
+            await p.$eval('#title-face',e=>e.dispatchEvent(new Event('change',{bubbles:true})));
+            await p.waitForFunction(()=>{const d=document.getElementById('mobile').contentDocument;const c=d.defaultView.getComputedStyle(d.querySelector('.programme-description h3'));return c.fontFamily.includes('Lora')&&Math.abs(parseFloat(c.lineHeight)/parseFloat(c.fontSize)-1.65)<.02&&parseFloat(c.fontSize)===44});
+            const changed=await actual();
+            assert.equal(changed.desktop.family,initial.desktop.family);
+            assert.ok(Math.abs(changed.desktop.line-initial.desktop.line)<.02);
+            await set('#section-line','1.50');
+            const section=await actual();assert.ok(Math.abs(section.mobile.sectionLine-1.5)<.02,JSON.stringify(section));
+            await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
+            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-tabs [data-day="19"][aria-selected="true"]')));
+            const changedDay=await actual();assert.match(changedDay.mobile.family,/Lora/);assert.ok(Math.abs(changedDay.mobile.line-1.65)<.02);
+            const layout=await p.evaluate(()=>{const a=document.querySelector('.desktop .device').getBoundingClientRect(),b=document.querySelector('.phone .device').getBoundingClientRect(),f=document.getElementById('desktop').getBoundingClientRect();return {gap:b.left-a.right,extra:a.width-f.width}});
+            assert.ok(layout.gap>=0&&layout.gap<24&&Math.abs(layout.extra)<4,JSON.stringify(layout));
+            await p.click('#reset');
+            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')&&!document.getElementById(d).contentDocument.querySelector('.programme-description h3').dataset.labOriginal));
+            console.log('REAL_WEDDING_PREVIEW_TEST_OK',JSON.stringify({initial,changed,section,changedDay,layout}));
+          }finally{await browser.close()}
+          JS
+          node live-check.mjs
       - name: Deploy only the independent typography laboratory
         shell: bash
         env:
