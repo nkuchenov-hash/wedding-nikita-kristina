@@ -414,6 +414,13 @@ jobs:
           PY
           node --check _mvp/script.js
           printf '{"revision":"%s","mode":"separate-mvp"}\n' "${GITHUB_SHA:0:12}" > _mvp/version.json
+      - name: Install integrated green hero into homepage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _mvp/portrait-preview
+          cp mvp-site/portrait-preview/scene-integrated-v3.webp _mvp/portrait-preview/
+          python3 mvp-site/install-green-hero.py _mvp/index.html
       - name: Browser test desktop and mobile before deployment
         shell: bash
         run: |
@@ -537,7 +544,9 @@ jobs:
                assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&x.frame===(name==='mobile'?4:6)),JSON.stringify(photoTreatment));
                if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.43&&x.share<=.49),JSON.stringify(photoTreatment));
                else assert.ok(photoTreatment.every(x=>x.ratio>=1.40&&x.ratio<=1.50),JSON.stringify(photoTreatment));
-              assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-couple,.hero > img.hero-bg,.hero > img.hero-skyline').length),3);
+              assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-couple').length),0);
+              assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-scene,.hero > img.hero-skyline').length),2);
+              assert.ok(await p.$eval('.hero-scene',i=>i.src.includes('scene-integrated-v3.webp')&&i.naturalWidth>1000));
               const spacing=await p.evaluate(()=>{
                 const h=document.querySelector('.hero').getBoundingClientRect(),w=document.querySelector('.welcome').getBoundingClientRect(),pr=document.querySelector('.program').getBoundingClientRect();
                 return {before:w.top-h.bottom,after:pr.top-w.bottom,branches:document.querySelectorAll('.welcome .ornament,.welcome .welcome-botanical').length};

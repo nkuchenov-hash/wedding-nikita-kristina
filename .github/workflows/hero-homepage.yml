@@ -1,0 +1,63 @@
+name: Publish integrated green hero on MVP homepage
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hero-homepage.yml'
+      - 'mvp-site/install-green-hero.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wedding-hero-homepage
+  cancel-in-progress: false
+jobs:
+  portrait-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch only deployed MVP homepage and verify
+        shell: bash
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$USERNAME" && test -n "$SSH_KEY" && test -n "$HOST_KEYS" && test -n "$DESTINATION"
+          [[ "$DESTINATION" == /var/www/* ]]
+          PORT=${PORT:-22}
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          BASE=https://nikitakristina.ru/mvp
+          curl -fsSL --retry 2 --max-time 25 "$BASE/index.html?v=${GITHUB_SHA:0:12}" -o /tmp/home-before.html
+          cp /tmp/home-before.html /tmp/home-after.html
+          python3 mvp-site/install-green-hero.py /tmp/home-after.html
+          # Keep a reversible copy in the workflow artifact, not in the public site.
+          mkdir -p _hero-backup
+          cp /tmp/home-before.html _hero-backup/index.html
+          remote="$DESTINATION/mvp"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp/portrait-preview'"
+          rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/scene-integrated-v3.webp "$USERNAME@$HOST:$remote/portrait-preview/"
+          curl -fsSL --retry 2 --max-time 25 "$BASE/portrait-preview/scene-integrated-v3.webp?v=6775cd7f" -o /tmp/home-scene.webp
+          cmp /tmp/home-scene.webp mvp-site/portrait-preview/scene-integrated-v3.webp
+          oldsha=$(sha256sum /tmp/home-before.html | cut -d' ' -f1)
+          newsha=$(sha256sum /tmp/home-after.html | cut -d' ' -f1)
+          tmpfile=".hero-install-${GITHUB_SHA:0:12}.html"
+          rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" /tmp/home-after.html "$USERNAME@$HOST:$remote/$tmpfile"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "set -eu; cd '$remote'; test \"\$(sha256sum index.html | cut -d' ' -f1)\" = '$oldsha'; test \"\$(sha256sum '$tmpfile' | cut -d' ' -f1)\" = '$newsha'; mv -f '$tmpfile' index.html"
+          curl -fsSL --retry 2 --max-time 25 "$BASE/index.html?v=${GITHUB_SHA:0:12}" -o /tmp/home-live.html
+          cmp /tmp/home-after.html /tmp/home-live.html
+          echo HOMEPAGE_GREEN_HERO_ONLINE_VERIFIED
+      - uses: actions/upload-artifact@v4
+        with:
+          name: homepage-before-green-hero
+          path: _hero-backup/index.html
