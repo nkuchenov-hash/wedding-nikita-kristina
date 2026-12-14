@@ -420,15 +420,17 @@
  const root=document.documentElement,language=()=>root.lang==='en'?'en':'ru';
  const tr=(ru,en)=>{const n=document.createElement('span');n.dataset.ru=ru;n.dataset.en=en;n.textContent=language()==='en'?en:ru;return n};
  const navItem=[...document.querySelectorAll('nav a,nav button,.mvp-compact-nav-link')].find(e=>/^(локации|locations|контакты|contacts)$/i.test(e.textContent.trim()));
- let section=navItem?.getAttribute('href')?.startsWith('#')?document.querySelector(navItem.getAttribute('href')):null;
- if(!section)section=document.querySelector('#locations,.locations,[data-section="locations"]');
- if(!section){
-  section=document.createElement('section');section.id='locations';section.className='mvp-locations';
-  const rsvp=document.querySelector('.rsvp-content'),anchor=rsvp?.closest('section')||rsvp;
-  if(anchor?.parentNode)anchor.parentNode.insertBefore(section,anchor);
-  else document.querySelector('.program')?.after(section);
- }
- section.id=section.id||'locations';section.classList.add('mvp-locations');
+ // The old Locations navigation target can be the welcome section.
+ // Never reuse an invitation, programme, illustration or RSVP as a map container.
+ const rsvp=document.querySelector('section.rsvp'),program=document.querySelector('.program');
+ if(!rsvp||!program)return;
+ const existing=document.getElementById('locations');
+ const safe=existing?.matches('section')&&!existing.matches('.welcome,.program,.rsvp,.hero,.bridge-scene')&&!existing.closest('.welcome,.program,.rsvp,.hero')&&!existing.querySelector('.welcome,.program,.rsvp,.hero');
+ let section=safe?existing:document.createElement('section');
+ if(existing&&!safe)existing.removeAttribute('id');
+ section.id='locations';section.classList.add('mvp-locations');
+ // Preserve both approved panorama transitions and keep the RSVP immediately after the programme.
+ rsvp.after(section);
  if(!section.querySelector('.mvp-location-grid')){
   if(!section.querySelector('.mvp-location-heading')){
    const h=document.createElement('h2');h.className='mvp-location-heading';h.append(tr('Локации и контакты','Locations and contacts'));section.append(h);
@@ -472,7 +474,7 @@
  const style=document.createElement('style');
  const cssRules=[
   '.mvp-locations{scroll-margin-top:100px;max-width:1180px;margin:clamp(42px,6vw,84px) auto 0;padding:clamp(28px,4vw,54px) clamp(16px,4vw,44px);color:#37462d}',
-  '.mvp-locations .mvp-location-heading{font:400 clamp(32px,4vw,52px)/1.12 var(--serif,serif);text-align:center;margin:0 0 14px}',
+  '.mvp-locations .mvp-location-heading{font:inherit;text-align:center;margin:0 0 20px}',
   '.mvp-locations .mvp-location-intro{font-size:17px;line-height:1.55;text-align:center;max-width:660px;margin:0 auto 28px}',
   '.mvp-location-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}',
   '.mvp-location-card{min-width:0;padding:20px 20px 22px;border:1px solid #c8d0bb;border-radius:12px;background:rgba(248,246,237,.72)}',
@@ -487,6 +489,8 @@
  ];
  style.textContent=cssRules.join('');
  document.head.append(style);
+ const heading=section.querySelector('.mvp-location-heading'),programmeHeading=program.querySelector('h2');
+ if(heading&&programmeHeading){const type=getComputedStyle(programmeHeading);for(const property of ['font-family','font-size','font-style','font-weight','line-height','letter-spacing','color'])heading.style.setProperty(property,type.getPropertyValue(property),'important');}
  const refresh=()=>{
   for(const node of section.querySelectorAll('[data-ru][data-en]'))node.textContent=language()==='en'?node.dataset.en:node.dataset.ru;
   for(const frame of section.querySelectorAll('iframe[data-src-ru]')){const next=language()==='en'?frame.dataset.srcEn:frame.dataset.srcRu;if(frame.src!==next)frame.src=next;}

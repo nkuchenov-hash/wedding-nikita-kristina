@@ -395,6 +395,14 @@ jobs:
               assert.deepEqual(report.small,[],name+' has text below the minimum type size');
               const locationMaps=await p.evaluate(()=>({cards:document.querySelectorAll('#locations .mvp-location-card').length,maps:document.querySelectorAll('#locations iframe[src*="yandex.ru/map-widget"]').length}));
               assert.deepEqual(locationMaps,{cards:2,maps:2},'Both fixed wedding locations must have Yandex maps');
+              const homepageOrder=await p.evaluate(()=>{
+                const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp','#locations'];
+                const nodes=selectors.map(s=>document.querySelector(s));
+                const boxes=nodes.map(n=>n?.getBoundingClientRect());
+                return {independent:nodes.every((n,i)=>n&&nodes.every((other,j)=>i===j||!n.contains(other))),ordered:boxes.every((r,i)=>r&&r.height>0&&(i===0||r.top>=boxes[i-1].bottom-2)),mapsInsideWelcome:!!document.querySelector('.welcome .mvp-location-grid'),locIdCount:document.querySelectorAll('#locations').length};
+              });
+              console.log('HOMEPAGE_SECTION_ORDER',JSON.stringify(homepageOrder));
+              assert.deepEqual(homepageOrder,{independent:true,ordered:true,mapsInsideWelcome:false,locIdCount:1});
               if(name!=='mobile'){
                 const nav=await p.evaluate(()=>Array.from(document.querySelectorAll('.mvp-compact-nav-link')).filter(e=>e.getClientRects().length).map(e=>({label:e.textContent.trim(),size:parseFloat(getComputedStyle(e).fontSize),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
                 console.log('COMPACT_NAV',JSON.stringify(nav));

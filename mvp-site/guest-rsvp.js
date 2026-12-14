@@ -171,6 +171,10 @@
     setWelcome('.welcome-date','20 июня —','20 June —');
     setWelcome('.welcome-day-title','главный день нашей свадьбы','our wedding day');
     setWelcome('.welcome-venue span','Александровский парк, Санкт-Петербург','Alexandrovsky Park, Saint Petersburg');
+    const venueText=invitation.querySelector('.welcome-venue span');
+    const venueParts=venueText.textContent.split(', ');
+    const city=document.createElement('span');city.style.whiteSpace='nowrap';city.textContent=venueParts[1];
+    venueText.replaceChildren(document.createTextNode(venueParts[0]+', '),city);
     // 17 June registration is mentioned as an invitation only for the invited group.
     if(registrationMode==='invited'){
       setWelcome('.welcome-before','А до торжества — регистрация, белые ночи, встречи, прогулки и время, которое мы сможем провести вместе.','Before the celebration: the wedding registration, White Nights, get-togethers, walks and time together.');
