@@ -17,7 +17,21 @@ try {
  const set=async(id,v)=>p.$eval(id,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
  const a=await snap();
  // A text click must select the correct device and role without changing typography.
- const clickText=async(d,q)=>{const frame=await (await p.$('#'+d)).contentFrame();await frame.click(q);};
+ const clickText=async(d,q)=>{
+   const point=await p.evaluate(({d,q})=>{
+     const f=document.getElementById(d),doc=f.contentDocument,e=doc.querySelector(q);
+     f.parentElement.scrollIntoView({block:'nearest'});
+     e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+     const range=doc.createRange();range.selectNodeContents(e);
+     const rect=[...range.getClientRects()].find(r=>r.width>2&&r.height>2)||e.getBoundingClientRect();
+     const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+     const target=doc.elementFromPoint(x,y);
+     const outer=f.getBoundingClientRect();
+     return {x:outer.left+x*outer.width/f.clientWidth,y:outer.top+y*outer.height/f.clientHeight,hit:!!target&&(e===target||e.contains(target)),target:target?.tagName,text:target?.textContent?.slice(0,100)};
+   },{d,q});
+   assert.ok(point.hit,JSON.stringify({d,q,point}));
+   await p.mouse.click(point.x,point.y);
+ };
  await clickText('mobile','.programme-description h3');
  assert.match(await p.$eval('#picked-style',e=>e.textContent),/Телефон · Главный заголовок/);
  assert.match(await p.$eval('#picked-style',e=>e.textContent),/--w-type-display/);
