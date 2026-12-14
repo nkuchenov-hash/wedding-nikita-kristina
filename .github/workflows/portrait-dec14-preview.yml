@@ -1,0 +1,58 @@
+name: Publish new portrait fitting
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/portrait-dec14-preview.yml'
+      - 'mvp-site/portrait-preview/portrait-dec14.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wedding-portrait-dec14-preview
+  cancel-in-progress: false
+jobs:
+  portrait-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy only portrait comparison and verify checksums
+        shell: bash
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$USERNAME" && test -n "$SSH_KEY" && test -n "$HOST_KEYS" && test -n "$DESTINATION"
+          [[ "$DESTINATION" == /var/www/* ]]
+          PORT=${PORT:-22}
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp/portrait-preview'"
+          rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/portrait-dec14.html mvp-site/portrait-preview/portrait-dec14-desktop.webp mvp-site/portrait-preview/portrait-dec14-mobile.webp "$USERNAME@$HOST:$DESTINATION/mvp/portrait-preview/"
+          for asset in portrait-dec14.html portrait-dec14-desktop.webp portrait-dec14-mobile.webp; do
+            curl -fsSL --retry 2 --max-time 15 "https://nikitakristina.ru/mvp/portrait-preview/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/$asset"
+            cmp "/tmp/$asset" "mvp-site/portrait-preview/$asset"
+          done
+          echo PORTRAIT_FITTING_ONLINE_VERIFIED
+          mkdir -p /tmp/fit-qa _fit-qa
+          npm install --prefix /tmp/fit-qa --no-save --no-package-lock puppeteer-core@24
+          cat >/tmp/fit-qa/check.cjs <<'JS'
+          const puppeteer=require('puppeteer-core'),fs=require('fs'),assert=require('node:assert/strict');
+          (async()=>{const b=await puppeteer.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(fs.existsSync),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});try{for(const width of [390,1366]){let p=await b.newPage();await p.setViewport({width,height:width===390?844:768});await p.goto('https://nikitakristina.ru/mvp/portrait-preview/portrait-dec14.html',{waitUntil:'domcontentloaded'});await p.waitForSelector('iframe.ready',{timeout:30000});let f=p.frames().find(f=>f.url().includes('portraitFit=dec14'));let info=await f.$eval('.hero-scene',i=>({src:i.currentSrc,w:i.naturalWidth,h:i.naturalHeight}));assert.ok(info.src.includes(width===390?'portrait-dec14-mobile.webp':'portrait-dec14-desktop.webp'),JSON.stringify(info));await f.evaluate(()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]));await f.$('.hero').then(x=>x.screenshot({path:process.env.GITHUB_WORKSPACE+'/_fit-qa/hero-'+width+'.png'}));console.log('FIT',width,info);await p.close()}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node /tmp/fit-qa/check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portrait-fitting-screens
+          path: _fit-qa
