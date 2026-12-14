@@ -801,7 +801,7 @@
       "selector": ".day-copy",
       "properties": {
         "padding": "lg",
-        "padding-bottom": "gutter"
+        "padding-bottom": "xl"
       }
     },
     {
