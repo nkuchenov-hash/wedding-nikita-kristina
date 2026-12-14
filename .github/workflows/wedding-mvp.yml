@@ -528,11 +528,12 @@ jobs:
                const photoTreatment=await p.evaluate(()=>{
                  return [...document.querySelectorAll('.day-shell[data-card-day] .day-photo')].map(photo=>{
                    const image=photo.querySelector('img'),pr=photo.getBoundingClientRect(),card=photo.closest('.day').getBoundingClientRect(),style=getComputedStyle(photo),imageStyle=getComputedStyle(image);
-                   return {share:pr.width/card.width,ratio:pr.width/pr.height,frame:parseFloat(imageStyle.top),background:style.backgroundColor,shadow:style.filter,clip:imageStyle.clipPath};
+                   return {share:pr.width/card.width,ratio:pr.width/pr.height,frame:parseFloat(imageStyle.top),background:style.backgroundColor,shadow:style.filter,clip:imageStyle.clipPath,photoW:photo.clientWidth,photoH:photo.clientHeight,imageW:image.clientWidth,imageH:image.clientHeight,fit:imageStyle.objectFit,position:imageStyle.objectPosition,naturalW:image.naturalWidth,naturalH:image.naturalHeight};
                  });
                });
                console.log('PROGRAMME_PHOTO_TREATMENT',JSON.stringify({viewport:name,photos:photoTreatment}));
                assert.equal(photoTreatment.length,4);
+               assert.ok(photoTreatment.every(x=>Math.abs(x.imageW-(x.photoW-2*x.frame))<=1&&Math.abs(x.imageH-(x.photoH-2*x.frame))<=1&&x.fit==='cover'&&x.position==='50% 50%'&&x.naturalW>0&&x.naturalH>0),'Image must fit the actual inset box, never its intrinsic pixel size: '+JSON.stringify(photoTreatment));
                assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&x.frame===(name==='mobile'?4:6)),JSON.stringify(photoTreatment));
                if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.43&&x.share<=.49),JSON.stringify(photoTreatment));
                else assert.ok(photoTreatment.every(x=>x.ratio>=1.40&&x.ratio<=1.50),JSON.stringify(photoTreatment));
