@@ -132,5 +132,10 @@ html:not(.programme-view) body .hero.hero-approved .hero-cta span{color:inherit!
  html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-text{
   align-self:start!important;
   margin-top:0!important;
+  padding-top:0!important;
+ }
+ html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-text h2{
+  margin-top:0!important;
+  padding-top:0!important;
  }
 }
