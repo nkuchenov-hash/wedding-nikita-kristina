@@ -10,7 +10,7 @@ test('sidebar uses the approved groups, existing routes and consistent SVG icons
  assert.match(app,/\$\{sidebarIcon\(m\.id\)\}/);
  assert.match(app,/aria-current="page"/);
  assert.match(data,/id:'menu', label:'Банкетное меню'/);
- assert.match(css,/\.side-group-title\{font-size:11px;font-weight:300/);
+ assert.match(css,/\.side-group-title\{font-size:16px;font-weight:400/);
  assert.match(css,/\.side-group\+\.side-group::before/);
  assert.match(css,/--side-inset:12px;--side-icon-size:20px/);
  assert.doesNotMatch(app,/class="side-caption"/);
