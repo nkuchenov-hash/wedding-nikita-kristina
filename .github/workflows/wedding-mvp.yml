@@ -639,7 +639,7 @@ jobs:
                assert.equal(photoTreatment.length,4);
                assert.equal(await p.evaluate(()=>document.querySelector('[data-photo-slot="day-17"]').getAttribute('alt')),'Главный фасад дворца усадьбы Марьино и летняя лужайка');
                assert.ok(photoTreatment.every(x=>Math.abs(x.imageW-(x.photoW-2*x.frame))<=1&&Math.abs(x.imageH-(x.photoH-2*x.frame))<=1&&x.fit==='cover'&&x.position==='50% 50%'&&x.naturalW>0&&x.naturalH>0),'Image must fit the actual inset box, never its intrinsic pixel size: '+JSON.stringify(photoTreatment));
-               assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&Math.abs(x.frame-x.referenceFrame)<=1&&x.outerGap===0&&x.cardPadding===0&&x.imageFilter==='none'),JSON.stringify(photoTreatment));
+               assert.ok(photoTreatment.every(x=>x.background==='rgba(0, 0, 0, 0)'&&x.shadow==='none'&&x.clip.includes('polygon')&&x.frame===0&&x.outerGap===0&&x.cardPadding===0&&x.imageFilter==='none'),JSON.stringify(photoTreatment));
                if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.43&&x.share<=.49),JSON.stringify(photoTreatment));
                else assert.ok(photoTreatment.every(x=>x.ratio>=1.40&&x.ratio<=1.50),JSON.stringify(photoTreatment));
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-couple').length),0);
@@ -803,12 +803,12 @@ jobs:
               const flow=await p.evaluate(()=>{
                 const rect=e=>e.getBoundingClientRect();
                 const program=rect(document.querySelector('.program')),rsvp=rect(document.querySelector('.rsvp')),form=rect(document.querySelector('#guest-rsvp')),heading=rect(document.querySelector('.rsvp h2'));
-                const cards=[...document.querySelectorAll('.day-shell')].map(e=>{const r=rect(e),copy=e.querySelector('.day-copy'),s=getComputedStyle(copy);return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,paddingTop:parseFloat(s.paddingTop),paddingBottom:parseFloat(s.paddingBottom),contentBottom:Math.max(...[...copy.children].map(c=>rect(c).bottom)),copyBottom:rect(copy).bottom}});
+                const cards=[...document.querySelectorAll('.day-shell')].map(e=>{const r=rect(e),copy=e.querySelector('.day-copy'),s=getComputedStyle(copy);return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,paddingTop:parseFloat(s.paddingTop),paddingBottom:parseFloat(s.paddingBottom),dateSize:parseFloat(getComputedStyle(copy.querySelector('h3')).fontSize),titleSize:parseFloat(getComputedStyle(copy.querySelector('p')).fontSize),photoDateGap:rect(copy.querySelector('h3')).top-rect(e.querySelector('.day-photo')).bottom,contentBottom:Math.max(...[...copy.children].map(c=>rect(c).bottom)),copyBottom:rect(copy).bottom}});
                 return {programBottom:program.bottom,rsvpTop:rsvp.top,formTop:form.top,headingBottom:heading.bottom,cards};
               });
               console.log('PROGRAM_RSVP_FLOW',JSON.stringify(flow));
               assert.ok(flow.programBottom<=flow.rsvpTop+1&&flow.rsvpTop-Math.max(...flow.cards.map(c=>c.bottom))>=60,JSON.stringify(flow));
-              assert.ok(flow.formTop>=flow.headingBottom&&flow.cards.every(c=>c.paddingTop>=16&&c.paddingBottom>=20&&c.contentBottom<=c.copyBottom-8),JSON.stringify(flow));
+              assert.ok(flow.formTop>=flow.headingBottom&&flow.cards.every(c=>c.paddingTop<=12&&c.paddingBottom>=20&&c.contentBottom<=c.copyBottom-8&&c.titleSize>c.dateSize&&(name==='mobile'||(c.photoDateGap>=-1&&c.photoDateGap<=16))),JSON.stringify(flow));
               if(name==='mobile'){
                 const paper=await p.evaluate(()=>{
                   const r=e=>e.getBoundingClientRect(),cards=[...document.querySelectorAll('.day-shell:not([hidden]) .day')],form=document.querySelector('.rsvp-content'),f=r(form);

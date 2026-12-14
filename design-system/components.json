@@ -225,8 +225,8 @@
           "selectors": [
             ".day-copy h3"
           ],
-          "description": "Четыре даты в карточках",
-          "typography": "h3"
+          "description": "Дата события — вторичный акцент, меньше названия",
+          "typography": "body"
         },
         {
           "id": "schedule.title",
@@ -813,14 +813,16 @@
     {
       "selector": ".day-copy",
       "properties": {
-        "padding": "lg",
-        "padding-bottom": "xl"
+        "padding-inline": "lg",
+        "padding-top": "sm",
+        "padding-bottom": "xl",
+        "gap": "sm"
       }
     },
     {
       "selector": ".day-copy h3",
       "properties": {
-        "margin-bottom": "sm"
+        "margin-bottom": "none"
       }
     },
     {
