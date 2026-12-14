@@ -1049,6 +1049,7 @@ jobs:
                 assert.equal(await p.$eval('.programme-sticky',e=>e.hidden),true,'compact programme bar starts hidden');
                 assert.equal(await p.$eval('.hero button.menu',e=>getComputedStyle(e).display!=='none'),true,'programme menu is at the top on all screens');
                 assert.ok(await p.evaluate(()=>{const h=document.querySelector('.hero'),b=document.querySelector('.programme-tabs [aria-selected=true]');return h.offsetHeight>=120&&[...h.querySelectorAll('.pd-expanded-leaves,.pd-expanded-right,.pd-expanded-bug')].every(i=>i.naturalWidth>0&&getComputedStyle(i).display!=='none')&&parseFloat(getComputedStyle(b).borderRadius)>20}),'expanded botanical programme header');
+                assert.equal(await p.evaluate(()=>[...document.querySelectorAll('img[src*="program-right"],img[src*="birch-right"],.pd-expanded-right,.program-right,.programme-right-branch')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').length),0,'long right branch forbidden on programme page');
                 await p.evaluate(()=>window.scrollTo({top:Math.min(1200,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
                 await p.waitForFunction(()=>!document.querySelector('.programme-sticky').hidden);
                 assert.equal(await p.$eval('.programme-sticky .pd-sticky-day',e=>e.textContent),({'17':'Регистрация','18':'Белые ночи','19':'Свободный день','20':'Торжество'})[day]);
