@@ -799,3 +799,63 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welco
  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.25}
  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{gap:var(--w-space-lg,16px)!important}
 }
+
+/* Invitation: preserve desktop composition; mobile follows three semantic groups.
+   Typography is still provided by the shared semantic roles and modifiers. */
+.welcome-invitation>.welcome-intro,.welcome-invitation>.welcome-signoff{display:contents}
+@media(max-width:700px){
+ html:not(.programme-view) body .welcome .welcome-text h2{--w-layout-font-scale:.95}
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
+   width:100%;max-width:100%;gap:var(--w-space-xl)!important
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation>.welcome-intro,
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation>.welcome-signoff{
+   display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation>.welcome-intro{gap:var(--w-space-md)}
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation>.welcome-signoff{gap:var(--w-space-xs)}
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{
+   --w-layout-font-scale:1;background:none!important;border-radius:0;padding:0!important;
+   text-wrap:balance;color:#35472f!important
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{
+   --w-layout-font-scale:1;text-wrap:pretty;max-width:34ch
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
+   padding:var(--w-space-lg) 0 0!important;margin:0!important;
+   border-top:1px solid #a1a78c77!important;border-bottom:0!important
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+   --w-layout-font-scale:1.25;color:#35472f!important;padding:0!important
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-date-dash{display:none!important}
+ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+   --w-layout-font-scale:.92;color:#35472f!important;text-wrap:balance
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
+   --w-layout-font-scale:1;color:#586149!important
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{
+   --w-layout-font-scale:1.12;color:#35472f!important
+ }
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{
+   --w-layout-font-scale:1;color:#586149!important
+ }
+}
+/* Specific semantic spacing bindings: do not accumulate generic paragraph margins
+   on top of the gap of a semantic group. */
+@layer weddingGlobalSpacing{
+ @media(max-width:700px){
+   html:not(.programme-view) body .welcome .welcome-text h2{margin-bottom:var(--w-space-sm)!important}
+   html:not(.programme-view) body .welcome .welcome-text>.divider{margin:0 auto var(--w-space-lg)!important}
+   html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{
+     margin-block:0!important
+   }
+   html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+     margin-bottom:var(--w-space-xs)!important
+   }
+   html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+     margin-bottom:var(--w-space-sm)!important
+   }
+ }
+}
