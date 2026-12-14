@@ -1089,5 +1089,24 @@
         "margin-bottom": "group"
       }
     }
+  ],
+  "typographyModifiers": [
+    {
+      "id": "editorial-italic",
+      "class": "w-editorial-italic",
+      "description": "Редакционный курсив без отдельного размера шрифта",
+      "properties": {
+        "font-style": "italic",
+        "font-weight": "400"
+      }
+    },
+    {
+      "id": "overline",
+      "class": "w-overline",
+      "description": "Разреженная надпись над заголовком",
+      "properties": {
+        "letter-spacing": "0.22em"
+      }
+    }
   ]
 }
