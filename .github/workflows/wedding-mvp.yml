@@ -375,14 +375,9 @@ jobs:
           # The evening scene must remain an evening scene. No generated substitutes.
           # Grade and reframe each real photograph independently. Preserve the accepted
           # 19 June image byte-for-byte using its existing recipe and asset URL.
-          grades={
-              '17': ['-gamma','1.22,1.17,1.10','-modulate','103,84,100','+sigmoidal-contrast','2x50%'],
-              '18': ['-gamma','1.20,1.17,1.18','-modulate','103,90,100','+sigmoidal-contrast','1.6x50%'],
-              '20': ['-gamma','1.16,1.12,1.10','-modulate','105,92,100','+sigmoidal-contrast','1.5x55%']
-          }
           focus={'17':.52,'18':.655,'20':.53}
           def card_filename(day):
-              return f'programme-card-{day}-v{"7" if day=="19" else "8"}.jpg'
+              return f'programme-card-{day}-v{"7" if day=="19" else "9"}.jpg'
           def prepare(day):
               target=assets/card_filename(day)
               url,source,author,lic,licurl,alt=photos[day]
@@ -419,11 +414,13 @@ jobs:
                   x=max(0,min(w-cw,round(w*focus[day]-cw/2)))
                   y=max(0,(h-ch)//2)
                   credit=' | '.join(str(v) for v in (author,source,lic,licurl,'Color and crop adjusted') if v)
-                  subprocess.run([convert,str(master),'-crop',f'{cw}x{ch}+{x}+{y}','+repage',*grades[day],'-unsharp','0x0.6+0.35+0.02','-strip','-set','comment',credit,'-quality','94',str(target)],check=True)
+                  cropped=Path(td)/'cropped.png'
+                  subprocess.run([convert,str(master),'-crop',f'{cw}x{ch}+{x}+{y}','+repage',str(cropped)],check=True)
+                  subprocess.run(['python3','mvp-site/grade-programme-photo.py',convert,str(cropped),str(target),day,credit],check=True)
               assert target.stat().st_size>10000, day
               shutil.copyfile(target,stored)
               meta.write_text(json.dumps(photos[day],ensure_ascii=False))
-              print('PROGRAMME_CARD_GRADED_PHOTOGRAPH',day,target.stat().st_size,grades[day],flush=True)
+              print('PROGRAMME_CARD_GRADED_PHOTOGRAPH',day,target.stat().st_size,'real photograph, tone and color only',flush=True)
               return day,True
           with ThreadPoolExecutor(max_workers=4) as pool:
               outcomes=dict(pool.map(prepare,photos))
@@ -432,7 +429,8 @@ jobs:
           credits={day:{'file':card_filename(day),'source':record[1],'author':record[2],'license':record[3],'license_url':record[4],'modified':day!='19'} for day,record in photos.items()}
           (assets/'programme-photo-sources.json').write_text(json.dumps(credits,ensure_ascii=False,indent=2))
           # A proof of the actual photographs, not a mockup, for visual verification.
-          subprocess.run([convert,*[str(assets/card_filename(day)) for day in ('17','18','19','20')],'-thumbnail','260x250','-gravity','center','-background','#f4f0e5','-extent','270x250','+append','-quality','88',str(assets/'programme-photo-proof-v8.jpg')],check=True)
+          subprocess.run([convert,*[str(assets/card_filename(day)) for day in ('17','18','19','20')],'-thumbnail','260x250','-gravity','center','-background','#f4f0e5','-extent','270x250','+append','-quality','88',str(assets/'programme-photo-proof-v9.jpg')],check=True)
+          shutil.copyfile(assets/'programme-photo-proof-v9.jpg',store/'processed'/'programme-photo-proof-v9.jpg')
           activity_photos={
               'maryino-park-pergola.jpg':'https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm',
               'maryino-park-bridge.jpg':'https://usadbamaryino.ru/sites/default/files/images/single/20170811_190822.jpg',
@@ -1158,7 +1156,7 @@ jobs:
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v3.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v3.png
           cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
-          for asset in programme-card-17-v8.jpg programme-card-18-v8.jpg programme-card-19-v7.jpg programme-card-20-v8.jpg programme-photo-proof-v8.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
+          for asset in programme-card-17-v9.jpg programme-card-18-v9.jpg programme-card-19-v7.jpg programme-card-20-v9.jpg programme-photo-proof-v9.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
