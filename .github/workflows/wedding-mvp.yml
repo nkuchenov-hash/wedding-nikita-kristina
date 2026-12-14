@@ -65,6 +65,7 @@ jobs:
           cp mvp-site/shadow-editor.css _mvp/shadow-editor.css
           cat mvp-site/shadow-editor.js >> _mvp/script.js
           cp mvp-site/compare.html _mvp/compare.html
+          cp mvp-site/welcome-compositions.html _mvp/welcome-compositions.html
           # No generated vector programme artwork.
           cp design-system/typography.css _mvp/typography.css
           cat design-system/typography.css >> _mvp/style.css
