@@ -28,6 +28,10 @@ for r in roles:
     rid=r['id']
     css+='[data-w-type="'+rid+'"]{'+''.join(k+':'+('calc(var(--w-type-'+rid+'-'+k+') * var(--w-layout-font-scale,1))' if k=='font-size' else 'var(--w-type-'+rid+'-'+k+')')+'!important;' for k in keys)+'}\n'
 css+='.welcome-before strong[data-w-type]{font-weight:700!important;}\n'
+for modifier in manifest.get('typographyModifiers',[]):
+    assert modifier['class'].startswith('w-')
+    assert set(modifier['properties']) <= {'font-style','font-weight','letter-spacing'}
+    css+='[data-w-type].'+modifier['class']+'{'+''.join(k+':'+v+'!important;' for k,v in modifier['properties'].items())+'}\n'
 css+='[data-w-type]:is(h1,h2,h3,h4,h5,h6){text-wrap:balance;overflow-wrap:anywhere;-webkit-text-stroke:0!important;text-shadow:none!important;font-synthesis:none!important;}\n'
 css+='}\n'
 # Shared responsive layout spacing. Components reference roles, never private values.
