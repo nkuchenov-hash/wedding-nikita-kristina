@@ -716,7 +716,16 @@ jobs:
                 return {dateTitle:t.top-d.bottom,titleVenue:v.top-t.bottom};
               });
               console.log('WELCOME_DATE_RHYTHM',JSON.stringify(welcomeDateRhythm));
-              assert.ok(welcomeDateRhythm.dateTitle>=14&&welcomeDateRhythm.dateTitle<=18&&welcomeDateRhythm.titleVenue>=12&&welcomeDateRhythm.titleVenue<=18,JSON.stringify(welcomeDateRhythm));
+              assert.ok(welcomeDateRhythm.dateTitle>=11&&welcomeDateRhythm.dateTitle<=13&&welcomeDateRhythm.titleVenue>=7&&welcomeDateRhythm.titleVenue<=9,JSON.stringify(welcomeDateRhythm));
+              const dateAndPin=await p.evaluate(()=>{
+                const date=document.querySelector('.welcome-date'),greeting=document.querySelector('.welcome-text h2'),venue=document.querySelector('.welcome-venue'),svg=venue.querySelector('svg'),span=venue.querySelector('span'),range=document.createRange();
+                range.setStart(span.firstChild,0);range.setEnd(span.firstChild,1);
+                const i=svg.getBoundingClientRect(),t=range.getBoundingClientRect();
+                return {date:parseFloat(getComputedStyle(date).fontSize),greeting:parseFloat(getComputedStyle(greeting).fontSize),highlight:getComputedStyle(date,'::before').display,pinGap:t.left-i.right,pinOffset:Math.abs((i.top+i.bottom-t.top-t.bottom)/2),mobile:innerWidth<=700};
+              });
+              console.log('WELCOME_DATE_AND_PIN',JSON.stringify(dateAndPin));
+              assert.ok(dateAndPin.highlight==='none'&&dateAndPin.pinGap>=0&&dateAndPin.pinGap<=12&&dateAndPin.pinOffset<=9,JSON.stringify(dateAndPin));
+              if(dateAndPin.mobile)assert.ok(dateAndPin.date<=34&&dateAndPin.date<dateAndPin.greeting,JSON.stringify(dateAndPin));
               assert.ok(!welcomeRhythm.overflow&&welcomeRhythm.bodySize>=16&&welcomeRhythm.venueSize>=16&&welcomeRhythm.callSize>welcomeRhythm.bodySize&&welcomeRhythm.dateSize>welcomeRhythm.callSize&&welcomeRhythm.closingSize>welcomeRhythm.signatureSize,JSON.stringify(welcomeRhythm));
               if(welcomeRhythm.mobile)assert.ok(welcomeRhythm.flowerGap>=28,JSON.stringify(welcomeRhythm));
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.textContent),/Фредис/);

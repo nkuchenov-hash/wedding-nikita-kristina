@@ -701,3 +701,29 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
 body img.welcome-program-divider{
   transform:translate(1.1%, -9px)!important;
 }
+
+/* Invitation hierarchy: greeting first, restrained date, inline location icon. */
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+  font-size:clamp(30px,3vw,39px)!important;
+  line-height:1.15!important;padding:0 6px!important;margin-bottom:12px!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date::before{
+  content:none!important;display:none!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+  margin-bottom:8px!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
+  display:block!important;width:100%;text-align:center!important;text-wrap:wrap;line-height:1.45!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue svg{
+  display:inline-block!important;width:16px;height:19px;vertical-align:-.19em;margin-right:6px;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue span{
+  display:inline!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+    font-size:clamp(30px,8.2vw,34px)!important;
+  }
+}
