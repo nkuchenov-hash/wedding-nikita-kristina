@@ -99,7 +99,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  document.head.append(style);
  document.querySelectorAll('img[src*="program-right"],img[src*="birch-right"],.pd-expanded-right,.program-right,.programme-right-branch').forEach(e=>e.remove());
  const expanded=document.querySelector('.hero');
- const mainTitle=program.querySelector(':scope > h2');if(mainTitle&&expanded){mainTitle.classList.add('pd-main-title');expanded.append(mainTitle)}
+ const mainTitle=program.querySelector(':scope > h2');if(mainTitle&&expanded){mainTitle.classList.add('pd-main-title','w-editorial-italic');expanded.append(mainTitle)}
  const sitebar=document.createElement('header');sitebar.className='pd-sitebar';sitebar.innerHTML='<a class="pd-sitebrand"></a><nav class="pd-site-links" aria-label="Навигация"></nav><div class="pd-site-language"></div>';document.body.prepend(sitebar);
  const sitebrand=sitebar.querySelector('.pd-sitebrand'),siteLinks=sitebar.querySelector('.pd-site-links'),siteLanguage=sitebar.querySelector('.pd-site-language');
  function refreshSitebar(){sitebrand.textContent='Nikita & Kristina Wedding';sitebrand.href=url('./');sitebrand.onclick=e=>{e.preventDefault();go('./')};siteLinks.replaceChildren();siteLinks.setAttribute('aria-label',t('Навигация','Navigation'));for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);if(path==='program.html')link.setAttribute('aria-current','page');link.onclick=e=>{e.preventDefault();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};siteLinks.append(link)}siteLanguage.replaceChildren();for(const code of ['ru','en']){const b=document.createElement('button');b.type='button';b.textContent=code.toUpperCase();b.setAttribute('aria-pressed',String(lang()===code));b.onclick=()=>document.querySelector('.hero .mvp-language [data-lang="'+code+'"]')?.click();siteLanguage.append(b)}}
@@ -107,7 +107,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  const panel=document.createElement('div');panel.className='programme-detail';
  panel.innerHTML='<div class="programme-tabs" role="tablist"></div><article class="programme-description" role="tabpanel" id="programme-panel"></article>';
  program.append(panel);const tabs=panel.querySelector('.programme-tabs'),article=panel.querySelector('article');
- if(expanded){const botanical=document.createElement('img');botanical.className='pd-reference-botanical';botanical.src='assets/welcome-v11-upper-white-blossoms.png';botanical.alt='';botanical.setAttribute('aria-hidden','true');expanded.prepend(botanical);const kicker=document.createElement('p');kicker.className='pd-reference-kicker';kicker.textContent=t('Программа','Schedule');if(mainTitle)mainTitle.before(kicker);expanded.append(tabs)}
+ if(expanded){const kicker=document.createElement('p');kicker.className='pd-reference-kicker w-overline';kicker.textContent=t('Программа','Schedule');if(mainTitle)mainTitle.before(kicker);expanded.append(tabs)}
  const sticky=document.createElement('div');sticky.className='programme-sticky';sticky.hidden=true;
  const stickyTitle=document.createElement('span'),stickyDay=document.createElement('button');stickyDay.type='button';
  stickyTitle.className='pd-sticky-kicker';stickyDay.className='pd-sticky-day';
@@ -203,10 +203,10 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  function note(title,body){const n=el('aside','pd-note');n.append(el('h5','',title),el('p','',body));article.append(n)}
  function link(href,label){const a=el('a','pd-link',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a}
  const hero=el('header','pd-hero'),copy=el('div','pd-hero-copy'),heading=el('div','pd-hero-heading');
- heading.append(el('div','pd-date',selected+t(' июня',' June')),el('h3','',L(displayNames[selected])));
+ heading.append(el('div','pd-date',selected+t(' июня',' June')),el('h3','w-editorial-italic',L(displayNames[selected])));
  hero.append(heading);
  copy.append(el('p','pd-lead',L(v.intro)));
- const facts=el('div','pd-facts');for(const [idx,pair] of [[t('Место','Location'),L(d[1]).split(' · ')[0]],[t('Время','Time'),L(v.time)],[t('Формат','Format'),L(v.format)]].entries()){const f=el('div','pd-fact');f.append(el('span','',pair[0]),el('strong','',pair[1]));facts.append(f)}copy.append(facts);hero.append(copy);if(selected==='17'){hero.classList.add('pd-hero-text-only');const cover=el('figure','pd-cover'),image=el('img');image.alt=t('Усадьба Марьино','Maryino Estate');image.src=fallback.includes('programme-card-17')?fallback:'assets/programme-card-17-v10.jpg';cover.append(image);cover.setAttribute('role','button');cover.tabIndex=0;cover.setAttribute('aria-label',t('Открыть фотографию усадьбы','Open estate photograph'));cover.onclick=()=>openProgrammePhoto(image);cover.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProgrammePhoto(image)}};hero.append(cover)}else hero.append(figure(0));article.append(hero);
+ const facts=el('div','pd-facts');for(const [idx,pair] of [[t('Место','Location'),L(d[1]).split(' · ')[0]],[t('Время','Time'),L(v.time)],[t('Формат','Format'),L(v.format)]].entries()){const f=el('div','pd-fact');f.append(el('span','w-editorial-italic',pair[0]),el('strong','',pair[1]));facts.append(f)}copy.append(facts);hero.append(copy);if(selected==='17'){hero.classList.add('pd-hero-text-only');const cover=el('figure','pd-cover'),image=el('img');image.alt=t('Усадьба Марьино','Maryino Estate');image.src=fallback.includes('programme-card-17')?fallback:'assets/programme-card-17-v10.jpg';cover.append(image);cover.setAttribute('role','button');cover.tabIndex=0;cover.setAttribute('aria-label',t('Открыть фотографию усадьбы','Open estate photograph'));cover.onclick=()=>openProgrammePhoto(image);cover.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProgrammePhoto(image)}};hero.append(cover)}else hero.append(figure(0));article.append(hero);
  if(selected==='17')note(t('О приглашении на регистрацию','About ceremony invitations'),mode==='invited'?t('Будем ждать тебя на регистрации! После церемонии запланирован обед в узком кругу.','We look forward to seeing you at the ceremony! A private family lunch follows.'):t('Регистрация 17 июня — камерная, для отдельно приглашённых близких. Если ты получил(а) приглашение на церемонию, пожалуйста, подтверди участие в анкете.','The 17 June ceremony is an intimate gathering for separately invited close family and friends. If you received an invitation to the ceremony, please confirm your attendance in the RSVP.'));
  if(selected==='18'||selected==='19')note(t('Свободный формат','An optional get-together'),t('Присоединяйтесь по желанию. Каждый самостоятельно оплачивает билеты, еду, напитки и выбранные развлечения.','Join if you wish. Everyone covers their own tickets, meals, drinks and activities.'));
  const schedule=section(t('Как пройдёт день','The plan for the day')),timeline=el('div','pd-timeline'),steps=el('ol','pd-steps');for(const step of v.timeline){const li=el('li');li.append(el('time','',L(step[0])),el('h5','',L(step[1])),el('p','',L(step[2])));steps.append(li)}timeline.append(steps);if(selected==='17')timeline.classList.add('pd-timeline-text');else timeline.append(figure(1));schedule.append(timeline);
@@ -709,4 +709,33 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
  window.addEventListener('scroll',syncHeader,{passive:true});window.addEventListener('pageshow',syncHeader);syncHeader();
  nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация');
  new MutationObserver(()=>nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация')).observe(root,{attributes:true,attributeFilter:['lang']});
+})();
+
+/* Programme reference artwork: one continuous photographic raster, no pasted ornaments. */
+;(()=>{if(!document.documentElement.classList.contains('programme-view'))return;
+ const style=document.createElement('style');style.textContent=`
+html.programme-view body .hero{
+ background:#202e16 url('assets/programme-reference-background.webp') center center/cover no-repeat!important;
+ min-height:clamp(300px,25.24vw,480px)!important;
+ height:auto!important;box-sizing:border-box!important;
+ padding:calc(var(--w-header-height,68px) + var(--w-space-lg,24px)) var(--w-space-gutter,56px) var(--w-space-xl,32px)!important;
+ gap:var(--w-space-sm,8px)!important;justify-content:center!important;
+}
+html.programme-view body .hero .pd-main-title{max-width:min(100%,1080px)!important;text-wrap:balance!important}
+html.programme-view body .hero .pd-reference-kicker{margin:0 0 var(--w-space-xs,4px)!important}
+html.programme-view body .hero .programme-tabs{width:min(100%,810px)!important;border-bottom:1px solid #e8dfba80!important;padding-bottom:var(--w-space-lg,24px)!important}
+html.programme-view body .hero .programme-tabs button[aria-selected=true]{background:#788644d9!important;border-color:#e8dfba!important}
+html.programme-view body .pd-sitebar:not(.pd-scrolled){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid #e8dfba55!important;box-shadow:none!important}
+html.programme-view body .pd-sitebar.pd-scrolled{background:var(--w-header-surface,#263511a6)!important}
+html.programme-view body .programme-detail .pd-hero .pd-facts{border-top:0!important;grid-template-columns:1.35fr .8fr 1.35fr!important;max-width:900px!important;margin-inline:auto!important}
+html.programme-view body .programme-detail .pd-hero .pd-fact{justify-content:flex-start!important}
+html.programme-view body .programme-detail .pd-hero .pd-fact strong{width:auto!important}
+@media(max-width:700px){
+ html.programme-view body .hero{background-size:auto 100%!important;background-position:16% center!important;min-height:290px!important;padding:calc(56px + var(--w-space-lg,16px)) var(--w-space-gutter,20px) var(--w-space-lg,16px)!important;gap:var(--w-space-sm,8px)!important}
+ html.programme-view body .hero .hero-text{display:none!important}
+ html.programme-view body .hero .programme-tabs{padding-bottom:var(--w-space-sm,8px)!important;gap:2px!important}
+ html.programme-view body .programme-detail .pd-hero .pd-facts{grid-template-columns:minmax(0,1fr)!important}
+ html.programme-view body .programme-detail .pd-hero .pd-facts .pd-fact{grid-template-columns:minmax(74px,.7fr) minmax(0,2fr)!important}
+}
+`;document.head.append(style);
 })();
