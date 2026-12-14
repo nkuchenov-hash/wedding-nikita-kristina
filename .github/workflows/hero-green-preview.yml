@@ -1,0 +1,46 @@
+name: Publish green wedding hero preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hero-green-preview.yml'
+      - 'mvp-site/portrait-preview/hero-green.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wedding-hero-green-preview
+  cancel-in-progress: false
+jobs:
+  portrait-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy only portrait comparison and verify checksums
+        shell: bash
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$USERNAME" && test -n "$SSH_KEY" && test -n "$HOST_KEYS" && test -n "$DESTINATION"
+          [[ "$DESTINATION" == /var/www/* ]]
+          PORT=${PORT:-22}
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp/portrait-preview'"
+          rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/hero-green.html mvp-site/portrait-preview/green-desktop.webp mvp-site/portrait-preview/green-mobile.webp "$USERNAME@$HOST:$DESTINATION/mvp/portrait-preview/"
+          for asset in hero-green.html green-desktop.webp green-mobile.webp; do
+            curl -fsSL --retry 2 --max-time 15 "https://nikitakristina.ru/mvp/portrait-preview/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/portrait-$asset"
+            cmp "/tmp/portrait-$asset" "mvp-site/portrait-preview/$asset"
+          done
+          echo PORTRAIT_PREVIEW_ONLINE_VERIFIED
