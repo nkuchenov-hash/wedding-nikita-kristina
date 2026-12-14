@@ -711,6 +711,16 @@ jobs:
                 return {leftRatio:lr.height/lr.width,rightRatio:rr.height/rr.width,leftRotate:getComputedStyle(left.closest('.welcome-card')).rotate,rightRotate:getComputedStyle(right.closest('.welcome-card')).rotate,noTextOverlap:innerWidth<=700?cr.top>=Math.max(lr.bottom,rr.bottom)-2:Math.max(lr.right,rr.right)<cr.left,photoOverlap:lr.right>rr.left&&lr.bottom>rr.top,botanicals:document.querySelectorAll('.welcome .welcome-botanical').length};
               });
               console.log('WELCOME_EDITORIAL',JSON.stringify(editorial));
+              if(await p.evaluate(()=>innerWidth>700)){
+                const transition=await p.evaluate(async()=>{
+                  await document.fonts.ready;
+                  const rect=s=>document.querySelector(s).getBoundingClientRect();
+                  const hero=rect('.hero-approved'),cta=rect('.hero-cta'),heading=rect('.welcome-text h2');
+                  return {above:hero.bottom-cta.bottom,below:heading.top-hero.bottom,heroHeight:hero.height,expectedHeight:Math.max(640,innerHeight)};
+                });
+                console.log('HERO_WELCOME_TRANSITION',JSON.stringify(transition));
+                assert.ok(transition.above>=12&&Math.abs(transition.above-transition.below)<=12&&Math.abs(transition.heroHeight-transition.expectedHeight)<=2,JSON.stringify(transition));
+              }
               assert.ok(editorial.leftRatio>1.06&&editorial.rightRatio<.99);
               assert.ok(editorial.leftRotate!=='none'&&editorial.rightRotate!=='none');
               assert.ok(editorial.noTextOverlap && editorial.photoOverlap);
