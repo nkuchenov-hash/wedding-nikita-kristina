@@ -879,6 +879,23 @@ jobs:
                 assert.deepEqual(detail.small,[],'day '+day+' has text below the minimum type size');
                 assert.doesNotMatch(detail.text,/не гарантирует|does not guarantee ceremony access/i,'unsupported ticket-registration claim remains');
                 assert.equal(detail.captions,0,'no visible photo captions');
+                assert.ok(detail.headings.h3>=(name==='mobile'?56:64)&&detail.headings.h4>=(name==='mobile'?44:48)&&detail.headings.h5>=(name==='mobile'?32:36),JSON.stringify(detail.headings));
+                assert.ok(await p.$eval('.pd-section',e=>parseFloat(getComputedStyle(e).paddingTop)>=52),'larger section spacing');
+                if(day==='17'){
+                  await p.click('.pd-activity-photos .pd-photo');
+                  await p.waitForFunction(()=>{const d=document.querySelector('dialog.pd-image-view[open]');return d&&d.querySelector('img').naturalWidth>0&&parseFloat(d.querySelector('img').style.width)>0});
+                  const viewer=await p.$eval('dialog.pd-image-view',d=>{const s=d.querySelector('.pd-image-scroll'),i=d.querySelector('img');return {w:d.clientWidth,h:d.clientHeight,iw:i.clientWidth,ih:i.clientHeight,sw:s.scrollWidth,sh:s.scrollHeight,vw:innerWidth,vh:innerHeight}});
+                  assert.ok(Math.abs(viewer.w-viewer.vw)<=1&&Math.abs(viewer.h-viewer.vh)<=2,JSON.stringify(viewer));
+                  if(name==='mobile'){
+                    assert.ok(viewer.iw>=viewer.w-1&&viewer.ih>=viewer.h-1,JSON.stringify(viewer));
+                    assert.ok(viewer.sw>viewer.w||viewer.sh>viewer.h,'mobile photo can be panned');
+                    await p.click('.pd-image-fit');
+                    assert.ok(await p.$eval('.pd-image-stage img',i=>i.clientWidth<=innerWidth+1&&i.clientHeight<=innerHeight+1));
+                  }
+                  await p.click('.pd-image-close');
+                  assert.equal(await p.$eval('dialog.pd-image-view',d=>d.open),false);
+                }
+
                 assert.ok(detail.transportStyle.every(x=>x.background==='rgba(0, 0, 0, 0)'&&x.radius==='0px'&&x.iconBorder==='0px'),'transport is a plain list');
                 if(day==='17'){
                   assert.equal(detail.images.length,10,'exactly ten activity photos');
