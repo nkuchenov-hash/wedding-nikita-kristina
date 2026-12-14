@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const registry=await fetch('components.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Не удалось загрузить дизайн-систему');return r.json()});
+const registry=await fetch('../components.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Не удалось загрузить дизайн-систему');return r.json()});
 const styles=registry.components.flatMap(c=>[...c.selectors.map((q,i)=>({id:c.id+'.layout.'+i,label:'Контейнер '+(i+1),description:'Общий контейнер компонента · '+q,selectors:[q],component:c,container:true})),...c.styles.map(s=>({...s,component:c}))]);
 const byId=Object.fromEntries(styles.map(s=>[s.id,s]));
 const roles=registry.typography,roleById=Object.fromEntries(roles.map(t=>[t.id,t]));
