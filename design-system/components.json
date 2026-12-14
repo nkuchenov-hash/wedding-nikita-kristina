@@ -733,7 +733,7 @@
       "label": "Группа",
       "description": "Самостоятельные смысловые группы",
       "desktop": 48,
-      "mobile": 32
+      "mobile": 40
     },
     {
       "id": "section",
@@ -991,6 +991,26 @@
       "selector": ".welcome-text .welcome-main-day",
       "properties": {
         "gap": "none"
+      }
+    },
+    {
+      "selector": ".programme-detail .pd-activities",
+      "properties": {
+        "row-gap": "group",
+        "column-gap": "xl"
+      }
+    },
+    {
+      "selector": ".programme-detail .pd-activity > p",
+      "properties": {
+        "margin-bottom": "none"
+      }
+    },
+    {
+      "selector": ".programme-detail .pd-activity .pd-activity-photos",
+      "properties": {
+        "margin-top": "sm",
+        "gap": "sm"
       }
     }
   ]
