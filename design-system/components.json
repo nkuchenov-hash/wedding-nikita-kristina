@@ -973,6 +973,25 @@
       "properties": {
         "margin-bottom": "sm"
       }
+    },
+    {
+      "selector": ".welcome-text .welcome-main-day .welcome-day-title",
+      "properties": {
+        "margin-bottom": "sm",
+        "margin-top": "none"
+      }
+    },
+    {
+      "selector": ".welcome-text .welcome-main-day .welcome-date",
+      "properties": {
+        "margin-bottom": "control"
+      }
+    },
+    {
+      "selector": ".welcome-text .welcome-main-day",
+      "properties": {
+        "gap": "none"
+      }
     }
   ]
 }
