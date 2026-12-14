@@ -50,7 +50,7 @@
 .program .day-sprig{height:15px!important;width:65px!important;margin:0 auto!important;flex-shrink:0}
 .program .empty-location{padding:0!important;margin:auto auto 0!important}
 @media(min-width:701px){
- .program .day-photo{height:auto!important;aspect-ratio:1.15!important}
+ .program .day-photo{height:auto!important;aspect-ratio:1.45!important}
  .program .day-copy{min-height:205px!important;margin-top:0!important;padding:20px 30px 32px!important}
  .program .day-copy h3{font-size:clamp(32px,3.2vw,48px)!important}
  .program .day-copy p{font-size:clamp(18px,1.9vw,25px)!important}
