@@ -50,7 +50,7 @@
 .program .day-sprig{height:15px!important;width:65px!important;margin:0 auto!important;flex-shrink:0}
 .program .empty-location{padding:0!important;margin:auto auto 0!important}
 @media(min-width:701px){
- .program .day-photo{height:auto!important;aspect-ratio:1.65!important}
+ .program .day-photo{height:auto!important;aspect-ratio:1.45!important}
  .program .day-copy{min-height:205px!important;margin-top:0!important;padding:20px 30px 32px!important}
  .program .day-copy h3{font-size:clamp(32px,3.2vw,48px)!important}
  .program .day-copy p{font-size:clamp(18px,1.9vw,25px)!important}
@@ -726,5 +726,23 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
 @media(max-width:700px){
   html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
     font-size:clamp(30px,8.2vw,34px)!important;
+  }
+}
+
+/* Programme photographs use the same warm inset print edge and quiet depth
+   as the two overlapping photographs in the invitation block. */
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo{
+  background:#fffaf0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  filter:drop-shadow(0 3px 3px #51442d15) drop-shadow(0 9px 13px #51442d15)!important;
+}
+html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
+  inset:6px!important;width:auto!important;height:auto!important;
+  max-width:none!important;border:0!important;border-radius:0!important;
+  clip-path:var(--card-photo-image-clip)!important;object-fit:cover!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img{
+    inset:4px!important;
   }
 }

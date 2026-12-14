@@ -468,6 +468,17 @@ jobs:
               assert.equal(await p.evaluate(()=>[...document.querySelectorAll('.welcome .photo-frame img')].every(i=>i.src.includes('generated-v17.jpg')&&i.naturalWidth>1000)),true);
 
               assert.equal(await p.evaluate(sel=>document.querySelectorAll(sel).length,'.day-copy h3'),4);
+               const photoTreatment=await p.evaluate(()=>{
+                 return [...document.querySelectorAll('.day-shell[data-card-day] .day-photo')].map(photo=>{
+                   const image=photo.querySelector('img'),pr=photo.getBoundingClientRect(),card=photo.closest('.day').getBoundingClientRect(),style=getComputedStyle(photo),imageStyle=getComputedStyle(image);
+                   return {share:pr.width/card.width,ratio:pr.width/pr.height,frame:parseFloat(imageStyle.top),background:style.backgroundColor,shadow:style.filter,clip:imageStyle.clipPath};
+                 });
+               });
+               console.log('PROGRAMME_PHOTO_TREATMENT',JSON.stringify({viewport:name,photos:photoTreatment}));
+               assert.equal(photoTreatment.length,4);
+               assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&x.frame===(name==='mobile'?4:6)),JSON.stringify(photoTreatment));
+               if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.43&&x.share<=.49),JSON.stringify(photoTreatment));
+               else assert.ok(photoTreatment.every(x=>x.ratio>=1.40&&x.ratio<=1.50),JSON.stringify(photoTreatment));
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-couple,.hero > img.hero-bg,.hero > img.hero-skyline').length),3);
               const spacing=await p.evaluate(()=>{
                 const h=document.querySelector('.hero').getBoundingClientRect(),w=document.querySelector('.welcome').getBoundingClientRect(),pr=document.querySelector('.program').getBoundingClientRect();
