@@ -697,18 +697,18 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
   margin-bottom:11px!important;
 }
 html:not(.programme-view) body .bridge-scene{
-  padding-block:clamp(58px,4.2vw,66px) clamp(82px,6vw,92px)!important;
+  padding-block:clamp(49px,4vw,64px) clamp(91px,7vw,112px)!important;
   overflow:hidden!important;
 }
 html:not(.programme-view) body .bridge-scene img{
-  transform:translateX(3.7%)!important;
+  transform:translateX(4.8%)!important;
 }
 @media(max-width:700px){
   html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
     margin-bottom:11px!important;
   }
   html:not(.programme-view) body .bridge-scene{
-    padding-block:56px 84px!important;
+    padding-block:47px 93px!important;
     overflow:hidden!important;
   }
   html:not(.programme-view) body .bridge-scene img{
