@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "components": [
     {
       "id": "hero",
@@ -15,7 +15,8 @@
           "selectors": [
             "html:not(.programme-view) .hero .hero-text h1"
           ],
-          "description": "Главный заголовок на первом экране"
+          "description": "Главный заголовок на первом экране",
+          "typography": "h1"
         },
         {
           "id": "hero.announcement",
@@ -23,7 +24,8 @@
           "selectors": [
             ".hero-announcement"
           ],
-          "description": "Короткое объявление над датой"
+          "description": "Короткое объявление над датой",
+          "typography": "h3"
         },
         {
           "id": "hero.date",
@@ -31,7 +33,8 @@
           "selectors": [
             ".hero-date"
           ],
-          "description": "Период свадьбы на первом экране"
+          "description": "Период свадьбы на первом экране",
+          "typography": "h3"
         },
         {
           "id": "hero.place",
@@ -41,7 +44,8 @@
             ".hero-place-desktop",
             ".hero-place-mobile"
           ],
-          "description": "Место проведения"
+          "description": "Место проведения",
+          "typography": "caption"
         },
         {
           "id": "hero.action",
@@ -50,7 +54,8 @@
             ".hero .cta",
             ".hero .hero-cta"
           ],
-          "description": "Переход к приглашению или анкете"
+          "description": "Переход к приглашению или анкете",
+          "typography": "button"
         }
       ]
     },
@@ -73,7 +78,8 @@
             ".nav button",
             ".mvp-compact-nav-link"
           ],
-          "description": "Основное меню сайта"
+          "description": "Основное меню сайта",
+          "typography": "button"
         },
         {
           "id": "nav.language",
@@ -81,7 +87,8 @@
           "selectors": [
             ".mvp-language button"
           ],
-          "description": "Русский / английский"
+          "description": "Русский / английский",
+          "typography": "button"
         },
         {
           "id": "nav.tabs",
@@ -91,7 +98,7 @@
             ".pd-sticky-tabs button"
           ],
           "description": "Выбор 17, 18, 19 или 20 июня",
-          "token": "--w-type-nav"
+          "typography": "button"
         },
         {
           "id": "nav.sticky",
@@ -101,7 +108,8 @@
             ".programme-sticky",
             ".pd-sticky-label"
           ],
-          "description": "Название текущего дня при прокрутке"
+          "description": "Название текущего дня при прокрутке",
+          "typography": "label"
         }
       ]
     },
@@ -119,7 +127,8 @@
           "selectors": [
             ".welcome .welcome-text h2"
           ],
-          "description": "Персональное обращение"
+          "description": "Персональное обращение",
+          "typography": "h2"
         },
         {
           "id": "welcome.call",
@@ -128,7 +137,8 @@
             ".welcome-call",
             ".welcome-text>p"
           ],
-          "description": "Вступительный текст"
+          "description": "Вступительный текст",
+          "typography": "body"
         },
         {
           "id": "welcome.period",
@@ -136,7 +146,8 @@
           "selectors": [
             ".welcome-period"
           ],
-          "description": "Даты в тексте приглашения"
+          "description": "Даты в тексте приглашения",
+          "typography": "body"
         },
         {
           "id": "welcome.date",
@@ -144,7 +155,8 @@
           "selectors": [
             ".welcome-date"
           ],
-          "description": "20 июня"
+          "description": "20 июня",
+          "typography": "h3"
         },
         {
           "id": "welcome.event",
@@ -152,7 +164,8 @@
           "selectors": [
             ".welcome-day-title"
           ],
-          "description": "Торжественная часть"
+          "description": "Торжественная часть",
+          "typography": "h4"
         },
         {
           "id": "welcome.place",
@@ -160,7 +173,8 @@
           "selectors": [
             ".welcome-venue"
           ],
-          "description": "Название площадки"
+          "description": "Название площадки",
+          "typography": "caption"
         },
         {
           "id": "welcome.copy",
@@ -169,7 +183,8 @@
             ".welcome-before",
             ".welcome-closing"
           ],
-          "description": "Приглашение и заключение"
+          "description": "Приглашение и заключение",
+          "typography": "body"
         },
         {
           "id": "welcome.signature",
@@ -177,7 +192,8 @@
           "selectors": [
             ".welcome-signature"
           ],
-          "description": "Подпись пары"
+          "description": "Подпись пары",
+          "typography": "body"
         }
       ]
     },
@@ -197,7 +213,8 @@
           "selectors": [
             "html:not(.programme-view) .program>h2"
           ],
-          "description": "Заголовок программы на главной"
+          "description": "Заголовок программы на главной",
+          "typography": "h2"
         },
         {
           "id": "schedule.date",
@@ -205,7 +222,8 @@
           "selectors": [
             ".day-copy h3"
           ],
-          "description": "Четыре даты в карточках"
+          "description": "Четыре даты в карточках",
+          "typography": "h3"
         },
         {
           "id": "schedule.title",
@@ -213,7 +231,8 @@
           "selectors": [
             ".day-copy p"
           ],
-          "description": "Регистрация, белые ночи, отдых, торжество"
+          "description": "Регистрация, белые ночи, отдых, торжество",
+          "typography": "h4"
         },
         {
           "id": "schedule.place",
@@ -221,7 +240,8 @@
           "selectors": [
             ".day-copy small"
           ],
-          "description": "Место под названием события"
+          "description": "Место под названием события",
+          "typography": "caption"
         }
       ]
     },
@@ -241,7 +261,8 @@
           "selectors": [
             "html.programme-view .hero .hero-text h1"
           ],
-          "description": "Компактная шапка страницы дня"
+          "description": "Компактная шапка страницы дня",
+          "typography": "h4"
         },
         {
           "id": "programme.heading",
@@ -249,7 +270,8 @@
           "selectors": [
             "html.programme-view .program>h2"
           ],
-          "description": "Общее название страницы"
+          "description": "Общее название страницы",
+          "typography": "h2"
         },
         {
           "id": "programme.title",
@@ -257,7 +279,8 @@
           "selectors": [
             ".programme-description h3"
           ],
-          "description": "Главный заголовок конкретного дня"
+          "description": "Главный заголовок конкретного дня",
+          "typography": "h1"
         },
         {
           "id": "programme.date",
@@ -265,7 +288,8 @@
           "selectors": [
             ".programme-description .pd-date"
           ],
-          "description": "Дата под или над названием дня"
+          "description": "Дата под или над названием дня",
+          "typography": "h4"
         },
         {
           "id": "programme.section",
@@ -273,7 +297,8 @@
           "selectors": [
             ".programme-description h4"
           ],
-          "description": "Разделы дня: программа, как добраться"
+          "description": "Разделы дня: программа, как добраться",
+          "typography": "h2"
         },
         {
           "id": "programme.sub",
@@ -282,7 +307,8 @@
             ".programme-description h5",
             ".pd-transport-copy h5"
           ],
-          "description": "Название отдельного пункта или транспорта"
+          "description": "Название отдельного пункта или транспорта",
+          "typography": "h3"
         },
         {
           "id": "programme.body",
@@ -291,7 +317,7 @@
             ".programme-description p:not(.pd-date)"
           ],
           "description": "Вводный и пояснительный текст",
-          "token": "--w-type-body"
+          "typography": "body"
         },
         {
           "id": "programme.fact.label",
@@ -299,7 +325,8 @@
           "selectors": [
             ".pd-fact span"
           ],
-          "description": "Подписи к кратким фактам"
+          "description": "Подписи к кратким фактам",
+          "typography": "caption"
         },
         {
           "id": "programme.fact.value",
@@ -307,7 +334,8 @@
           "selectors": [
             ".pd-fact strong"
           ],
-          "description": "Место, время, формат"
+          "description": "Место, время, формат",
+          "typography": "label"
         },
         {
           "id": "programme.time",
@@ -315,7 +343,8 @@
           "selectors": [
             ".pd-steps time"
           ],
-          "description": "Время отдельных событий"
+          "description": "Время отдельных событий",
+          "typography": "label"
         },
         {
           "id": "programme.link",
@@ -324,7 +353,8 @@
             ".pd-link",
             ".programme-reply"
           ],
-          "description": "Маршруты и переходы"
+          "description": "Маршруты и переходы",
+          "typography": "button"
         },
         {
           "id": "programme.caption",
@@ -332,7 +362,8 @@
           "selectors": [
             ".programme-detail figcaption"
           ],
-          "description": "Подпись под иллюстрациями"
+          "description": "Подпись под иллюстрациями",
+          "typography": "caption"
         }
       ]
     },
@@ -353,7 +384,8 @@
             ".rsvp h2",
             "dialog h2"
           ],
-          "description": "Приглашение ответить"
+          "description": "Приглашение ответить",
+          "typography": "h2"
         },
         {
           "id": "rsvp.copy",
@@ -366,7 +398,8 @@
             ".guest-personal-note",
             ".guest-reg-note"
           ],
-          "description": "Текст о заполнении анкеты"
+          "description": "Текст о заполнении анкеты",
+          "typography": "body"
         },
         {
           "id": "rsvp.question",
@@ -375,7 +408,8 @@
             "#guest-rsvp legend",
             "dialog legend"
           ],
-          "description": "Вопросы и названия групп"
+          "description": "Вопросы и названия групп",
+          "typography": "h4"
         },
         {
           "id": "rsvp.option",
@@ -384,7 +418,8 @@
             "#guest-rsvp label",
             "dialog label"
           ],
-          "description": "Подписи к вариантам ответа"
+          "description": "Подписи к вариантам ответа",
+          "typography": "body"
         },
         {
           "id": "rsvp.field",
@@ -395,7 +430,8 @@
             "#guest-rsvp select",
             "dialog input:not([type=radio]):not([type=checkbox])"
           ],
-          "description": "Текстовые поля и выбор"
+          "description": "Текстовые поля и выбор",
+          "typography": "body"
         },
         {
           "id": "rsvp.date",
@@ -403,7 +439,8 @@
           "selectors": [
             ".guest-date"
           ],
-          "description": "Даты в анкете"
+          "description": "Даты в анкете",
+          "typography": "h4"
         },
         {
           "id": "rsvp.event",
@@ -411,7 +448,8 @@
           "selectors": [
             ".guest-event-text"
           ],
-          "description": "События, на которые можно записаться"
+          "description": "События, на которые можно записаться",
+          "typography": "body"
         },
         {
           "id": "rsvp.action",
@@ -422,7 +460,8 @@
             ".rsvp button",
             "dialog .form-button"
           ],
-          "description": "Подтверждение участия"
+          "description": "Подтверждение участия",
+          "typography": "button"
         },
         {
           "id": "rsvp.note",
@@ -432,9 +471,185 @@
             ".guest-finish",
             ".rsvp output"
           ],
-          "description": "Сообщение после выбора ответа"
+          "description": "Сообщение после выбора ответа",
+          "typography": "body"
         }
       ]
     }
-  ]
+  ],
+  "typography": [
+    {
+      "id": "h1",
+      "label": "H1",
+      "description": "Главный заголовок страницы",
+      "sample": "Никита и Кристина",
+      "properties": {
+        "font-family": "\"Cormorant Garamond\",serif",
+        "font-weight": "500",
+        "font-style": "normal",
+        "line-height": "1.08",
+        "letter-spacing": "-0.025em"
+      },
+      "desktop": {
+        "font-size": "88px"
+      },
+      "mobile": {
+        "font-size": "60px"
+      }
+    },
+    {
+      "id": "h2",
+      "label": "H2",
+      "description": "Заголовок крупного раздела",
+      "sample": "Программа",
+      "properties": {
+        "font-family": "\"Cormorant Garamond\",serif",
+        "font-weight": "500",
+        "font-style": "normal",
+        "line-height": "1.12",
+        "letter-spacing": "-0.02em"
+      },
+      "desktop": {
+        "font-size": "64px"
+      },
+      "mobile": {
+        "font-size": "44px"
+      }
+    },
+    {
+      "id": "h3",
+      "label": "H3",
+      "description": "Подраздел или дата события",
+      "sample": "20 июня",
+      "properties": {
+        "font-family": "\"Cormorant Garamond\",serif",
+        "font-weight": "600",
+        "font-style": "normal",
+        "line-height": "1.15",
+        "letter-spacing": "-0.012em"
+      },
+      "desktop": {
+        "font-size": "36px"
+      },
+      "mobile": {
+        "font-size": "32px"
+      }
+    },
+    {
+      "id": "h4",
+      "label": "H4",
+      "description": "Название карточки, вопрос, небольшой заголовок",
+      "sample": "Свадебный банкет",
+      "properties": {
+        "font-family": "\"Cormorant Garamond\",serif",
+        "font-weight": "600",
+        "font-style": "normal",
+        "line-height": "1.2",
+        "letter-spacing": "0em"
+      },
+      "desktop": {
+        "font-size": "28px"
+      },
+      "mobile": {
+        "font-size": "24px"
+      }
+    },
+    {
+      "id": "body",
+      "label": "Body",
+      "description": "Основной текст и пояснения",
+      "sample": "Будем рады видеть вас рядом.",
+      "properties": {
+        "font-family": "\"Georgia\",serif",
+        "font-weight": "400",
+        "font-style": "normal",
+        "line-height": "1.55",
+        "letter-spacing": "0em"
+      },
+      "desktop": {
+        "font-size": "20px"
+      },
+      "mobile": {
+        "font-size": "18px"
+      }
+    },
+    {
+      "id": "caption",
+      "label": "Caption",
+      "description": "Подписи, места, пояснения второго уровня",
+      "sample": "Александровский парк",
+      "properties": {
+        "font-family": "\"Georgia\",serif",
+        "font-weight": "400",
+        "font-style": "normal",
+        "line-height": "1.4",
+        "letter-spacing": "0em"
+      },
+      "desktop": {
+        "font-size": "16px"
+      },
+      "mobile": {
+        "font-size": "16px"
+      }
+    },
+    {
+      "id": "button",
+      "label": "Button",
+      "description": "Кнопки, ссылки и навигация",
+      "sample": "Подтвердить участие",
+      "properties": {
+        "font-family": "\"Georgia\",serif",
+        "font-weight": "400",
+        "font-style": "normal",
+        "line-height": "1.25",
+        "letter-spacing": "0em"
+      },
+      "desktop": {
+        "font-size": "18px"
+      },
+      "mobile": {
+        "font-size": "16px"
+      }
+    },
+    {
+      "id": "label",
+      "label": "Label",
+      "description": "Подписи полей, время и краткие значения",
+      "sample": "14:00",
+      "properties": {
+        "font-family": "\"Georgia\",serif",
+        "font-weight": "600",
+        "font-style": "normal",
+        "line-height": "1.35",
+        "letter-spacing": "0em"
+      },
+      "desktop": {
+        "font-size": "18px"
+      },
+      "mobile": {
+        "font-size": "16px"
+      }
+    }
+  ],
+  "fallbackTypography": {
+    "h1": "h1",
+    "h2": "h2",
+    "h3": "h3",
+    "h4": "h4",
+    "h5": "h4",
+    "h6": "h4",
+    "p": "body",
+    "li": "body",
+    "small": "caption",
+    "figcaption": "caption",
+    "button": "button",
+    "a": "button",
+    "label": "label",
+    "legend": "h4",
+    "input": "body",
+    "select": "body",
+    "textarea": "body",
+    "time": "label",
+    "output": "body"
+  }
 }
