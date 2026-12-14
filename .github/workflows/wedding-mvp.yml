@@ -297,10 +297,16 @@ jobs:
               outcomes=dict(pool.map(prepare,photos))
           assert outcomes['17'], 'Maryino day card must use a real activity photograph'
           activity_photos={
-              'maryino-carriage.jpg':'https://maryino.events/sites/default/files/styles/promo/public/images/products/27-07-23/2021-05-14-4-2000x1200_0.jpg?itok=vl9ETd2V',
-              'maryino-farm.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/6.jpg',
-              'maryino-alpacas.jpg':'https://usadbamaryino.ru/sites/default/files/images/blog/boas55jbono.jpg',
-              'maryino-ostriches.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/13.jpg'
+              'maryino-park-pergola.jpg':'https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm',
+              'maryino-park-bridge.jpg':'https://usadbamaryino.ru/sites/default/files/images/single/20170811_190822.jpg',
+              'maryino-palace-salon.jpg':'https://usadbamaryino.ru/sites/default/files/images/video/9.jpg',
+              'maryino-palace-corridor.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/083.jpg',
+              'maryino-alpacas.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/6928b330-0ee4-47d1-ae1a-ce49c2fc0474.jpg',
+              'maryino-ostriches.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/13.jpg',
+              'maryino-carriage-ride.jpg':'https://maryino.events/sites/default/files/styles/promo/public/images/products/27-07-23/2021-05-14-4-2000x1200_0.jpg?itok=vl9ETd2V',
+              'maryino-carriage-palace.jpg':'https://usadbamaryino.ru/sites/default/files/images/photogallery/030_1.jpg',
+              'maryino-hunting-hall.jpg':'https://img.arendazala.net/9eXr85yOeUwq44rS1VbYv2iO17djEU47fUAjXXMjj6xVe5T1W14B72E7GVSLPxkze7HE0UjM-i8laRh7Wj4IVUjzT86lm9Ssrm0x7A%3Dw956-h546-n-l95-rw',
+              'maryino-tea-room.jpg':'https://s.restorating.ru/places/3840x2160/places/26921/5b83ede38eb93.jpg'
           }
           def prepare_activity(item):
               name,url=item
@@ -347,17 +353,22 @@ jobs:
               html=re.sub(r'src="assets/bridge\.png(?=[?" ])','src="assets/bridge-panorama-v5.png',html)
               assert 'src="assets/bridge-panorama-v5.png' in html, 'Panorama replacement missing'
 
-              if name=='index.html':
-                  credits=[]
-                  for day,ok in outcomes.items():
-                      if not ok:continue
-                      _,source,author,lic,licurl,alt=photos[day]
-                      credits.append(f'<li>{day}.06 — <a href="{escape(source,quote=True)}">{escape(author)}</a> · <a href="{licurl}">{lic}</a> <span lang="ru">(размер и кадрирование)</span><span lang="en">(resized and cropped)</span></li>')
-                  if credits:
-                      details='<details class="mvp-overview-photo-credits"><summary><span lang="ru">Источники фотографий</span><span lang="en">Photo credits</span></summary><ul>'+''.join(credits)+'</ul></details>'
-                      html=html.replace('</body>',details+'</body>',1)
+              html=re.sub(r'<details\b[^>]*class="[^"]*mvp-overview-photo-credits[^"]*"[^>]*>.*?</details>','',html,flags=re.S)
               f.write_text(html)
           PY
+          cat >> _mvp/style.css <<'CSS'
+          /* Wedding-wide heading scale: clearer hierarchy on both desktop and mobile. */
+          .hero h1{font-size:clamp(58px,6.8vw,96px)!important;line-height:.98!important}
+          .welcome .welcome-text h2{font-size:clamp(52px,6.4cqw,88px)!important;line-height:1.03!important}
+          .program>h2,#reply h2,.rsvp h2{font-size:clamp(44px,4.8vw,68px)!important;line-height:1.06!important}
+          .day-copy h3{font-size:clamp(34px,3.8vw,50px)!important;line-height:1.06!important}
+          @media(max-width:700px){
+            .hero h1{font-size:clamp(52px,14cqw,72px)!important}
+            .welcome .welcome-text h2{font-size:clamp(46px,12cqw,60px)!important;line-height:1.05!important}
+            .program>h2,#reply h2,.rsvp h2{font-size:clamp(38px,10cqw,50px)!important}
+            .day-copy h3{font-size:clamp(30px,8cqw,40px)!important}
+          }
+          CSS
           node --check _mvp/script.js
           printf '{"revision":"%s","mode":"separate-mvp"}\n' "${GITHUB_SHA:0:12}" > _mvp/version.json
       - name: Browser test desktop and mobile before deployment
@@ -389,10 +400,14 @@ jobs:
                 const min=matchMedia('(max-width:700px)').matches?16:14;
                 const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                 const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',size:getComputedStyle(e).fontSize}));
-                return {bad:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src),overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls]};
+                const size=e=>e?parseFloat(getComputedStyle(e).fontSize):null;
+                return {bad:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src),overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],credits:document.querySelectorAll('.mvp-overview-photo-credits').length,headings:{hero:size(document.querySelector('.hero h1')),welcome:size(document.querySelector('.welcome .welcome-text h2')),programme:size(document.querySelector('.program>h2')),day:size(document.querySelector('.day-copy h3')),rsvp:size(document.querySelector('#reply h2'))}};
               });
               assert.deepEqual(report.bad,[]);
               assert.equal(report.overflow,false);
+              assert.equal(report.credits,0,'photo source labels removed from homepage');
+              const hmin=name==='mobile'?{hero:52,welcome:46,programme:38,day:30,rsvp:38}:{hero:58,welcome:50,programme:44,day:34,rsvp:44};
+              for(const [key,min] of Object.entries(hmin))if(report.headings[key]!==null)assert.ok(report.headings[key]>=min,JSON.stringify(report.headings));
               assert.deepEqual(report.small,[],name+' has text below the minimum type size');
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.mvp-locations,.mvp-location-grid,iframe[src*="yandex.ru/map-widget"]').length),0,'No standalone map section on the homepage');
               assert.deepEqual(await p.$eval('.mvp-compact-nav-link',nodes=>nodes.map(e=>e.textContent.trim())),['Главная','Программа','Ответить']);
@@ -806,12 +821,12 @@ jobs:
                 await p.waitForSelector('.pd-transport-card');
                 assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),day,'selected day must match query');
                 await p.evaluate(()=>{for(const i of document.querySelectorAll('.pd-photo img'))i.loading='eager'});
-                await p.waitForFunction(()=>[...document.querySelectorAll('.pd-activity-photos img[data-photo-source^="assets/"]')].every(i=>i.complete&&i.naturalWidth>0),{timeout:15000});
+                await p.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.pd-activity-photos img[data-photo-source^="assets/"]')];return imgs.length===10&&imgs.every(i=>i.complete&&i.naturalWidth>0)},{timeout:20000});
                 const detail=await p.evaluate(()=>{
                   const min=matchMedia('(max-width:700px)').matches?16:14;
                   const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                   const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,size:getComputedStyle(e).fontSize}));
-                  return {text:document.querySelector('.programme-description').innerText,transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),captions:document.querySelectorAll('.pd-photo figcaption').length,transportStyle:[...document.querySelectorAll('.pd-transport-card')].map(e=>({background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,iconBorder:getComputedStyle(e.querySelector('.pd-transport-icon')).borderTopWidth}))};
+                  return {text:document.querySelector('.programme-description').innerText,transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),activityCounts:[...document.querySelectorAll('.pd-activity')].map(e=>({name:e.dataset.activity,photos:e.querySelectorAll('.pd-photo img').length})),captions:document.querySelectorAll('.pd-photo figcaption').length,credits:document.querySelectorAll('.pd-photo-credits,.mvp-overview-photo-credits').length,headings:{h3:parseFloat(getComputedStyle(document.querySelector('.programme-description h3')).fontSize),h4:parseFloat(getComputedStyle(document.querySelector('.pd-section h4')).fontSize),h5:parseFloat(getComputedStyle(document.querySelector('.pd-activity h5')).fontSize)},iconFont:document.fonts.check('30px "Material Symbols Rounded"'),icons:[...document.querySelectorAll('.pd-transport-icon')].map(e=>e.textContent.trim())};
                 });
                 assert.match(detail.text,/Как добраться/,'day '+day+' must explain transport');
                 assert.ok(detail.transport>=3,'day '+day+' must have transport options');
@@ -822,13 +837,17 @@ jobs:
                 assert.equal(detail.captions,0,'no visible photo captions');
                 assert.ok(detail.transportStyle.every(x=>x.background==='rgba(0, 0, 0, 0)'&&x.radius==='0px'&&x.iconBorder==='0px'),'transport is a plain list');
                 if(day==='17'){
-                  assert.equal(detail.images.length,5,'restore three original photos and add two activity photos');
-                  assert.match(detail.images[0].src,/Special:FilePath/);
-                  assert.deepEqual(detail.images.map(x=>x.activity),[null,'park','park','farm','carriage']);
-                  assert.match(detail.images[1].src,/Pergola_in_park/);
-                  assert.match(detail.images[2].src,/Rosarium_in_Maryino/);
-                  assert.equal(detail.images[3].src,'assets/maryino-alpacas.jpg');
-                  assert.equal(detail.images[4].src,'assets/maryino-carriage.jpg');
+                  assert.equal(detail.images.length,10,'exactly ten activity photos');
+                  assert.deepEqual(detail.images.map(x=>x.activity),['park','park','palace','palace','farm','farm','carriage','carriage','cafe','cafe']);
+                  assert.deepEqual(detail.activityCounts.map(x=>[x.name,x.photos]),[['park',2],['palace',2],['farm',2],['carriage',2],['cafe',2]]);
+                  assert.ok(detail.images.every(x=>x.src.startsWith('assets/maryino-')),'all Maryino photos are local and cached');
+                  assert.equal(detail.captions,0,'no visible photo captions');
+                  assert.equal(detail.credits,0,'photo source labels removed');
+                  assert.ok(detail.headings.h3>=(name==='mobile'?50:54),JSON.stringify(detail.headings));
+                  assert.ok(detail.headings.h4>=(name==='mobile'?38:42),JSON.stringify(detail.headings));
+                  assert.ok(detail.headings.h5>=(name==='mobile'?27:30),JSON.stringify(detail.headings));
+                  assert.equal(detail.iconFont,true,'Material Symbols Rounded font must load');
+                  assert.ok(detail.icons.every(x=>/^(directions_car|local_taxi|train|directions_bus|subway|tram|directions_walk)$/.test(x)),'real filled transport icons');
                 }
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-mobile.png',fullPage:true});
               }
@@ -928,7 +947,7 @@ jobs:
             curl -fsSL --retry 3 --max-time 20 "$BASE/$page?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$page"
             cmp "/tmp/mvp-live-$page" "_mvp/$page"
           done
-          for asset in maryino-carriage.jpg maryino-farm.jpg maryino-alpacas.jpg maryino-ostriches.jpg; do
+          for asset in maryino-park-pergola.jpg maryino-park-bridge.jpg maryino-palace-salon.jpg maryino-palace-corridor.jpg maryino-alpacas.jpg maryino-ostriches.jpg maryino-carriage-ride.jpg maryino-carriage-palace.jpg maryino-hunting-hall.jpg maryino-tea-room.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
