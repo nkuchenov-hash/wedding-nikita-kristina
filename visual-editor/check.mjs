@@ -7,7 +7,7 @@ try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
  await p.goto('https://nikitakristina.ru/mvp/editor/index.html',{waitUntil:'domcontentloaded'});
- await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.hero-text h1')),{timeout:45000});
+ await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.documentElement?.dataset.visualEditorReady==='true'&&document.getElementById(d).contentDocument?.querySelector('.hero-text h1')),{timeout:45000});
  await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))});
  const click=async(d,q)=>{await p.evaluate(({d,q})=>{const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);e.scrollIntoView({block:'center',behavior:'instant'});e.click()},{d,q})};
  const snap=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{const doc=document.getElementById(d).contentDocument,c=doc.defaultView.getComputedStyle(doc.querySelector('.hero-text h1'));return[d,{family:c.fontFamily,weight:c.fontWeight,size:c.fontSize,style:c.fontStyle,line:c.lineHeight}]})));
@@ -22,7 +22,7 @@ try {
  assert.match(await p.$eval('#catalog',e=>e.textContent),/Имена пары/);
  await p.click('#mode-edit');
  await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
- await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')));
+ await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.documentElement?.dataset.visualEditorReady==='true'&&document.getElementById(d).contentDocument?.querySelector('.programme-description h3')));
  await click('desktop','.programme-description h3');
  assert.match(await p.$eval('#selection',e=>e.textContent),/Страница программы.*Название дня/s);
  await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
