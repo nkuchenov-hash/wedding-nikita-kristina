@@ -146,6 +146,39 @@ jobs:
             assert.ok(layout.gap>=0&&layout.gap<24&&Math.abs(layout.extra)<4,JSON.stringify(layout));
             await p.click('#reset');
             await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')&&!document.getElementById(d).contentDocument.querySelector('.programme-description h3').dataset.labOriginal));
+            // Reproduce the reported regression: start with the actual current site,
+            // then move only the line-height control without changing any other typography.
+            await p.reload({waitUntil:'domcontentloaded'});
+            await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')));
+            await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))});
+            await p.waitForFunction(()=>document.querySelector('#preview-diagnostics').textContent.includes('Телефон:'));
+            const snapshot=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{
+              const doc=document.getElementById(d).contentDocument;
+              const selectors=['.programme-description h3','.program>h2','.programme-description h5','.programme-description .pd-lead'];
+              return [d,selectors.map(q=>{const el=doc.querySelector(q),c=doc.defaultView.getComputedStyle(el);return {family:c.fontFamily,weight:c.fontWeight,style:c.fontStyle,size:c.fontSize,tracking:c.letterSpacing,synthesis:c.fontSynthesis,line:c.lineHeight}})]
+            })));
+            const original=await snapshot();
+            await p.click('[data-edit="mobile"]');
+            await set('#title-line','1.55');
+            const edited=await snapshot();
+            const strip=({line,...rest})=>rest;
+            assert.deepEqual(edited.desktop,original.desktop,'Desktop must remain unchanged');
+            assert.deepEqual(strip(edited.mobile[0]),strip(original.mobile[0]),'Only mobile title line-height may change');
+            assert.deepEqual(edited.mobile.slice(1),original.mobile.slice(1),'Other roles must remain unchanged');
+            assert.notEqual(edited.mobile[0].line,original.mobile[0].line);
+            assert.ok(Math.abs(parseFloat(edited.mobile[0].line)/parseFloat(edited.mobile[0].size)-1.55)<.02);
+            await set('#title-line','1.25');
+            const dragged=await snapshot();
+            assert.deepEqual(strip(dragged.mobile[0]),strip(original.mobile[0]));
+            assert.ok(Math.abs(parseFloat(dragged.mobile[0].line)/parseFloat(dragged.mobile[0].size)-1.25)<.02);
+            await p.click('[data-preset="5"]');
+            const presetBefore=await snapshot();
+            await set('#title-line','1.45');
+            const presetAfter=await snapshot();
+            assert.deepEqual(strip(presetBefore.mobile[0]),strip(presetAfter.mobile[0]),'Changing line-height must preserve preset font');
+            assert.deepEqual(presetAfter.desktop,presetBefore.desktop);
+            assert.ok(Math.abs(parseFloat(presetAfter.mobile[0].line)/parseFloat(presetAfter.mobile[0].size)-1.45)<.02);
+            console.log('LINE_HEIGHT_ISOLATION_OK',JSON.stringify({original,edited,dragged,presetBefore,presetAfter}));
             console.log('REAL_WEDDING_PREVIEW_TEST_OK',JSON.stringify({initial,changed,section,changedDay,layout}));
           }finally{await browser.close()}
           JS
