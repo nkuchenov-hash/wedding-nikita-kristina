@@ -794,12 +794,12 @@ jobs:
                 await p.waitForSelector('.pd-transport-card');
                 assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),day,'selected day must match query');
                 await p.evaluate(()=>{for(const i of document.querySelectorAll('.pd-photo img'))i.loading='eager'});
-                await p.waitForFunction(()=>[...document.querySelectorAll('.pd-photo img')].every(i=>i.complete&&i.naturalWidth>0),{timeout:15000});
+                await p.waitForFunction(()=>[...document.querySelectorAll('.pd-activity-photos img[data-photo-source^="assets/"]')].every(i=>i.complete&&i.naturalWidth>0),{timeout:15000});
                 const detail=await p.evaluate(()=>{
                   const min=matchMedia('(max-width:700px)').matches?16:14;
                   const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                   const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,size:getComputedStyle(e).fontSize}));
-                  return {text:document.querySelector('.programme-description').innerText,transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>i.getAttribute('src'))};
+                  return {text:document.querySelector('.programme-description').innerText,transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),captions:document.querySelectorAll('.pd-photo figcaption').length,transportStyle:[...document.querySelectorAll('.pd-transport-card')].map(e=>({background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,iconBorder:getComputedStyle(e.querySelector('.pd-transport-icon')).borderTopWidth}))};
                 });
                 assert.match(detail.text,/Как добраться/,'day '+day+' must explain transport');
                 assert.ok(detail.transport>=3,'day '+day+' must have transport options');
@@ -807,7 +807,17 @@ jobs:
                 assert.equal(detail.overflow,false,'day '+day+' horizontal overflow');
                 assert.deepEqual(detail.small,[],'day '+day+' has text below the minimum type size');
                 assert.doesNotMatch(detail.text,/не гарантирует|does not guarantee ceremony access/i,'unsupported ticket-registration claim remains');
-                if(day==='17')assert.ok(detail.images.length>=4&&detail.images.every(src=>/maryino-(carriage|farm|alpacas|ostriches)\.jpg/.test(src||'')),JSON.stringify(detail.images));
+                assert.equal(detail.captions,0,'no visible photo captions');
+                assert.ok(detail.transportStyle.every(x=>x.background==='rgba(0, 0, 0, 0)'&&x.radius==='0px'&&x.iconBorder==='0px'),'transport is a plain list');
+                if(day==='17'){
+                  assert.equal(detail.images.length,5,'restore three original photos and add two activity photos');
+                  assert.match(detail.images[0].src,/Special:FilePath/);
+                  assert.deepEqual(detail.images.map(x=>x.activity),[null,'park','park','farm','carriage']);
+                  assert.match(detail.images[1].src,/Pergola_in_park/);
+                  assert.match(detail.images[2].src,/Rosarium_in_Maryino/);
+                  assert.equal(detail.images[3].src,'assets/maryino-alpacas.jpg');
+                  assert.equal(detail.images[4].src,'assets/maryino-carriage.jpg');
+                }
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-mobile.png',fullPage:true});
               }
               await p.close();
