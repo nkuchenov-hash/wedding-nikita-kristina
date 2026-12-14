@@ -130,8 +130,26 @@ html.programme-view body .programme-detail .pd-section>h4{
   travel.append(el('p','pd-transport-note',L(d[4])));
  }
  const end=el('div','pd-end');end.append(el('p','',selected==='20'?t('Очень ждём тебя на нашем главном празднике!','We can’t wait to see you at our main celebration!'):t('В общем свадебном чате можно будет познакомиться, найти компанию и узнать актуальные планы.','In our wedding group chat you’ll be able to meet other guests, find company and get the latest plans.')));const reply=el('a','programme-reply',t('К анкете','RSVP'));reply.href=url('./',null,'guest-rsvp');reply.onclick=e=>{e.preventDefault();go('./',null,'guest-rsvp')};end.append(reply);article.append(end);
+ fitProgrammeTitle();
  document.title=L(d[0])+' · '+t('Никита и Кристина','Nikita & Kristina');
  }
+
+ // Keep the large display scale unless a nonbreaking word group exceeds its actual column.
+ function fitProgrammeTitle(){
+   const h=article.querySelector('.pd-hero h3');
+   if(!h||!h.clientWidth)return;
+   h.style.removeProperty('font-size');
+   const original=parseFloat(getComputedStyle(h).fontSize),r=h.getBoundingClientRect();
+   const range=document.createRange();range.selectNodeContents(h);
+   const fits=()=>[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3);
+   let size=original;
+   const minimum=matchMedia('(max-width:700px)').matches?50:56;
+   while(!fits()&&size>minimum){size=Math.max(minimum,size-1);h.style.setProperty('font-size',size+'px','important')}
+   if(!fits())h.style.setProperty('overflow-wrap','anywhere','important');else h.style.removeProperty('overflow-wrap');
+ }
+ const titleResize=new ResizeObserver(()=>fitProgrammeTitle());titleResize.observe(panel);
+ window.addEventListener('resize',fitProgrammeTitle,{passive:true});
+ document.fonts.ready.then(fitProgrammeTitle);
  function selectDay(day,notify){if(!dates.includes(day))return;selected=day;const u=new URL(location.href);u.searchParams.set('day',day);history.replaceState(null,'',u);render();if(notify&&window.parent!==window&&typeof window.parent.syncWeddingDay==='function')window.parent.syncWeddingDay(day,window)}
  window.setWeddingProgrammeDay=day=>selectDay(day,false);render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
