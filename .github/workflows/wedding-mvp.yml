@@ -802,6 +802,15 @@ jobs:
                     return {width:innerWidth,textBottom:text.bottom,placeBottom:place.bottom,skyTop:sky.top,skyBottom:sky.bottom,ctaTop:cta.top,ctaBottom:cta.bottom,heroBottom:hero.bottom,ctaLeft:cta.left,ctaRight:cta.right,overflow:document.documentElement.scrollWidth>innerWidth};
                   });
                   console.log('MOBILE_HERO_LAYOUT',JSON.stringify(m));
+                  const transition=await p.evaluate(()=>{
+                    const r=s=>document.querySelector(s).getBoundingClientRect();
+                    const hero=r('.hero-approved'),cta=r('.hero-cta'),photo=r('.welcome-card-estate');
+                    // The raster-like curved edge rises about four pixels near the center.
+                    const edge=hero.bottom-4;
+                    return {width:innerWidth,above:edge-cta.bottom,below:photo.top-edge,sectionTop:r('.welcome').top-hero.bottom,photoTop:photo.top-hero.bottom};
+                  });
+                  console.log('MOBILE_HERO_WELCOME_TRANSITION',JSON.stringify(transition));
+                  assert.ok(transition.above>=20&&transition.above<=28&&transition.below>=18&&transition.below<=30&&Math.abs(transition.above-transition.below)<=6,JSON.stringify(transition));
                   await p.evaluate(()=>document.fonts.ready);
                   const typography=await p.evaluate(()=>[...document.querySelectorAll('.hero-announcement,.hero-date,.hero-place,.hero-place-mobile,.hero-cta,.welcome-text p,.day-copy h3,.day-copy p,.day-copy small:not(.empty-location),.rsvp p,.rsvp-cta')].map(e=>[e.className||e.tagName,parseFloat(getComputedStyle(e).fontSize)]));
                   assert.ok(typography.every(([,size])=>size>=16),JSON.stringify(typography));
