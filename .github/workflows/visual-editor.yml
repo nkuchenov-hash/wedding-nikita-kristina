@@ -1,0 +1,58 @@
+name: Publish visual editor beside actual wedding site
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'visual-editor/**'
+      - '.github/workflows/visual-editor.yml'
+      - 'design-system/components.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wedding-visual-editor
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare editor with shared component registry and font files
+        run: |
+          set -euo pipefail
+          mkdir -p _editor
+          cp visual-editor/index.html visual-editor/editor.css visual-editor/editor.js design-system/components.json _editor/
+          # Reuse the existing local Cyrillic font build.
+          bash typography-lab/build-pages.sh
+          cp -a _type-lab/fonts _editor/fonts
+          printf '%s\n' "${GITHUB_SHA:0:12}" > _editor/version.txt
+          node --check _editor/editor.js
+      - name: Publish only editor subdirectory
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$USERNAME" && test -n "$SSH_KEY" && test -n "$HOST_KEYS" && test -n "$DESTINATION"
+          [[ "$DESTINATION" == /var/www/* ]]
+          PORT=${PORT:-22}
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp/editor'"
+          rsync --archive --delete --no-perms --omit-dir-times --rsh "ssh $SSH_OPTS" _editor/ "$USERNAME@$HOST:$DESTINATION/mvp/editor/"
+      - name: Verify actual editor and real site in browser
+        run: |
+          set -euo pipefail
+          BASE=https://nikitakristina.ru/mvp/editor
+          curl -fsSL --retry 3 "$BASE/version.txt?v=${GITHUB_SHA:0:12}" | grep -Fxq "${GITHUB_SHA:0:12}"
+          curl -fsSL "$BASE/index.html" | grep -q 'Дизайн-система'
+          cp visual-editor/check.mjs /tmp/wedding-type-fonts/visual-check.mjs
+          node /tmp/wedding-type-fonts/visual-check.mjs
