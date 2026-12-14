@@ -613,11 +613,11 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
  if(!hero)return;
  const style=document.createElement('style');
  style.textContent=`
- :root{--w-header-surface:rgba(38,59,32,.88);--w-header-ink:#fff9ed;--w-header-height:68px}
+ :root{--w-header-surface:rgba(38,53,17,.65);--w-header-ink:#fff9ed;--w-header-height:68px}
  html{scroll-padding-top:calc(var(--w-header-height) + var(--w-space-sm,8px))}
  html body .wedding-site-header,html.programme-view body .pd-sitebar,html.programme-view body .pd-sitebar.pd-scrolled{
    background:var(--w-header-surface)!important;color:var(--w-header-ink)!important;
-   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #fff9ed24!important;
+   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:0!important;
  }
  html body .wedding-site-header{
    position:fixed!important;inset:0 0 auto!important;z-index:100!important;box-sizing:border-box;
@@ -634,6 +634,27 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
    position:absolute!important;inset:auto var(--w-space-gutter,56px) auto auto!important;display:flex!important;
    align-items:center!important;gap:2px!important;padding:3px!important;margin:0!important;border:1px solid #fff9ed66!important;
    border-radius:999px!important;background:transparent!important;color:inherit!important;box-shadow:none!important;transform:none!important;
+ }
+ /* The full-width header surface starts only after scrolling the homepage. */
+ html:not(.programme-view) body .wedding-site-header:not(.is-scrolled){
+   background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+   border:0!important;box-shadow:none!important;pointer-events:none;
+ }
+ html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) :is(nav,button,.mvp-language){pointer-events:auto}
+ html:not(.programme-view) body .wedding-site-header.is-scrolled{
+   clip-path:polygon(0 0,100% 0,100% 96%,95% 95%,90% 94%,85% 94%,80% 95%,75% 97%,70% 98%,65% 98%,60% 97%,55% 95%,50% 94%,45% 94%,40% 95%,35% 97%,30% 98%,25% 99%,20% 98%,15% 96%,10% 95%,5% 95%,0 96%);
+ }
+ @media(min-width:701px){
+   html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) nav.nav{
+     position:absolute!important;inset:auto!important;top:3.1svh!important;left:47%!important;
+     gap:clamp(12px,2.4vw,36px)!important;
+   }
+   html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) .mvp-language{
+     inset:auto!important;top:3.1svh!important;right:2.5%!important;
+   }
+ }
+ @media(min-width:701px) and (max-width:1100px){
+   html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) nav.nav{left:42%!important;gap:12px!important}
  }
  html body .wedding-site-header button.menu{display:none!important}
  html body .wedding-site-header :is(a,button):focus-visible{outline:2px solid #fff9ed;outline-offset:3px}
@@ -652,11 +673,11 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
    html.programme-view body .hero::before{
      content:''!important;display:block!important;position:absolute!important;inset:0 0 auto!important;
      height:var(--w-header-height)!important;z-index:3!important;pointer-events:none;
-     background:var(--w-header-surface)!important;backdrop-filter:blur(12px);
+     background:var(--w-header-surface)!important;backdrop-filter:blur(8px);
    }
    html.programme-view body .programme-sticky:not([hidden]){
-     background:var(--w-header-surface)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-     border-bottom:1px solid #fff9ed24!important;color:var(--w-header-ink)!important;
+     background:var(--w-header-surface)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+     border-bottom:0!important;color:var(--w-header-ink)!important;
    }
    html.programme-view body .programme-sticky .pd-sticky-green{background:none!important;color:var(--w-header-ink)!important}
    html.programme-view body .programme-sticky .pd-sticky-tabs{background:none!important;color:var(--w-header-ink)!important}
@@ -673,6 +694,8 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
  if(!nav||!language||!menu)return;
  const header=document.createElement('header');header.className='wedding-site-header';
  document.body.prepend(header);header.append(nav,language,menu);
+ const syncHeader=()=>header.classList.toggle('is-scrolled',window.scrollY>16);
+ window.addEventListener('scroll',syncHeader,{passive:true});window.addEventListener('pageshow',syncHeader);syncHeader();
  nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация');
  new MutationObserver(()=>nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация')).observe(root,{attributes:true,attributeFilter:['lang']});
 })();
