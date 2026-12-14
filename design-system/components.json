@@ -170,7 +170,7 @@
           "selectors": [
             ".welcome-date"
           ],
-          "description": "20 июня",
+          "description": "Дата главного дня, главный визуальный акцент приглашения",
           "typography": "h3"
         },
         {

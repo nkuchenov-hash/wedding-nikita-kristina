@@ -181,6 +181,9 @@
     }else{
       setWelcome('.welcome-before','А до торжества — белые ночи, встречи, прогулки и время, которое мы сможем провести вместе.','Before the celebration: White Nights, get-togethers, walks and time together.');
     }
+    const before=invitation.querySelector('.welcome-before'),prefix=en?'Before the celebration:':'А до торжества —';
+    const tail=before.textContent.slice(prefix.length),em=document.createElement('strong');
+    em.textContent=prefix;before.replaceChildren(em,document.createTextNode(tail));
     setWelcome('.welcome-closing',single?'Очень ждём тебя!':'Очень ждём вас!',"We can't wait to see you!");
     setWelcome('.welcome-signature','Никита и Кристина','Nikita & Kristina');
     const detailUrl=new URL('program.html?day=17',location.href);

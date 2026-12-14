@@ -748,3 +748,30 @@ html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img
   clip-path:var(--card-photo-image-clip)!important;object-fit:cover!important;
   filter:none!important;
 }
+
+/* Selected composition 04: same artwork, less visual weight; date is the main accent. */
+html:not(.programme-view) body .program :is(.program-right,.program-branch,.programme-right-branch,img[src*="program-right"]){display:none!important;visibility:hidden!important}
+html:not(.programme-view) body .welcome .welcome-grid{grid-template-columns:42% 58%!important;align-items:center!important}
+html:not(.programme-view) body .welcome .welcome-text{width:91%!important;max-width:740px!important}
+html:not(.programme-view) body .welcome .welcome-text h2{margin-bottom:var(--w-space-md,16px)!important}
+html:not(.programme-view) body .welcome .welcome-text>.divider{margin:0 auto var(--w-space-md,16px)!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{gap:var(--w-space-md,16px)!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{margin-block:0!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
+ width:100%;margin:var(--w-space-sm,8px) 0!important;padding:var(--w-space-lg,24px) 0!important;
+ border-top:1px solid #9fa58c66!important;border-bottom:1px solid #9fa58c66!important;gap:0!important
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+ --w-layout-font-scale:1.75;font-size:var(--w-type-h2-font-size,64px)!important;margin:0 0 var(--w-space-control,12px)!important;line-height:1.05!important
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date::before{display:none!important;content:none!important}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+ --w-layout-font-scale:1.14;margin:0 0 var(--w-space-sm,8px)!important
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-before strong{font-weight:700!important;color:inherit!important;font-size:inherit!important;font-family:inherit!important}
+@media(max-width:700px){
+ html:not(.programme-view) body .welcome .welcome-grid{grid-template-columns:1fr!important}
+ html:not(.programme-view) body .welcome .welcome-collage{width:82%!important;max-width:440px!important}
+ html:not(.programme-view) body .welcome .welcome-text{width:92%!important;margin-top:var(--w-space-group,40px)!important}
+ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.25;font-size:40px!important}
+}

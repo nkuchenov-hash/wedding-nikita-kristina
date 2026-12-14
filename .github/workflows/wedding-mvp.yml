@@ -903,6 +903,8 @@ jobs:
               assert.doesNotMatch(welcomeInvitation.pre,/регистрация/);
               assert.equal(welcomeInvitation.closing,'Очень ждём тебя!');
               assert.equal(welcomeInvitation.overflow,false);
+              assert.ok(await p.$eval('.welcome-before strong',e=>parseInt(getComputedStyle(e).fontWeight)>=700&&e.textContent==='А до торжества —'));
+              assert.equal(await p.evaluate(()=>[...document.querySelectorAll('.program img[src*="program-right"],.program .program-right')].filter(e=>e.getClientRects().length).length),0);
               console.log('PERSONAL_WELCOME_OK',JSON.stringify(welcomeInvitation));
               const welcomeRhythm=await p.evaluate(()=>{
                 const rect=e=>e.getBoundingClientRect(),greeting=document.querySelector('.welcome-text h2'),collage=document.querySelector('.welcome-collage'),inv=document.querySelector('.welcome-invitation');
@@ -925,8 +927,8 @@ jobs:
                 return {date:parseFloat(getComputedStyle(date).fontSize),greeting:parseFloat(getComputedStyle(greeting).fontSize),highlight:getComputedStyle(date,'::before').display,pinGap:t.left-i.right,pinOffset:Math.abs((i.top+i.bottom-t.top-t.bottom)/2),mobile:innerWidth<=700};
               });
               console.log('WELCOME_DATE_AND_PIN',JSON.stringify(dateAndPin));
-              assert.ok(dateAndPin.highlight==='block'&&dateAndPin.pinGap>=0&&dateAndPin.pinGap<=12&&dateAndPin.pinOffset<=9,JSON.stringify(dateAndPin));
-              if(dateAndPin.mobile)assert.ok(dateAndPin.date<=34&&dateAndPin.date<dateAndPin.greeting,JSON.stringify(dateAndPin));
+              assert.ok(dateAndPin.highlight==='none'&&dateAndPin.pinGap>=0&&dateAndPin.pinGap<=12&&dateAndPin.pinOffset<=9,JSON.stringify(dateAndPin));
+              if(dateAndPin.mobile)assert.ok(dateAndPin.date>=38&&dateAndPin.date<=44,JSON.stringify(dateAndPin));
               assert.ok(!welcomeRhythm.overflow&&welcomeRhythm.bodySize>=16&&welcomeRhythm.venueSize>=16&&welcomeRhythm.callSize>welcomeRhythm.bodySize&&welcomeRhythm.dateSize>welcomeRhythm.callSize&&welcomeRhythm.closingSize>welcomeRhythm.signatureSize,JSON.stringify(welcomeRhythm));
               if(welcomeRhythm.mobile)assert.ok(welcomeRhythm.flowerGap>=28,JSON.stringify(welcomeRhythm));
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.textContent),/Фредис/);
@@ -962,6 +964,7 @@ jobs:
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Dear Fredis!/);
               assert.match(await p.$eval('.welcome-call',e=>e.textContent),/Join us for our wedding/);
+              assert.ok(await p.$eval('.welcome-before strong',e=>e.textContent==='Before the celebration:'&&parseInt(getComputedStyle(e).fontWeight)>=700));
               assert.equal(await p.$eval('.welcome-date',e=>e.textContent),'20 June —');
               assert.equal(await p.$eval('.welcome-day-title',e=>e.textContent),'our wedding day');
               assert.equal(await p.$eval('.welcome-venue span',e=>e.textContent),'Alexandrovsky Park, Saint Petersburg');
