@@ -517,6 +517,57 @@ jobs:
               html=html.replace('</head>','<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css"><script defer src="typography-bindings.js"></script></head>',1)
               p.write_text(html)
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, shutil
+          root=Path('_mvp')
+          convert=shutil.which('magick') or shutil.which('convert')
+          # Reserve real image proportions before decoding, rather than relayout after loading.
+          def dimensions(name):
+              return tuple(map(int,subprocess.check_output([convert,str(root/'assets'/name),'-format','%w %h','info:'],text=True).split()))
+          w,h=dimensions('welcome-panorama-v3.png')
+          script=root/'script.js'
+          js=script.read_text()
+          js=js.replace('img.width=650;img.height=145;',f'img.width={w};img.height={h};')
+          script.write_text(js)
+          bw,bh=dimensions('bridge-panorama-v5.png')
+          # Preload only fonts actually used by the initial guest interface.
+          font_paths=[]
+          for family,weights in [('great-vibes',['400']),('cormorant-garamond',['400-italic','500','600'])]:
+              for subset in ('latin','cyrillic'):
+                  for weight in weights:
+                      match=root/'fonts'/family/'files'/f'{family}-{subset}-{weight if "-" in weight else weight+"-normal"}.woff2'
+                      if match.is_file():font_paths.append(match.relative_to(root).as_posix())
+          assert len(font_paths)>=4,font_paths
+          preloads=''.join(f'<link rel="preload" href="{p}" as="font" type="font/woff2" crossorigin>' for p in font_paths)
+          # A stable initial frame: no old markup or fallback type is ever deliberately animated.
+          boot_head='<style id="wedding-boot-style">html.wedding-boot body{visibility:hidden!important}html.wedding-boot *,html.wedding-boot *::before,html.wedding-boot *::after{animation:none!important;transition:none!important}html.wedding-boot{background:#f5f1e7}</style><script>document.documentElement.classList.add("wedding-boot");window.weddingBootRelease=()=>{document.documentElement.classList.remove("wedding-boot");document.documentElement.dataset.weddingBoot="ready"};setTimeout(window.weddingBootRelease,3000);</script>'
+          boot_end=r'''<script>
+          ;(()=>{
+            const root=document.documentElement;
+            const finish=()=>{window.refreshWeddingTypography?.();requestAnimationFrame(()=>requestAnimationFrame(window.weddingBootRelease))};
+            const start=async()=>{
+              window.refreshWeddingTypography?.();
+              const samples='Никита и Кристина Дорогие друзья Программа Nikita Kristina Wedding Schedule';
+              const fonts=['400 62px "Great Vibes"','500 44px "Cormorant Garamond"','600 24px "Cormorant Garamond"','italic 400 44px "Cormorant Garamond"'];
+              const critical=[...document.querySelectorAll('.hero-approved .hero-scene,.hero-approved .hero-skyline,.hero-approved .divider img')];
+              await Promise.race([Promise.allSettled([...fonts.map(f=>document.fonts.load(f,samples)),...critical.map(img=>img.decode())]),new Promise(resolve=>setTimeout(resolve,2200))]);
+              finish();
+            };
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+          })();
+          </script>'''
+          gap_css='<style>@media(min-width:701px){html:not(.programme-view) body:has(.hero-approved) .welcome .welcome-grid{padding-top:0!important;margin-top:0!important}html:not(.programme-view) body:has(.hero-approved) .welcome .welcome-text,html:not(.programme-view) body:has(.hero-approved) .welcome .welcome-text h2{padding-top:0!important;margin-top:0!important}}</style>'
+          for p in (root/'index.html',root/'program.html',root/'day-17.html'):
+              html=p.read_text()
+              html=re.sub(r'(<head\b[^>]*>)',lambda m:m.group(1)+boot_head+preloads,html,count=1)
+              if p.name=='index.html':
+                  html=html.replace('</head>','<link rel="preload" as="image" href="assets/approved-hero-desktop.webp" media="(min-width:701px)"><link rel="preload" as="image" href="assets/approved-hero-mobile.webp" media="(max-width:700px)">'+gap_css+'</head>',1)
+              html=re.sub(r'<img\b[^>]*src="assets/bridge-panorama-v5\.png[^"]*"[^>]*>',lambda m:re.sub(r'\s(?:width|height)="[^"]*"','',m.group())[:-1]+f' width="{bw}" height="{bh}">',html)
+              html=html.replace('</body>',boot_end+'</body>',1)
+              p.write_text(html)
+          print('STABLE_FIRST_PAINT_INSTALLED',len(font_paths),w,h,bw,bh)
+          PY
       - name: Browser test desktop and mobile before deployment
         shell: bash
         run: |
@@ -539,7 +590,16 @@ jobs:
             for(const [name,width,height] of [['reference-scale',941,900],['desktop',1600,950],['mobile',390,844]]){
               const p=await b.newPage();
               await p.setViewport({width,height,deviceScaleFactor:1});
+              await p.evaluateOnNewDocument(()=>{
+                window.weddingStartupShifts=[];
+                new PerformanceObserver(list=>{for(const entry of list.getEntries())if(!entry.hadRecentInput&&document.documentElement.dataset.weddingBoot==='ready')window.weddingStartupShifts.push(entry.value)}).observe({type:'layout-shift',buffered:true});
+              });
               await p.goto('http://127.0.0.1:4178/',{waitUntil:'domcontentloaded',timeout:30000});
+              await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready');
+              await new Promise(resolve=>setTimeout(resolve,500));
+              const startup=await p.evaluate(()=>({shift:window.weddingStartupShifts.reduce((a,b)=>a+b,0),fonts:document.fonts.status,visible:getComputedStyle(document.body).visibility}));
+              console.log('WEDDING_FIRST_PAINT',name,JSON.stringify(startup));
+              assert.ok(startup.shift<=.05&&startup.visible==='visible',JSON.stringify(startup));
               if(await p.$eval('html',e=>e.lang)==='en')await p.$eval('.mvp-language [data-lang=ru]',e=>e.click());
               const report=await p.evaluate(async()=>{
                 await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
@@ -582,6 +642,7 @@ jobs:
                 const ed=await b.newPage();
                 await ed.setViewport({width:1366,height:768});
                 await ed.goto('http://127.0.0.1:4178/?shadows=1',{waitUntil:'domcontentloaded'});
+              await ed.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
                 await ed.waitForSelector('.shadow-editor');
                 await ed.$eval('#se-opacity',e=>{e.value=37;e.dispatchEvent(new Event('input',{bubbles:true}))});
                 assert.equal(await ed.$eval('.welcome-shadow-upper',e=>getComputedStyle(e).opacity),'0.37');
@@ -600,6 +661,7 @@ jobs:
                 await ed.click('[data-branch="3"]');
                 assert.equal(await ed.$eval('.welcome-shadow-fourth',e=>getComputedStyle(e).opacity),'0');
                 await ed.reload({waitUntil:'domcontentloaded'});
+              await ed.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
                 await ed.waitForSelector('.shadow-editor');
                 assert.equal(await ed.$eval('.welcome-shadow-upper',e=>getComputedStyle(e).opacity),'0.37');
                 assert.equal(await ed.$eval('.welcome-shadow-lower',e=>getComputedStyle(e).opacity),'0.12');
@@ -895,11 +957,13 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp legend',e=>e.textContent),'Will you be able to join us?');
               assert.equal(await p.$('#reply'),null);
               await p.reload({waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
               assert.equal(await p.$eval('html',e=>e.lang),'en');
               await p.click('.mvp-language [data-lang=ru]');
               assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
               assert.equal(await p.$eval('html',e=>e.lang),'ru');
               await p.goto('http://127.0.0.1:4178/?guest=fredis&lang=ru',{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Дорогой Фредис!/);
               const welcomeInvitation=await p.$eval('.welcome-invitation',e=>({call:e.querySelector('.welcome-call').textContent,period:e.querySelector('.welcome-period').textContent,date:e.querySelector('time').dateTime,venue:e.querySelector('.welcome-venue').textContent,pre:e.querySelector('.welcome-before').textContent,closing:e.querySelector('.welcome-closing').textContent,overflow:e.scrollWidth>e.clientWidth+1}));
               assert.match(welcomeInvitation.call,/Приглашаем тебя на нашу свадьбу/);
@@ -981,6 +1045,7 @@ jobs:
               assert.match(await p.$eval('.welcome-period',e=>e.textContent),/17 to 20 June/);
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Fredis/);
               await p.goto('http://127.0.0.1:4178/?guest=plusdemo&lang=ru',{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),false);
               await p.$eval('#guest-rsvp input[name=party][value=plus-one]',e=>e.click());
@@ -989,6 +1054,7 @@ jobs:
               await p.$eval('#guest-rsvp input[name=party][value=solo]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-companion',e=>e.hidden),true);
               await p.goto('http://127.0.0.1:4178/?guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/бабушка Люба/);
               assert.match(await p.$eval('.welcome-before',e=>e.textContent),/регистрация/);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
@@ -997,6 +1063,7 @@ jobs:
               for(const day of ['17','18','19','20']){
                 const guest=day==='17'?'&guest=lyuba':'';
                 await p.goto('http://127.0.0.1:4178/program.html?day='+day+guest+'&lang=ru',{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
                 await p.waitForSelector('.pd-transport-card');
                 assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),day,'selected day must match query');
                 await p.evaluate(()=>{for(const i of document.querySelectorAll('.pd-photo img'))i.loading='eager'});
