@@ -1,9 +1,39 @@
 
 ;(()=>{
+  // Center the visible ink, not the transparent/white image bounds, at every viewport.
   const alignCityDivider=()=>{
     const img=document.querySelector('.welcome-program-divider');
-    if(!img)return false;
-    img.style.setProperty('transform','translate(0, -9px)','important');
+    const welcome=document.querySelector('.welcome'),program=document.querySelector('.program');
+    if(!img||!welcome||!program)return false;
+    let bounds=null,shift=0,lastSrc='';
+    const center=()=>{
+      if(!img.complete||!img.naturalWidth||!img.getClientRects().length)return;
+      if(lastSrc!==img.currentSrc){
+        const canvas=document.createElement('canvas');
+        canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+        const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        let lo=canvas.height,hi=-1;
+        for(let i=0;i<canvas.width*canvas.height;i++){
+          if(rgba[i*4+3]/255*Math.max(0,765-rgba[i*4]-rgba[i*4+1]-rgba[i*4+2])>2){
+            const y=Math.floor(i/canvas.width);lo=Math.min(lo,y);hi=Math.max(hi,y);
+          }
+        }
+        bounds=hi>=lo?[lo,hi+1]:[0,canvas.height];lastSrc=img.currentSrc;
+      }
+      const rect=img.getBoundingClientRect(),scale=rect.height/img.naturalHeight;
+      const inkMid=rect.top+(bounds[0]+bounds[1])*scale/2;
+      const gapMid=(welcome.getBoundingClientRect().bottom+program.getBoundingClientRect().top)/2;
+      const computedShift=new DOMMatrix(getComputedStyle(img).transform==='none'?undefined:getComputedStyle(img).transform).m42;
+      shift=Math.round((computedShift+gapMid-inkMid)*100)/100;
+      const value='translate(0, '+shift+'px)';
+      if(img.style.getPropertyValue('transform')!==value)img.style.setProperty('transform',value,'important');
+    };
+    img.addEventListener('load',center);
+    const observer=new ResizeObserver(center);for(const el of [img,welcome,program])observer.observe(el);
+    window.addEventListener('resize',center);
+    document.fonts?.ready.then(center);
+    center();
     return true;
   };
   if(!alignCityDivider()){
