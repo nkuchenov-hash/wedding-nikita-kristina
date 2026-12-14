@@ -417,7 +417,7 @@
  const img=document.createElement('img');
  img.className='welcome-program-divider';img.alt='';img.setAttribute('aria-hidden','true');
  img.width=650;img.height=145;img.decoding='async';img.draggable=false;
- img.src='assets/welcome-panorama-v2.png';
+ img.src='assets/welcome-panorama-v3.png';
  const style=document.createElement('style');style.textContent=`
  html:not(.programme-view) body img.welcome-program-divider{
    display:block!important;position:relative!important;inset:auto!important;

@@ -49,12 +49,11 @@ jobs:
           cp mvp-site/compare.html _mvp/compare.html
           echo 'd73e65e881602d6d7db8e81abef41a8e1fc119ba87e2506c45484c7d1e200df6  mvp-site/welcome-panorama-v1.jpg' | sha256sum -c -
           cp mvp-site/welcome-panorama-v1.jpg _mvp/assets/welcome-panorama-v1.jpg
-          # Center the actual painted composition, not only the image rectangle.
-          # The right-hand cathedral makes the original composition heavier on the right.
+          # Balance the visible left and right edges, not the weight of the cathedral.
           python3 - <<'PY'
           import subprocess, shutil
           src='mvp-site/welcome-panorama-v1.jpg'
-          dst='_mvp/assets/welcome-panorama-v2.png'
+          dst='_mvp/assets/welcome-panorama-v3.png'
           convert=shutil.which('magick') or shutil.which('convert')
           w,h=map(int,subprocess.check_output([convert,src,'-format','%w %h','info:'],text=True).split())
           raw=subprocess.check_output([convert,src,'-alpha','off','-depth','8','rgb:-'])
@@ -62,11 +61,19 @@ jobs:
           mass=[0]*w
           for i in range(w*h):
               mass[i%w]+=max(0,735-sum(raw[i*3:i*3+3]))
-          cx=sum(x*v for x,v in enumerate(mass))/sum(mass)
-          shift=round(cx-(w-1)/2)
-          assert 0<shift<40, (cx,shift)
-          subprocess.run([convert,src,'-background','white','-gravity','West','-extent',f'{w+2*shift}x{h}','+repage','-strip',dst],check=True)
-          print('WELCOME_ARTWORK_CENTER',cx,shift,w+2*shift)
+          total=sum(mass)
+          def edge(q):
+              acc=0
+              for x,v in enumerate(mass):
+                  acc+=v
+                  if acc>=total*q:return x
+              return w-1
+          left,right=edge(.01),edge(.99)
+          canvas=w+50
+          pad=round((canvas-1-left-right)/2)
+          assert 0<=pad<=50,(left,right,pad)
+          subprocess.run([convert,src,'-background','white','-gravity','East','-extent',f'{w+pad}x{h}','+repage','-gravity','West','-extent',f'{canvas}x{h}','+repage','-strip',dst],check=True)
+          print('WELCOME_ARTWORK_VISIBLE_EDGES',left+pad,right+pad,canvas)
           PY
           test -s _mvp/index.html
           node --check mvp-site/programme.js
@@ -579,7 +586,13 @@ jobs:
                     if(weight>2){minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
                   }
                 }
-                const opticalX=moment/mass*rect.width/img.naturalWidth+rect.left;
+                const columns=new Float64Array(canvas.width);
+                for(let i=0;i<canvas.width*canvas.height;i++){
+                  columns[i%canvas.width]+=rgba[i*4+3]/255*Math.max(0,735-rgba[i*4]-rgba[i*4+1]-rgba[i*4+2]);
+                }
+                const total=columns.reduce((a,b)=>a+b,0);
+                const edge=q=>{let s=0;for(let x=0;x<columns.length;x++){s+=columns[x];if(s>=total*q)return x}return columns.length-1};
+                const opticalX=(edge(.01)+edge(.99)+1)/2*rect.width/img.naturalWidth+rect.left;
                 const scaleY=rect.height/img.naturalHeight;
                 const welcome=document.querySelector('.welcome').getBoundingClientRect(),program=document.querySelector('.program').getBoundingClientRect();
                 return {count:document.querySelectorAll('.welcome-program-divider').length,
@@ -1030,8 +1043,8 @@ jobs:
           done
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v1.jpg?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama.jpg
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
-          curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v2.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v2.png
-          cmp /tmp/mvp-live-welcome-panorama-v2.png _mvp/assets/welcome-panorama-v2.png
+          curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v3.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v3.png
+          cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
           echo ONLINE_MVP_VERIFIED
 
   portrait-preview:

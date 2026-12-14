@@ -699,7 +699,7 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
 /* The welcome panorama is inserted by the page script; target it independently
    from the second city panorama used after the programme cards. */
 body img.welcome-program-divider{
-  transform:translate(1.1%, -9px)!important;
+  transform:translate(0, -9px)!important;
 }
 
 /* Invitation hierarchy: greeting first, restrained date, inline location icon. */

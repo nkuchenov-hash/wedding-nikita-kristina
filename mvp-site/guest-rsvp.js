@@ -3,7 +3,7 @@
   const alignCityDivider=()=>{
     const img=document.querySelector('.welcome-program-divider');
     if(!img)return false;
-    img.style.setProperty('transform','translate(1.1%, -9px)','important');
+    img.style.setProperty('transform','translate(0, -9px)','important');
     return true;
   };
   if(!alignCityDivider()){
