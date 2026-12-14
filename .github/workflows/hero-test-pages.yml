@@ -52,6 +52,30 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _pages
+      - name: Confirm Pages artifact is visible to the GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 12); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' | grep -Eq '^[0-9]+
+      - name: Verify the actual test URL
+        run: |
+          BASE=https://nkuchenov-hash.github.io/wedding-nikita-kristina/hero-test
+          for i in $(seq 1 12); do
+            if curl -fsSL --max-time 15 "$BASE/version.txt?v=${GITHUB_SHA:0:12}" | grep -Fxq "${GITHUB_SHA:0:12}" && curl -fsSL --max-time 15 "$BASE/compare.html" | grep -q '1366'; then
+              echo HERO_TEST_GITHUB_PAGES_VERIFIED
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+; then
+              sleep 8
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
       - name: Verify the actual test URL
