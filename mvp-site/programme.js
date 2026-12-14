@@ -701,12 +701,60 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
  const nav=hero.querySelector('nav.nav'),language=hero.querySelector('.mvp-language'),menu=hero.querySelector('button.menu');
  if(!nav||!language||!menu)return;
  const header=document.createElement('header');header.className='wedding-site-header';
- const brand=document.createElement('a');brand.className='wedding-site-brand';brand.href='#';brand.append(document.createTextNode('Nikita & Kristina '));const suffix=document.createElement('span');suffix.textContent='Wedding';brand.append(suffix);brand.setAttribute('aria-label','Nikita & Kristina Wedding');brand.addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
+ const brand=document.createElement('a');brand.className='wedding-site-brand';brand.href='#';const names=document.createTextNode('');const suffix=document.createElement('span');brand.append(names,suffix);
+ const localizeHeader=()=>{const en=root.lang==='en';names.nodeValue=en?'Nikita & Kristina ':'Никита и Кристина ';suffix.textContent=en?'Wedding':'Свадьба';brand.setAttribute('aria-label',names.nodeValue+suffix.textContent);nav.setAttribute('aria-label',en?'Navigation':'Навигация');language.setAttribute('aria-label',en?'Language':'Язык')};brand.addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
  document.body.prepend(header);header.append(brand,nav,language,menu);
  const syncHeader=()=>header.classList.toggle('is-scrolled',window.scrollY>16);
  window.addEventListener('scroll',syncHeader,{passive:true});window.addEventListener('pageshow',syncHeader);syncHeader();
- nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация');
- new MutationObserver(()=>nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация')).observe(root,{attributes:true,attributeFilter:['lang']});
+ localizeHeader();
+ new MutationObserver(localizeHeader).observe(root,{attributes:true,attributeFilter:['lang']});
+ const menuIcon='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7h18M3 12h18M9 17h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+ menu.innerHTML=menuIcon;
+ const stickyMenu=document.querySelector('.pd-sticky-menu');if(stickyMenu)stickyMenu.innerHTML=menuIcon;
+ const controls=document.createElement('style');controls.textContent=`
+ /* Equal-size language segments and a matching, optically centered menu control. */
+ html body .wedding-site-header .mvp-language,
+ html body #mobile-wedding-menu .mwm-languages{
+   box-sizing:border-box!important;display:inline-grid!important;grid-template-columns:repeat(2,44px)!important;
+   align-items:center!important;justify-content:center!important;gap:0!important;
+   height:44px!important;width:96px!important;min-width:96px!important;flex:0 0 96px!important;
+   padding:3px!important;border:1px solid #fff9ed80!important;border-radius:999px!important;
+   background:transparent!important;box-shadow:none!important;
+ }
+ html body .wedding-site-header .mvp-language button,
+ html body #mobile-wedding-menu .mwm-languages button{
+   box-sizing:border-box!important;display:grid!important;place-items:center!important;align-self:center!important;
+   width:44px!important;min-width:44px!important;max-width:44px!important;height:36px!important;min-height:36px!important;
+   margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;
+   background:transparent!important;color:inherit!important;text-align:center!important;text-decoration:none!important;
+   box-shadow:none!important;letter-spacing:0!important;line-height:1!important;
+ }
+ html body .wedding-site-header .mvp-language button::before,
+ html body .wedding-site-header .mvp-language button::after{content:none!important;display:none!important}
+ html body .wedding-site-header .mvp-language button[aria-pressed=true],
+ html body #mobile-wedding-menu .mwm-languages button[aria-pressed=true]{background:#faf4e5!important;color:#30442e!important}
+ @media(max-width:700px){
+   html body .wedding-site-header button.menu,
+   html body .programme-sticky button.pd-sticky-menu{
+     box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:none!important;
+     width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+     padding:0!important;border:1px solid #fff9ed80!important;border-radius:50%!important;
+     background:transparent!important;color:inherit!important;box-shadow:none!important;
+   }
+   html body .wedding-site-header button.menu::before,html body .wedding-site-header button.menu::after,
+   html body .programme-sticky button.pd-sticky-menu::before,html body .programme-sticky button.pd-sticky-menu::after{
+     content:none!important;display:none!important;
+   }
+   html body .wedding-site-header button.menu svg,html body .programme-sticky button.pd-sticky-menu svg{
+     display:block!important;width:24px!important;height:24px!important;margin:0!important;fill:none!important;
+     transform:none!important;stroke:currentColor!important;
+   }
+   html body .wedding-site-header button.menu svg path,html body .programme-sticky button.pd-sticky-menu svg path{
+     fill:none!important;stroke:currentColor!important;stroke-width:1.6!important;stroke-linecap:round!important;
+   }
+   html body .wedding-site-header .wedding-site-brand{overflow-wrap:normal;line-height:1.15!important}
+ }
+ `;document.head.append(controls);
 })();
 
 /* Programme reference artwork: one continuous photographic raster, no pasted ornaments. */
