@@ -16,9 +16,32 @@ try {
  const snap=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{const doc=document.getElementById(d).contentDocument;return[d,['.programme-description h3','.program>h2','.programme-description h5','.programme-description .pd-lead'].map(q=>{const c=doc.defaultView.getComputedStyle(doc.querySelector(q));return {family:c.fontFamily,weight:c.fontWeight,style:c.fontStyle,size:c.fontSize,tracking:c.letterSpacing,line:c.lineHeight}})]})));
  const set=async(id,v)=>p.$eval(id,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
  const a=await snap();
+ // A text click must select the correct device and role without changing typography.
+ const clickText=async(d,q)=>{const frame=await (await p.$('#'+d)).contentFrame();await frame.click(q);};
+ await clickText('mobile','.programme-description h3');
+ assert.match(await p.$eval('#picked-style',e=>e.textContent),/Телефон · Главный заголовок/);
+ assert.match(await p.$eval('#picked-style',e=>e.textContent),/--w-type-display/);
+ assert.equal(await p.$eval('details[data-role="title"]',e=>e.open),true);
+ assert.deepEqual(await snap(),a,'Inspecting text must not change its style');
+ assert.ok(Math.abs(parseFloat(await p.$eval('#title-line',e=>e.value))-parseFloat(a.mobile[0].line)/parseFloat(a.mobile[0].size))<.02);
+ await clickText('desktop','.programme-description h5');
+ assert.match(await p.$eval('#picked-style',e=>e.textContent),/Компьютер · Подзаголовок/);
+ await clickText('desktop','.programme-tabs button');
+ assert.match(await p.$eval('#picked-style',e=>e.textContent),/Навигация \/ даты/);
+ await clickText('mobile','.programme-description h3');
  await p.click('[data-edit="mobile"]');
  await set('#title-line','1.55');
  const z=await snap(),strip=({line,...rest})=>rest;
+ assert.match(await p.$eval('#picked-style',e=>e.textContent),/155\.0%/);
+ await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
+ await p.click('#save-system');
+ const save=await p.evaluate(()=>{const u=new URL(window.__saveTarget);return {host:u.hostname,path:u.pathname,body:u.searchParams.get('body')}});
+ assert.equal(save.host,'github.com');
+ assert.equal(save.path,'/nkuchenov-hash/wedding-nikita-kristina/issues/new');
+ const payload=JSON.parse(save.body.split('\n').slice(1).join('\n'));
+ assert.deepEqual(payload.changes.title.mobile,{'line-height':1.55});
+ assert.deepEqual(payload.changes.title.desktop,{});
+
  assert.deepEqual(z.desktop,a.desktop);
  assert.deepEqual(strip(z.mobile[0]),strip(a.mobile[0]));
  assert.deepEqual(z.mobile.slice(1),a.mobile.slice(1));
