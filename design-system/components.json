@@ -15,8 +15,8 @@
           "selectors": [
             "html:not(.programme-view) .hero .hero-text h1"
           ],
-          "description": "Главный заголовок на первом экране",
-          "typography": "h1"
+          "description": "Декоративная надпись с именами пары на первом экране",
+          "typography": "h0"
         },
         {
           "id": "hero.announcement",
@@ -479,10 +479,30 @@
   ],
   "typography": [
     {
+      "id": "h0",
+      "label": "H0",
+      "name": "Декоративный заголовок",
+      "description": "Имена Никита и Кристина на первом экране. Единственный каллиграфический акцент; не используется в навигации и обычных заголовках.",
+      "sample": "Никита & Кристина",
+      "properties": {
+        "font-family": "\"Great Vibes\",cursive",
+        "font-weight": "400",
+        "font-style": "normal",
+        "line-height": "1.12",
+        "letter-spacing": "0em"
+      },
+      "desktop": {
+        "font-size": "108px"
+      },
+      "mobile": {
+        "font-size": "68px"
+      }
+    },
+    {
       "id": "h1",
       "label": "H1",
       "description": "Главный заголовок страницы",
-      "sample": "Никита и Кристина",
+      "sample": "Белые ночи и приключения",
       "properties": {
         "font-family": "\"Cormorant Garamond\",serif",
         "font-weight": "500",
@@ -495,7 +515,8 @@
       },
       "mobile": {
         "font-size": "60px"
-      }
+      },
+      "name": "Главный заголовок"
     },
     {
       "id": "h2",
@@ -514,7 +535,8 @@
       },
       "mobile": {
         "font-size": "44px"
-      }
+      },
+      "name": "Заголовок раздела"
     },
     {
       "id": "h3",
@@ -533,7 +555,8 @@
       },
       "mobile": {
         "font-size": "32px"
-      }
+      },
+      "name": "Подзаголовок"
     },
     {
       "id": "h4",
@@ -552,7 +575,8 @@
       },
       "mobile": {
         "font-size": "24px"
-      }
+      },
+      "name": "Малый заголовок"
     },
     {
       "id": "body",
@@ -571,7 +595,8 @@
       },
       "mobile": {
         "font-size": "18px"
-      }
+      },
+      "name": "Основной текст"
     },
     {
       "id": "caption",
@@ -590,7 +615,8 @@
       },
       "mobile": {
         "font-size": "16px"
-      }
+      },
+      "name": "Подпись"
     },
     {
       "id": "button",
@@ -609,7 +635,8 @@
       },
       "mobile": {
         "font-size": "16px"
-      }
+      },
+      "name": "Кнопка"
     },
     {
       "id": "label",
@@ -628,7 +655,8 @@
       },
       "mobile": {
         "font-size": "16px"
-      }
+      },
+      "name": "Метка"
     }
   ],
   "fallbackTypography": {
