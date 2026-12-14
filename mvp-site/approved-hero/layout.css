@@ -124,7 +124,8 @@ html:not(.programme-view) body .hero.hero-approved .hero-cta span{color:inherit!
  @media(min-width:701px){
   html:not(.programme-view) body .hero.hero-approved ~ .welcome,
   html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
-   padding-top:calc(max(640px,100svh) * @desktop-ctaBottom@ / 100)!important;
+   /* The section already sits one XL spacing token below the hero. Count it once. */
+   padding-top:max(0px,calc(max(640px,100svh) * @desktop-ctaBottom@ / 100 - var(--w-space-xl,32px)))!important;
   }
  }
 }
