@@ -785,7 +785,8 @@ jobs:
                 await p.goto('http://127.0.0.1:4178/program.html?day='+day+guest+'&lang=ru',{waitUntil:'domcontentloaded'});
                 await p.waitForSelector('.pd-transport-card');
                 assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),day,'selected day must match query');
-                await p.evaluate(async()=>Promise.all([...document.querySelectorAll('.pd-photo img')].map(i=>i.decode().catch(()=>{}))));
+                await p.evaluate(()=>{for(const i of document.querySelectorAll('.pd-photo img'))i.loading='eager'});
+                await p.waitForFunction(()=>[...document.querySelectorAll('.pd-photo img')].every(i=>i.complete&&i.naturalWidth>0),{timeout:15000});
                 const detail=await p.evaluate(()=>{
                   const min=matchMedia('(max-width:700px)').matches?16:14;
                   const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
