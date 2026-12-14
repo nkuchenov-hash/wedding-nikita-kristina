@@ -153,6 +153,48 @@ jobs:
           html=re.sub(r'<(a|button)\b[^>]*>\s*Детали\s*</\1>','',html,flags=re.S|re.I)
           html=re.sub(r'<(a|button)\b[^>]*>\s*Локации\s*</\1>','',html,flags=re.S|re.I)
           assert html.count('mvp-compact-nav-link')==3
+
+          # Homepage must end with the invitation response, not a contacts or location section.
+          # Strip legacy standalone blocks from the archived markup before publishing.
+          from html.parser import HTMLParser
+          class HomepageSections(HTMLParser):
+              def __init__(self, source):
+                  super().__init__(convert_charrefs=False)
+                  self.source=source
+                  self.offsets=[0]
+                  for line in source.splitlines(keepends=True): self.offsets.append(self.offsets[-1]+len(line))
+                  self.stack=[]
+                  self.remove=[]
+              def pos(self):
+                  line,col=self.getpos()
+                  return self.offsets[line-1]+col
+              def handle_starttag(self,tag,attrs):
+                  if tag in {'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}: return
+                  attrs=dict(attrs)
+                  tokens=re.split(r'\s+', (attrs.get('class') or '')+' '+(attrs.get('id') or ''))
+                  marker=any(re.fullmatch(r'(?:mvp-)?(?:contacts?|locations?)(?:-section|-block|-grid|-footer)?',v,re.I) for v in tokens)
+                  self.stack.append((tag,self.pos(),marker and tag in {'section','footer','div','aside'},[]))
+              def handle_startendtag(self,tag,attrs): pass
+              def handle_data(self,data):
+                  for entry in self.stack:
+                      if entry[0] in {'h2','h3','h4'}: entry[3].append(data)
+              def handle_endtag(self,tag):
+                  i=next((i for i in range(len(self.stack)-1,-1,-1) if self.stack[i][0]==tag),None)
+                  if i is None:return
+                  item=self.stack[i]
+                  del self.stack[i:]
+                  end=self.source.index('>',self.pos())+1
+                  if item[2]: self.remove.append((item[1],end))
+                  if tag in {'h2','h3','h4'} and re.fullmatch(r'\s*(?:Контакты|Локации|Contacts|Locations)\s*',''.join(item[3]),re.I):
+                      parent=next((e for e in reversed(self.stack) if e[0] in {'section','footer','aside'}),None)
+                      if parent is not None:
+                          self.stack[self.stack.index(parent)]=(parent[0],parent[1],True,parent[3])
+          cleaner=HomepageSections(html)
+          cleaner.feed(html)
+          for start,end in sorted(cleaner.remove,reverse=True):
+              if any(a<start and b>=end for a,b in cleaner.remove): continue
+              html=html[:start]+html[end:]
+          html=re.sub(r'<(a|button)\b[^>]*>\s*(?:Контакты|Локации|Contacts|Locations)\s*</\1>','',html,flags=re.S|re.I)
           with css.open('a') as f:
               f.write('\n/* Compact desktop navigation; mobile untouched. */\n@media(min-width:701px){\n.mvp-compact-nav-link{font-size:clamp(14px,1.1vw,18px)!important;line-height:1.2!important;padding-block:6px!important;flex:0 0 auto!important;width:auto!important;}\n:has(> .mvp-compact-nav-link ~ .mvp-compact-nav-link){display:flex!important;justify-content:center!important;align-items:center!important;column-gap:clamp(22px,2.7vw,44px)!important;height:auto!important;min-height:0!important;padding-block:8px!important;}\n}\n')
           assert html.count('data-photo-slot=')==7
@@ -405,6 +447,7 @@ jobs:
               assert.equal(report.credits,0,'photo source labels removed from homepage');
               assert.deepEqual(report.small,[],name+' has text below the minimum type size');
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.mvp-locations,.mvp-location-grid,iframe[src*="yandex.ru/map-widget"]').length),0,'No standalone map section on the homepage');
+              assert.equal(await p.evaluate(()=>[...document.querySelectorAll('h2,h3,h4,footer a')].filter(e=>/^(Контакты|Локации|Contacts|Locations)$/i.test(e.textContent.trim())).length),0,'No standalone contact or location heading');
               assert.deepEqual(await p.$eval('.mvp-compact-nav-link',nodes=>nodes.map(e=>e.textContent.trim())),['Главная','Программа','Ответить']);
               const homepageOrder=await p.evaluate(()=>{
                 const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp'];
