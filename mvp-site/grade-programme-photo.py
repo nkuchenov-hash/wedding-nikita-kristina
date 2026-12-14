@@ -7,9 +7,9 @@ from pathlib import Path
 converter, source, target, day, credit = sys.argv[1:]
 # Tone curve, shadow floor, blue softening, warmth, foliage hue correction.
 settings = {
-    '17': (.73, .010, .76, .052, -.020),
-    '18': (.69, .009, 1.07, .040, -.008),
-    '20': (.72, .014, .87, .060, -.025),
+    '17': (.86, .018, .78, .075, -.027),
+    '18': (.78, .016, .72, .042, -.008),
+    '20': (.90, .011, .83, .029, -.015),
 }
 power, floor, blue_sat, warmth, green_shift = settings[day]
 w,h=map(int,subprocess.check_output([converter,source,'-format','%w %h','info:'],text=True).split())
@@ -30,13 +30,13 @@ for i in range(0,len(raw),3):
             l+=.04*strength*(1-l)
             hue-=.018*strength
         if day=='18':
-            l+=.026*strength*(1-l)
+            l+=.070*strength*(1-l)
     elif .18<hue<.46 and sat>.12:
         strength=min(1.,sat*2.2)*max(0.,1-abs(hue-.30)/.18)
         hue+=green_shift*strength
-        sat*=1-.09*strength
+        sat*=1-(.20 if day=='17' else .10)*strength
     elif .025<hue<.17:
-        sat*=1-.04*mid
+        sat*=1-(.24 if day=='18' else .07)*mid
     r,g,b=colorsys.hls_to_rgb(hue%1,clamp(l),clamp(sat))
     # Warm mids and creamy highlights; protect true blues and white details.
     neutral=1-.60*sat if .50<hue<.76 else 1.

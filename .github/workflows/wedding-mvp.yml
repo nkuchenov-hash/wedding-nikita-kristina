@@ -343,10 +343,10 @@ jobs:
           assets=root/'assets'
           page=(root/'index.html').read_text()
           photos={
-              '17':('https://ivbg.ru/wp-content/uploads/2026/08/pbi8FJqbg7Fx-1068x580.jpeg','https://ivbg.ru/8427412-gubernator-lenoblasti-pokazal-kadry-iz-usad-by-mar-ino.html','Фото: t.me/drozdenko_au_lo; IVBG','Фотография усадьбы',None,'Усадьба Марьино — дворец и цветущие гортензии'),
-              '18':('https://upload.wikimedia.org/wikipedia/commons/f/fb/%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D0%B1%D1%83%D1%80%D0%B3_-_panoramio.jpg','https://commons.wikimedia.org/wiki/File:Санкт-Петебург_-_panoramio.jpg','markklimyuk9000','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Разведённый Дворцовый мост в белую ночь'),
+              '17':('https://visit-spb.com/files/whatsapp_image_2025-06-03_at_12_31_47_0.jpeg','https://visit-spb.com/yslugi/excursions_oneday/usad_ba_mar_ino/','Visit-SPb, фото усадьбы Марьино',None,None,'Главный фасад дворца усадьбы Марьино и летняя лужайка'),
+              '18':('https://english.spbstu.ru/upload/medialibrary/ee7/617.jpg','https://english.spbstu.ru/education/programs/short-term-programs/summer-school/russian-studies/russian-language-politics-art-white-nights/','Фотография на сайте СПбПУ',None,None,'Разведённый Дворцовый мост и Петропавловский собор в белую ночь'),
               '19':(None,None,None,None,None,'Солнечный Петербург — художественная иллюстрация'),
-              '20':('https://aleksandrpark.ru/wp-content/uploads/2025/09/10.jpg','https://aleksandrpark.ru/','Фотогалерея ресторана Александровский парк',None,None,'Свадебная веранда — цветочная арка и белые стулья в Александровском парке')
+              '20':('https://img.svadbanaprirode.com/LUYAyVdvxrcmtB7NuSgBb8xngSRK2Jxq4jQJmG_XeVgfNk8rm0mvDkoZiUrDd4GEGv_aLXGz-2iOH55cJdJ0moOqwbUTHkDiMmvk%3Dw710-h472-l80-rw','https://svadbanaprirode.com/spb/catalog/4797/','Галерея основного зала Александровского парка — Свадьба на природе',None,None,'Основной банкетный зал ресторана Александровский парк с люстрами и сервированными столами')
           }
           convert=shutil.which('magick') or shutil.which('convert')
           assert convert
@@ -375,14 +375,14 @@ jobs:
           # The evening scene must remain an evening scene. No generated substitutes.
           # Grade and reframe each real photograph independently. Preserve the accepted
           # 19 June image byte-for-byte using its existing recipe and asset URL.
-          focus={'17':.52,'18':.655,'20':.53}
+          focus={'17':.54,'18':.50,'20':.55}
           def card_filename(day):
-              return f'programme-card-{day}-v{"7" if day=="19" else "9"}.jpg'
+              return f'programme-card-{day}-v{"7" if day=="19" else "10"}.jpg'
           def prepare(day):
               target=assets/card_filename(day)
               url,source,author,lic,licurl,alt=photos[day]
               stored=store/'processed'/card_filename(day)
-              meta=store/'metadata'/('card-'+day+'.json')
+              meta=store/'metadata'/('card-'+day+('-v10' if day!='19' else '')+'.json')
               if stored.is_file() and meta.is_file():
                   photos[day]=tuple(json.loads(meta.read_text()))
                   shutil.copyfile(stored,target)
@@ -398,15 +398,9 @@ jobs:
               with tempfile.TemporaryDirectory() as td:
                   raw=Path(td)/'source'
                   master=Path(td)/'oriented.png'
-                  if day=='20':
-                      try:
-                          raw=obtain(url,'card-20-veranda.image')
-                      except RuntimeError:
-                          photos[day]=('https://img.restoclub.ru/uploads/place/3/6/d/6/36d639b8179d9bc2088bea2ddd42e930_w1230_h820--no-cut.webp?v=3','https://www.restoclub.ru/spb/place/aleksandrovskij-park','Фотогалерея ресторана Александровский парк',None,None,'Интерьер ресторана Александровский парк')
-                          url,source,author,lic,licurl,alt=photos[day]
-                          raw=obtain(url,'card-20-interior.image')
-                  else:
-                      raw=obtain(url,'card-'+day+'.image')
+                  # These exact selected photographs are persisted after the initial acquisition.
+                  # Never silently substitute another location or a synthetic image.
+                  raw=obtain(url,'card-'+day+'-v10.image')
                   subprocess.run([convert,str(raw),'-auto-orient','-colorspace','sRGB','-resize','1800x1800>','-background','#f4f0e5','-alpha','remove',str(master)],check=True)
                   w,h=map(int,subprocess.check_output([convert,str(master),'-format','%w %h','info:'],text=True).split())
                   cw=min(w,round(h*1.15))
@@ -429,8 +423,8 @@ jobs:
           credits={day:{'file':card_filename(day),'source':record[1],'author':record[2],'license':record[3],'license_url':record[4],'modified':day!='19'} for day,record in photos.items()}
           (assets/'programme-photo-sources.json').write_text(json.dumps(credits,ensure_ascii=False,indent=2))
           # A proof of the actual photographs, not a mockup, for visual verification.
-          subprocess.run([convert,*[str(assets/card_filename(day)) for day in ('17','18','19','20')],'-thumbnail','260x250','-gravity','center','-background','#f4f0e5','-extent','270x250','+append','-quality','88',str(assets/'programme-photo-proof-v9.jpg')],check=True)
-          shutil.copyfile(assets/'programme-photo-proof-v9.jpg',store/'processed'/'programme-photo-proof-v9.jpg')
+          subprocess.run([convert,*[str(assets/card_filename(day)) for day in ('17','18','19','20')],'-thumbnail','260x250','-gravity','center','-background','#f4f0e5','-extent','270x250','+append','-quality','88',str(assets/'programme-photo-proof-v10.jpg')],check=True)
+          shutil.copyfile(assets/'programme-photo-proof-v10.jpg',store/'processed'/'programme-photo-proof-v10.jpg')
           activity_photos={
               'maryino-park-pergola.jpg':'https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm',
               'maryino-park-bridge.jpg':'https://usadbamaryino.ru/sites/default/files/images/single/20170811_190822.jpg',
@@ -635,7 +629,7 @@ jobs:
                });
                console.log('PROGRAMME_PHOTO_TREATMENT',JSON.stringify({viewport:name,photos:photoTreatment}));
                assert.equal(photoTreatment.length,4);
-               assert.equal(await p.evaluate(()=>document.querySelector('[data-photo-slot="day-17"]').getAttribute('alt')),'Усадьба Марьино — дворец и цветущие гортензии');
+               assert.equal(await p.evaluate(()=>document.querySelector('[data-photo-slot="day-17"]').getAttribute('alt')),'Главный фасад дворца усадьбы Марьино и летняя лужайка');
                assert.ok(photoTreatment.every(x=>Math.abs(x.imageW-(x.photoW-2*x.frame))<=1&&Math.abs(x.imageH-(x.photoH-2*x.frame))<=1&&x.fit==='cover'&&x.position==='50% 50%'&&x.naturalW>0&&x.naturalH>0),'Image must fit the actual inset box, never its intrinsic pixel size: '+JSON.stringify(photoTreatment));
                assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&Math.abs(x.frame-x.referenceFrame)<=1&&x.outerGap===0&&x.cardPadding===0&&x.imageFilter==='none'),JSON.stringify(photoTreatment));
                if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.43&&x.share<=.49),JSON.stringify(photoTreatment));
@@ -1156,7 +1150,7 @@ jobs:
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v3.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v3.png
           cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
-          for asset in programme-card-17-v9.jpg programme-card-18-v9.jpg programme-card-19-v7.jpg programme-card-20-v9.jpg programme-photo-proof-v9.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
+          for asset in programme-card-17-v10.jpg programme-card-18-v10.jpg programme-card-19-v7.jpg programme-card-20-v10.jpg programme-photo-proof-v10.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
