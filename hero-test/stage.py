@@ -34,7 +34,10 @@ def local(raw,origin=BASE):
     cached[url]=name
     data=get(url)
     if u.path.endswith('.css') or u.hostname=='fonts.googleapis.com':
-        return css_local(data.decode('utf-8'),url)
+        name='stylesheet-'+hashlib.sha256(url.encode()).hexdigest()[:12]+'.css'
+        cached[url]=name
+        (OUT/name).write_text(css_local(data.decode('utf-8'),url),encoding='utf-8')
+        return name
     p=OUT/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
     return name
 def css_local(css,origin):
