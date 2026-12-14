@@ -901,6 +901,11 @@ jobs:
                 assert.deepEqual(detail.small,[],'day '+day+' has text below the minimum type size');
                 assert.doesNotMatch(detail.text,/не гарантирует|does not guarantee ceremony access/i,'unsupported ticket-registration claim remains');
                 assert.equal(detail.captions,0,'no visible photo captions');
+                const typeScale=await p.evaluate(()=>{const read=e=>({text:e.textContent.trim().slice(0,70),size:parseFloat(getComputedStyle(e).fontSize),family:getComputedStyle(e).fontFamily,lineHeight:parseFloat(getComputedStyle(e).lineHeight)});return {body:[...document.querySelectorAll('.programme-description p:not(.pd-date),.pd-fact strong')].map(read),meta:[...document.querySelectorAll('.pd-date,.pd-fact span,.pd-steps time,.pd-link,.programme-tabs button')].map(read),subheads:[...document.querySelectorAll('.programme-description h5')].map(read)}});
+                console.log('PROGRAMME_TYPE_SCALE',JSON.stringify({name,day,...typeScale}));
+                assert.ok(typeScale.body.length>0&&typeScale.body.every(e=>e.size===(name==='mobile'?18:20)&&Math.abs(e.lineHeight-e.size*1.55)<.2&&e.family===typeScale.body[0].family),JSON.stringify(typeScale.body));
+                assert.ok(typeScale.meta.every(e=>e.size===16),JSON.stringify(typeScale.meta));
+                assert.ok(typeScale.subheads.every(e=>e.size===(name==='mobile'?32:36)),JSON.stringify(typeScale.subheads));
                 assert.ok(detail.headings.h3>=(name==='mobile'?56:64)&&detail.headings.h4>=(name==='mobile'?44:48)&&detail.headings.h5>=(name==='mobile'?32:36),JSON.stringify(detail.headings));
                 assert.ok(await p.$eval('.pd-section',e=>parseFloat(getComputedStyle(e).paddingTop)>=52),'larger section spacing');
                 if(day==='17'){
