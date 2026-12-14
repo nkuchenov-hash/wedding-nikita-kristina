@@ -71,40 +71,52 @@ jobs:
           cat design-system/typography.css >> _mvp/style.css
           echo 'd73e65e881602d6d7db8e81abef41a8e1fc119ba87e2506c45484c7d1e200df6  mvp-site/welcome-panorama-v1.jpg' | sha256sum -c -
           cp mvp-site/welcome-panorama-v1.jpg _mvp/assets/welcome-panorama-v1.jpg
-          # High-resolution watercolor panorama; neutralize paper so multiply blends seamlessly.
+          # Both approved raster illustrations share a single warm olive ink and transparent paper.
           python3 - <<'PY'
-          import subprocess,shutil,tempfile
+          import base64, hashlib, subprocess, shutil, tempfile
           from pathlib import Path
-          src='mvp-site/welcome-panorama-hd.png'
-          dst='_mvp/assets/welcome-panorama-v3.png'
           convert=shutil.which('magick') or shutil.which('convert')
-          w,h=map(int,subprocess.check_output([convert,src,'-format','%w %h','info:'],text=True).split())
-          raw=bytearray(subprocess.check_output([convert,src,'-alpha','off','-depth','8','rgb:-']))
-          assert w>=1800 and len(raw)==w*h*3
-          for channel in range(3):
-              bg=max(1,round(sum(raw[(y*w+x)*3+channel] for x,y in [(0,0),(w-1,0),(0,h-1),(w-1,h-1)])/4))
-              table=[min(255,round(i*255/bg)) for i in range(256)]
-              raw[channel::3]=raw[channel::3].translate(bytes(table))
-          mass=[0]*w
-          for i in range(w*h):
-              mass[i%w]+=max(0,735-sum(raw[i*3:i*3+3]))
-          total=sum(mass)
-          assert total>0
-          def edge(q):
-              acc=0
-              for x,v in enumerate(mass):
-                  acc+=v
-                  if acc>=total*q:return x
-              return w-1
-          left,right=edge(.01),edge(.99)
-          shift=w-1-left-right
-          lpad=max(0,shift)
-          rpad=max(0,-shift)
-          with tempfile.TemporaryDirectory() as td:
-              ppm=Path(td)/'normalized.ppm'
-              ppm.write_bytes(f'P6\n{w} {h}\n255\n'.encode()+raw)
-              subprocess.run([convert,str(ppm),'-background','white','-gravity','East','-extent',f'{w+lpad}x{h}','+repage','-gravity','West','-extent',f'{w+lpad+rpad}x{h}','+repage','-strip',dst],check=True)
-          print('WELCOME_ARTWORK_HD',w,h,left+lpad,right+lpad,w+lpad+rpad)
+          expected=['182dd6c2487cb01cd71c038d7151b4024ed4077ecd217ce448399a448a01d261','e9ff4a4c26c4cbcdfdf58467706ba1c08d2e372bb9829351052ae95fdbfda2f1']
+          for index,dst in enumerate(['welcome-panorama-v3.png','bridge-panorama-v5.png'],1):
+              source=base64.b64decode(Path(f'mvp-site/divider-sage-{index}.webp.b64').read_text())
+              assert hashlib.sha256(source).hexdigest()==expected[index-1], 'Approved source checksum mismatch'
+              with tempfile.TemporaryDirectory() as td:
+                  src=Path(td)/'source.webp';src.write_bytes(source)
+                  w,h=map(int,subprocess.check_output([convert,str(src),'-format','%w %h','info:'],text=True).split())
+                  assert (w,h)==(2172,724)
+                  raw=subprocess.check_output([convert,str(src),'-alpha','off','-depth','8','rgb:-'])
+                  assert len(raw)==w*h*3
+                  paper=[max(1,round(sum(raw[(y*w+x)*3+c] for x,y in [(0,0),(w-1,0),(0,h-1),(w-1,h-1)])/4)) for c in range(3)]
+                  lut=[[min(255,round(v*255/p)) for v in range(256)] for p in paper]
+                  alpha=bytearray(w*h);columns=[0]*w;lo=h;hi=-1
+                  for i in range(w*h):
+                      r,g,b=(lut[c][raw[3*i+c]] for c in range(3))
+                      darkness=max(0,255-round(.2126*r+.7152*g+.0722*b)-3)
+                      opacity=min(255,round(darkness*255/151))
+                      alpha[i]=opacity
+                      if opacity>3:
+                          x,y=i%w,i//w
+                          columns[x]+=opacity;lo=min(lo,y);hi=max(hi,y)
+                  total=sum(columns);assert total>0 and hi>lo
+                  def edge(q):
+                      acc=0
+                      for x,value in enumerate(columns):
+                          acc+=value
+                          if acc>=total*q:return x
+                      return w-1
+                  # Preserve the architectural proportions; only remove unused paper and center visible ink.
+                  left,right=edge(.01),edge(.99)
+                  shift=w-1-left-right;lpad=max(0,shift);rpad=max(0,-shift)
+                  top=max(0,lo-18);bottom=min(h,hi+19);nw=w+lpad+rpad;nh=bottom-top
+                  rgba=bytearray(nw*nh*4)
+                  for y in range(nh):
+                      for x in range(w):
+                          pos=(y*nw+lpad+x)*4
+                          rgba[pos:pos+4]=bytes((97,110,66,alpha[(y+top)*w+x]))
+                  pam=Path(td)/'image.pam'
+                  pam.write_bytes(f'P7\nWIDTH {nw}\nHEIGHT {nh}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n'.encode()+rgba)
+                  subprocess.run([convert,str(pam),'-strip','PNG32:'+str(Path('_mvp/assets')/dst)],check=True)
+                  print('MATCHED_SAGE_DIVIDER',index,w,h,nw,nh,dst)
           PY
           test -s _mvp/index.html
           node --check mvp-site/programme.js
@@ -459,24 +471,11 @@ jobs:
                       tag=re.sub(r'\balt="[^"]*"',lambda _: 'alt="'+escape(photos[day][5],quote=True)+'"',tag,count=1)
                   return tag
               return re.sub(r'<img\b[^>]*>',replace,text)
-          # Tighten only the transparent canvas around the existing Petersburg drawing.
-          bridge=assets/'bridge.png'
-          panorama=assets/'bridge-panorama-v5.png'
-          iw,ih=map(int,subprocess.check_output([convert,str(bridge),'-format','%w %h','info:'],text=True).split())
-          bounds=subprocess.check_output([convert,str(bridge),'-alpha','extract','-threshold','2%','-format','%@','info:'],text=True).strip()
-          m=re.fullmatch(r'(\d+)x(\d+)\+(\d+)\+(\d+)',bounds)
-          assert m, bounds
-          bw,bh,bx,by=map(int,m.groups())
-          assert bw>iw*.25 and bh>0, bounds
-          margin=max(2,round(iw*.012))
-          left=max(0,bx-margin);top=max(0,by-margin)
-          right=min(iw,bx+bw+margin);bottom=min(ih,by+bh+margin)
-          subprocess.run([convert,str(bridge),'-crop',f'{right-left}x{bottom-top}+{left}+{top}','+repage',str(panorama)],check=True)
-          print('CITY_PANORAMA_TRIM',iw,ih,right-left,bottom-top,flush=True)
+          # Both matched panorama PNGs were prepared together during the initial build.
           for name in ('index.html','program.html'):
               f=root/name
               html=update_tags(f.read_text())
-              html=re.sub(r'src="assets/bridge\.png(?=[?" ])','src="assets/bridge-panorama-v5.png',html)
+              html=re.sub(r'src="assets/bridge\.png(?=[?" ])','src="assets/bridge-panorama-v5.png?v=sage-20261214',html)
               assert 'src="assets/bridge-panorama-v5.png' in html, 'Panorama replacement missing'
 
               html=re.sub(r'<details\b[^>]*class="[^"]*mvp-overview-photo-credits[^"]*"[^>]*>.*?</details>','',html,flags=re.S)
