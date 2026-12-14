@@ -8,6 +8,9 @@ for c in manifest['components']:
     for i,q in enumerate(c['selectors']):selectors[f"{c['id']}.layout.{i}"]=[q]
     for s in c['styles']:selectors[s['id']]=s['selectors']
 roles={t['id']:t for t in manifest['typography']}
+spacing={t['id']:t for t in manifest.get('spacing',[])}
+def is_spacing(k):
+    return k.startswith(('margin','padding')) or k in ('gap','row-gap','column-gap')
 type_props={'font-family','font-size','font-weight','font-style','line-height','letter-spacing'}
 fonts={'Great Vibes','Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','system-ui','EB Garamond 12','FreeSerif','Times New Roman'}
 def validate(k,v):
@@ -47,18 +50,24 @@ def merge(data):
     # Migrate legacy component font overrides out of the layout settings.
     for ds in stored.values():
         for props in ds.values():
-            for k in type_props:props.pop(k,None)
+            for k in list(props):
+                if k in type_props or is_spacing(k):props.pop(k,None)
     for id,devices in data['changes'].items():
         is_type=id.startswith('type.') and id[5:] in roles
-        assert (is_type or id in selectors) and isinstance(devices,dict),id
+        is_space=id.startswith('space.') and id[6:] in spacing
+        assert (is_type or is_space or id in selectors) and isinstance(devices,dict),id
         for d,props in devices.items():
             assert d in ('desktop','mobile') and isinstance(props,dict)
             for k,v in props.items():
                 if is_type:
                     assert k in type_props,'Only typography properties in a type role'
                     roles[id[5:]][d][k]=validate(k,v)
+                elif is_space:
+                    assert k=='value' and re.fullmatch(r'\d+px',str(v)),k
+                    n=int(v[:-2]);assert 0<=n<=240 and (id!='space.none' or n==0),id
+                    spacing[id[6:]][d]=n
                 else:
-                    assert k not in type_props,'Typography must be edited via a shared role'
+                    assert k not in type_props and not is_spacing(k),'Typography and spacing must be edited via shared roles'
                     stored.setdefault(id,{}).setdefault(d,{})[k]=validate(k,v)
                 count+=1
     assert count>0
