@@ -249,6 +249,16 @@ jobs:
           with css.open('a') as f:
               f.write(Path('mvp-site/guest-rsvp.css').read_text())
           js+='\n'+Path('mvp-site/programme.js').read_text()
+          js+="""
+          ;(()=>{
+            const applyDayHeadings=()=>{
+              const size=matchMedia('(max-width:700px)').matches?'34px':'42px';
+              document.querySelectorAll('.day-copy h3').forEach(el=>el.style.setProperty('font-size',size,'important'));
+            };
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyDayHeadings,{once:true});else applyDayHeadings();
+            window.addEventListener('resize',applyDayHeadings,{passive:true});
+          })();
+          """
           script.write_text(js)
           p.write_text(html)
           Path('_mvp/program.html').write_text(html.replace('<html lang="ru">','<html lang="ru" class="programme-view">',1))
