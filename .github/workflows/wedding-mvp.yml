@@ -71,19 +71,25 @@ jobs:
           cat design-system/typography.css >> _mvp/style.css
           echo 'd73e65e881602d6d7db8e81abef41a8e1fc119ba87e2506c45484c7d1e200df6  mvp-site/welcome-panorama-v1.jpg' | sha256sum -c -
           cp mvp-site/welcome-panorama-v1.jpg _mvp/assets/welcome-panorama-v1.jpg
-          # Balance the visible left and right edges, not the weight of the cathedral.
+          # High-resolution watercolor panorama; neutralize paper so multiply blends seamlessly.
           python3 - <<'PY'
-          import subprocess, shutil
-          src='mvp-site/welcome-panorama-v1.jpg'
+          import subprocess,shutil,tempfile
+          from pathlib import Path
+          src='mvp-site/welcome-panorama-hd.png'
           dst='_mvp/assets/welcome-panorama-v3.png'
           convert=shutil.which('magick') or shutil.which('convert')
           w,h=map(int,subprocess.check_output([convert,src,'-format','%w %h','info:'],text=True).split())
-          raw=subprocess.check_output([convert,src,'-alpha','off','-depth','8','rgb:-'])
-          assert len(raw)==w*h*3
+          raw=bytearray(subprocess.check_output([convert,src,'-alpha','off','-depth','8','rgb:-']))
+          assert w>=1800 and len(raw)==w*h*3
+          for channel in range(3):
+              bg=max(1,round(sum(raw[(y*w+x)*3+channel] for x,y in [(0,0),(w-1,0),(0,h-1),(w-1,h-1)])/4))
+              table=[min(255,round(i*255/bg)) for i in range(256)]
+              raw[channel::3]=raw[channel::3].translate(bytes(table))
           mass=[0]*w
           for i in range(w*h):
               mass[i%w]+=max(0,735-sum(raw[i*3:i*3+3]))
           total=sum(mass)
+          assert total>0
           def edge(q):
               acc=0
               for x,v in enumerate(mass):
@@ -91,11 +97,14 @@ jobs:
                   if acc>=total*q:return x
               return w-1
           left,right=edge(.01),edge(.99)
-          canvas=w+50
-          pad=round((canvas-1-left-right)/2)
-          assert 0<=pad<=50,(left,right,pad)
-          subprocess.run([convert,src,'-background','white','-gravity','East','-extent',f'{w+pad}x{h}','+repage','-gravity','West','-extent',f'{canvas}x{h}','+repage','-strip',dst],check=True)
-          print('WELCOME_ARTWORK_VISIBLE_EDGES',left+pad,right+pad,canvas)
+          shift=w-1-left-right
+          lpad=max(0,shift)
+          rpad=max(0,-shift)
+          with tempfile.TemporaryDirectory() as td:
+              ppm=Path(td)/'normalized.ppm'
+              ppm.write_bytes(f'P6\n{w} {h}\n255\n'.encode()+raw)
+              subprocess.run([convert,str(ppm),'-background','white','-gravity','East','-extent',f'{w+lpad}x{h}','+repage','-gravity','West','-extent',f'{w+lpad+rpad}x{h}','+repage','-strip',dst],check=True)
+          print('WELCOME_ARTWORK_HD',w,h,left+lpad,right+lpad,w+lpad+rpad)
           PY
           test -s _mvp/index.html
           node --check mvp-site/programme.js
@@ -368,61 +377,49 @@ jobs:
                   except (subprocess.CalledProcessError,OSError,AssertionError):
                       temp.unlink(missing_ok=True)
               raise RuntimeError('No valid stored photograph: '+key)
-          # Individually graded photographic masters, inspired by the two actual welcome
-          # photographs: warm golden highlights, clean blue skies, leafy olive greens.
-          # The evening scene must remain an evening scene. No generated substitutes.
-          # Grade and reframe each real photograph independently. Preserve the accepted
-          # 19 June image byte-for-byte using its existing recipe and asset URL.
-          focus={'17':.54,'18':.50,'20':.55}
+          # Warm photographic illustrations created from venue references.
+          # Preserve the approved 19 June artwork without changes.
+          master=Path('mvp-site/programme-warm-master.png')
+          shutil.copyfile(master,store/'originals'/'programme-warm-master-v11.png')
+          mw,mh=map(int,subprocess.check_output([convert,str(master),'-format','%w %h','info:'],text=True).split())
+          assert mw>=1500 and mh>=1000
+          regions={'17':(0,0),'18':(1,0),'20':(1,1)}
           def card_filename(day):
-              return f'programme-card-{day}-v{"7" if day=="19" else "10"}.jpg'
+              return f'programme-card-{day}-v{"7" if day=="19" else "11"}.jpg'
           def prepare(day):
               target=assets/card_filename(day)
               url,source,author,lic,licurl,alt=photos[day]
               stored=store/'processed'/card_filename(day)
-              meta=store/'metadata'/('card-'+day+('-v10' if day!='19' else '')+'.json')
-              if stored.is_file() and meta.is_file():
-                  photos[day]=tuple(json.loads(meta.read_text()))
-                  shutil.copyfile(stored,target)
-                  return day,True
+              meta=store/'metadata'/('card-'+day+('-v11' if day!='19' else '')+'.json')
               if day=='19':
                   original=assets/'welcome-city-generated-v17.jpg'
+                  if stored.is_file() and meta.is_file():
+                      photos[day]=tuple(json.loads(meta.read_text()))
+                      shutil.copyfile(stored,target)
+                      return day,True
                   subprocess.run([convert,str(original),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','92',str(target)],check=True)
                   shutil.copyfile(original,store/'originals'/'card-19-welcome.jpg')
-                  shutil.copyfile(target,stored)
-                  meta.write_text(json.dumps(photos[day],ensure_ascii=False))
-                  print('PROGRAMME_CARD_RESTORED',day,target.stat().st_size,flush=True)
-                  return day,True
-              with tempfile.TemporaryDirectory() as td:
-                  raw=Path(td)/'source'
-                  master=Path(td)/'oriented.png'
-                  # These exact selected photographs are persisted after the initial acquisition.
-                  # Never silently substitute another location or a synthetic image.
-                  raw=obtain(url,'card-'+day+'-v10.image')
-                  subprocess.run([convert,str(raw),'-auto-orient','-colorspace','sRGB','-resize','1800x1800>','-background','#f4f0e5','-alpha','remove',str(master)],check=True)
-                  w,h=map(int,subprocess.check_output([convert,str(master),'-format','%w %h','info:'],text=True).split())
-                  cw=min(w,round(h*1.15))
-                  ch=min(h,round(cw/1.15))
-                  x=max(0,min(w-cw,round(w*focus[day]-cw/2)))
-                  y=max(0,(h-ch)//2)
-                  credit=' | '.join(str(v) for v in (author,source,lic,licurl,'Color and crop adjusted') if v)
-                  cropped=Path(td)/'cropped.png'
-                  subprocess.run([convert,str(master),'-crop',f'{cw}x{ch}+{x}+{y}','+repage',str(cropped)],check=True)
-                  subprocess.run(['python3','mvp-site/grade-programme-photo.py',convert,str(cropped),str(target),day,credit],check=True)
-              assert target.stat().st_size>10000, day
+              else:
+                  col,row=regions[day]
+                  # Exclude two pixels on all edges so neighbouring panels can never bleed in.
+                  cw,ch=mw//2-4,mh//2-4
+                  x,y=col*(mw//2)+2,row*(mh//2)+2
+                  subprocess.run([convert,str(master),'-crop',f'{cw}x{ch}+{x}+{y}','+repage','-colorspace','sRGB','-strip','-quality','94',str(target)],check=True)
+                  photos[day]=(url,source,'AI-generated photographic illustration based on venue references',None,None,alt)
+              assert target.stat().st_size>10000,day
               shutil.copyfile(target,stored)
               meta.write_text(json.dumps(photos[day],ensure_ascii=False))
-              print('PROGRAMME_CARD_GRADED_PHOTOGRAPH',day,target.stat().st_size,'real photograph, tone and color only',flush=True)
+              print('PROGRAMME_WARM_IMAGE',day,target.stat().st_size,flush=True)
               return day,True
           with ThreadPoolExecutor(max_workers=4) as pool:
               outcomes=dict(pool.map(prepare,photos))
           assert all(outcomes.values()) and len(outcomes)==4
           import json
-          credits={day:{'file':card_filename(day),'source':record[1],'author':record[2],'license':record[3],'license_url':record[4],'modified':day!='19'} for day,record in photos.items()}
+          credits={day:{'file':card_filename(day),'source':record[1],'author':record[2],'license':record[3],'license_url':record[4],'modified':day!='19','ai_generated':True,'documentary_photo':False} for day,record in photos.items()}
           (assets/'programme-photo-sources.json').write_text(json.dumps(credits,ensure_ascii=False,indent=2))
           # A proof of the actual photographs, not a mockup, for visual verification.
-          subprocess.run([convert,*[str(assets/card_filename(day)) for day in ('17','18','19','20')],'-thumbnail','260x250','-gravity','center','-background','#f4f0e5','-extent','270x250','+append','-quality','88',str(assets/'programme-photo-proof-v10.jpg')],check=True)
-          shutil.copyfile(assets/'programme-photo-proof-v10.jpg',store/'processed'/'programme-photo-proof-v10.jpg')
+          subprocess.run([convert,*[str(assets/card_filename(day)) for day in ('17','18','19','20')],'-thumbnail','260x250','-gravity','center','-background','#f4f0e5','-extent','270x250','+append','-quality','88',str(assets/'programme-photo-proof-v11.jpg')],check=True)
+          shutil.copyfile(assets/'programme-photo-proof-v11.jpg',store/'processed'/'programme-photo-proof-v11.jpg')
           activity_photos={
               'maryino-park-pergola.jpg':'https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm',
               'maryino-park-bridge.jpg':'https://usadbamaryino.ru/sites/default/files/images/single/20170811_190822.jpg',
@@ -1223,7 +1220,7 @@ jobs:
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v3.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v3.png
           cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
-          for asset in programme-card-17-v10.jpg programme-card-18-v10.jpg programme-card-19-v7.jpg programme-card-20-v10.jpg programme-photo-proof-v10.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
+          for asset in programme-card-17-v11.jpg programme-card-18-v11.jpg programme-card-19-v7.jpg programme-card-20-v11.jpg programme-photo-proof-v11.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
