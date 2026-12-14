@@ -105,8 +105,9 @@
           "label": "Название в закреплённой шапке",
           "selectors": [
             ".pd-sticky-title",
-            ".programme-sticky",
-            ".pd-sticky-label"
+            ".pd-sticky-label",
+            ".pd-sticky-kicker",
+            ".pd-sticky-day"
           ],
           "description": "Название текущего дня при прокрутке",
           "typography": "label"
@@ -138,7 +139,7 @@
             ".welcome-text>p"
           ],
           "description": "Вступительный текст",
-          "typography": "body"
+          "typography": "h4"
         },
         {
           "id": "welcome.period",
@@ -156,7 +157,7 @@
             ".welcome-date"
           ],
           "description": "20 июня",
-          "typography": "h3"
+          "typography": "h2"
         },
         {
           "id": "welcome.event",
@@ -193,7 +194,7 @@
             ".welcome-signature"
           ],
           "description": "Подпись пары",
-          "typography": "body"
+          "typography": "caption"
         }
       ]
     },
@@ -458,7 +459,8 @@
             ".guest-submit",
             ".rsvp .cta",
             ".rsvp button",
-            "dialog .form-button"
+            "dialog .form-button",
+            ".rsvp-cta"
           ],
           "description": "Подтверждение участия",
           "typography": "button"
@@ -678,6 +680,9 @@
     "select": "body",
     "textarea": "body",
     "time": "label",
-    "output": "body"
+    "output": "body",
+    "dt": "label",
+    "dd": "body",
+    "blockquote": "body"
   }
 }
