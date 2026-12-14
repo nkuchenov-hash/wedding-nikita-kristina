@@ -1,0 +1,27 @@
+name: Check live wedding MVP
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-live-wedding-mvp.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public URLs and actual served image bytes
+        shell: bash
+        run: |
+          set -uo pipefail
+          BASE=https://nikitakristina.ru/mvp
+          for path in '/?v=live-photo-check' '/index.html?v=live-photo-check' '/version.json?v=live-photo-check' '/assets/programme-photo-proof-v10.jpg?v=live-photo-check'; do
+            echo "URL $BASE$path"
+            if curl -4 -sSL --connect-timeout 8 --max-time 20 -D /tmp/headers -o /tmp/body -w 'HTTP %{http_code} URL %{url_effective} SIZE %{size_download}\n' "$BASE$path"; then
+              grep -Ei '^(HTTP/|content-type:|cache-control:|location:|age:|last-modified:)' /tmp/headers || true
+              if [[ "$path" == *version.json* ]]; then head -c 1000 /tmp/body; echo; elif [[ "$path" == *jpg* ]]; then file /tmp/body; sha256sum /tmp/body; else grep -oE 'assets/programme-card-[0-9]+-v[0-9]+\.jpg[^" ]*' /tmp/body | sort -u; head -c 160 /tmp/body; echo; fi
+            else
+              echo "PUBLIC_REQUEST_FAILED $path"
+            fi
+          done
