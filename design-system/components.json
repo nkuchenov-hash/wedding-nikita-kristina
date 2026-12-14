@@ -1,0 +1,440 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "hero",
+      "label": "Первый экран",
+      "usage": "Главная",
+      "selectors": [
+        ".hero"
+      ],
+      "styles": [
+        {
+          "id": "hero.names",
+          "label": "Имена пары",
+          "selectors": [
+            "html:not(.programme-view) .hero .hero-text h1"
+          ],
+          "description": "Главный заголовок на первом экране"
+        },
+        {
+          "id": "hero.announcement",
+          "label": "Мы женимся!",
+          "selectors": [
+            ".hero-announcement"
+          ],
+          "description": "Короткое объявление над датой"
+        },
+        {
+          "id": "hero.date",
+          "label": "Даты свадьбы",
+          "selectors": [
+            ".hero-date"
+          ],
+          "description": "Период свадьбы на первом экране"
+        },
+        {
+          "id": "hero.place",
+          "label": "Город",
+          "selectors": [
+            ".hero-place",
+            ".hero-place-desktop",
+            ".hero-place-mobile"
+          ],
+          "description": "Место проведения"
+        },
+        {
+          "id": "hero.action",
+          "label": "Кнопка приглашения",
+          "selectors": [
+            ".hero .cta",
+            ".hero .hero-cta"
+          ],
+          "description": "Переход к приглашению или анкете"
+        }
+      ]
+    },
+    {
+      "id": "navigation",
+      "label": "Навигация",
+      "usage": "Все страницы",
+      "selectors": [
+        ".nav",
+        ".mvp-language",
+        ".programme-tabs",
+        ".pd-sticky-green"
+      ],
+      "styles": [
+        {
+          "id": "nav.link",
+          "label": "Пункт меню",
+          "selectors": [
+            ".nav a",
+            ".nav button",
+            ".mvp-compact-nav-link"
+          ],
+          "description": "Основное меню сайта"
+        },
+        {
+          "id": "nav.language",
+          "label": "Переключатель языка",
+          "selectors": [
+            ".mvp-language button"
+          ],
+          "description": "Русский / английский"
+        },
+        {
+          "id": "nav.tabs",
+          "label": "Вкладка дня",
+          "selectors": [
+            ".programme-tabs button",
+            ".pd-sticky-tabs button"
+          ],
+          "description": "Выбор 17, 18, 19 или 20 июня",
+          "token": "--w-type-nav"
+        },
+        {
+          "id": "nav.sticky",
+          "label": "Название в закреплённой шапке",
+          "selectors": [
+            ".pd-sticky-title",
+            ".programme-sticky",
+            ".pd-sticky-label"
+          ],
+          "description": "Название текущего дня при прокрутке"
+        }
+      ]
+    },
+    {
+      "id": "welcome",
+      "label": "Приглашение",
+      "usage": "Главная",
+      "selectors": [
+        ".welcome"
+      ],
+      "styles": [
+        {
+          "id": "welcome.title",
+          "label": "Обращение к гостю",
+          "selectors": [
+            ".welcome .welcome-text h2"
+          ],
+          "description": "Персональное обращение"
+        },
+        {
+          "id": "welcome.call",
+          "label": "Текст приглашения",
+          "selectors": [
+            ".welcome-call",
+            ".welcome-text>p"
+          ],
+          "description": "Вступительный текст"
+        },
+        {
+          "id": "welcome.period",
+          "label": "Период",
+          "selectors": [
+            ".welcome-period"
+          ],
+          "description": "Даты в тексте приглашения"
+        },
+        {
+          "id": "welcome.date",
+          "label": "Дата главного дня",
+          "selectors": [
+            ".welcome-date"
+          ],
+          "description": "20 июня"
+        },
+        {
+          "id": "welcome.event",
+          "label": "Название главного события",
+          "selectors": [
+            ".welcome-day-title"
+          ],
+          "description": "Торжественная часть"
+        },
+        {
+          "id": "welcome.place",
+          "label": "Место торжества",
+          "selectors": [
+            ".welcome-venue"
+          ],
+          "description": "Название площадки"
+        },
+        {
+          "id": "welcome.copy",
+          "label": "Заключительный текст",
+          "selectors": [
+            ".welcome-before",
+            ".welcome-closing"
+          ],
+          "description": "Приглашение и заключение"
+        },
+        {
+          "id": "welcome.signature",
+          "label": "Подпись",
+          "selectors": [
+            ".welcome-signature"
+          ],
+          "description": "Подпись пары"
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "label": "Карточки программы",
+      "usage": "Главная",
+      "selectors": [
+        "html:not(.programme-view) .program",
+        ".day-shell",
+        ".day"
+      ],
+      "styles": [
+        {
+          "id": "schedule.heading",
+          "label": "Заголовок блока",
+          "selectors": [
+            "html:not(.programme-view) .program>h2"
+          ],
+          "description": "Заголовок программы на главной"
+        },
+        {
+          "id": "schedule.date",
+          "label": "Дата карточки",
+          "selectors": [
+            ".day-copy h3"
+          ],
+          "description": "Четыре даты в карточках"
+        },
+        {
+          "id": "schedule.title",
+          "label": "Название события",
+          "selectors": [
+            ".day-copy p"
+          ],
+          "description": "Регистрация, белые ночи, отдых, торжество"
+        },
+        {
+          "id": "schedule.place",
+          "label": "Место события",
+          "selectors": [
+            ".day-copy small"
+          ],
+          "description": "Место под названием события"
+        }
+      ]
+    },
+    {
+      "id": "programme",
+      "label": "Страница программы",
+      "usage": "17–20 июня",
+      "selectors": [
+        "html.programme-view .program",
+        ".programme-detail",
+        ".pd-section"
+      ],
+      "styles": [
+        {
+          "id": "programme.brand",
+          "label": "Имена в шапке",
+          "selectors": [
+            "html.programme-view .hero .hero-text h1"
+          ],
+          "description": "Компактная шапка страницы дня"
+        },
+        {
+          "id": "programme.heading",
+          "label": "Заголовок «Программа»",
+          "selectors": [
+            "html.programme-view .program>h2"
+          ],
+          "description": "Общее название страницы"
+        },
+        {
+          "id": "programme.title",
+          "label": "Название дня",
+          "selectors": [
+            ".programme-description h3"
+          ],
+          "description": "Главный заголовок конкретного дня"
+        },
+        {
+          "id": "programme.date",
+          "label": "Дата и место",
+          "selectors": [
+            ".programme-description .pd-date"
+          ],
+          "description": "Дата под или над названием дня"
+        },
+        {
+          "id": "programme.section",
+          "label": "Заголовок раздела",
+          "selectors": [
+            ".programme-description h4"
+          ],
+          "description": "Разделы дня: программа, как добраться"
+        },
+        {
+          "id": "programme.sub",
+          "label": "Подзаголовок",
+          "selectors": [
+            ".programme-description h5",
+            ".pd-transport-copy h5"
+          ],
+          "description": "Название отдельного пункта или транспорта"
+        },
+        {
+          "id": "programme.body",
+          "label": "Основной текст",
+          "selectors": [
+            ".programme-description p:not(.pd-date)"
+          ],
+          "description": "Вводный и пояснительный текст",
+          "token": "--w-type-body"
+        },
+        {
+          "id": "programme.fact.label",
+          "label": "Подпись факта",
+          "selectors": [
+            ".pd-fact span"
+          ],
+          "description": "Подписи к кратким фактам"
+        },
+        {
+          "id": "programme.fact.value",
+          "label": "Значение факта",
+          "selectors": [
+            ".pd-fact strong"
+          ],
+          "description": "Место, время, формат"
+        },
+        {
+          "id": "programme.time",
+          "label": "Время события",
+          "selectors": [
+            ".pd-steps time"
+          ],
+          "description": "Время отдельных событий"
+        },
+        {
+          "id": "programme.link",
+          "label": "Ссылка",
+          "selectors": [
+            ".pd-link",
+            ".programme-reply"
+          ],
+          "description": "Маршруты и переходы"
+        },
+        {
+          "id": "programme.caption",
+          "label": "Подпись фотографии",
+          "selectors": [
+            ".programme-detail figcaption"
+          ],
+          "description": "Подпись под иллюстрациями"
+        }
+      ]
+    },
+    {
+      "id": "rsvp",
+      "label": "Анкета гостя",
+      "usage": "Главная · анкета",
+      "selectors": [
+        ".rsvp",
+        "#reply",
+        "#guest-rsvp"
+      ],
+      "styles": [
+        {
+          "id": "rsvp.title",
+          "label": "Заголовок анкеты",
+          "selectors": [
+            ".rsvp h2",
+            "dialog h2"
+          ],
+          "description": "Приглашение ответить"
+        },
+        {
+          "id": "rsvp.copy",
+          "label": "Вступление и пояснения",
+          "selectors": [
+            ".rsvp-content>p",
+            ".guest-schedule-intro",
+            ".guest-program-note",
+            ".guest-delegated-help",
+            ".guest-personal-note",
+            ".guest-reg-note"
+          ],
+          "description": "Текст о заполнении анкеты"
+        },
+        {
+          "id": "rsvp.question",
+          "label": "Вопрос анкеты",
+          "selectors": [
+            "#guest-rsvp legend",
+            "dialog legend"
+          ],
+          "description": "Вопросы и названия групп"
+        },
+        {
+          "id": "rsvp.option",
+          "label": "Вариант ответа",
+          "selectors": [
+            "#guest-rsvp label",
+            "dialog label"
+          ],
+          "description": "Подписи к вариантам ответа"
+        },
+        {
+          "id": "rsvp.field",
+          "label": "Поле ввода",
+          "selectors": [
+            "#guest-rsvp input:not([type=radio]):not([type=checkbox])",
+            "#guest-rsvp textarea",
+            "#guest-rsvp select",
+            "dialog input:not([type=radio]):not([type=checkbox])"
+          ],
+          "description": "Текстовые поля и выбор"
+        },
+        {
+          "id": "rsvp.date",
+          "label": "Дата участия",
+          "selectors": [
+            ".guest-date"
+          ],
+          "description": "Даты в анкете"
+        },
+        {
+          "id": "rsvp.event",
+          "label": "Название события",
+          "selectors": [
+            ".guest-event-text"
+          ],
+          "description": "События, на которые можно записаться"
+        },
+        {
+          "id": "rsvp.action",
+          "label": "Кнопка анкеты",
+          "selectors": [
+            ".guest-submit",
+            ".rsvp .cta",
+            ".rsvp button",
+            "dialog .form-button"
+          ],
+          "description": "Подтверждение участия"
+        },
+        {
+          "id": "rsvp.note",
+          "label": "Реакция и статус",
+          "selectors": [
+            ".guest-yes-reaction",
+            ".guest-finish",
+            ".rsvp output"
+          ],
+          "description": "Сообщение после выбора ответа"
+        }
+      ]
+    }
+  ]
+}
