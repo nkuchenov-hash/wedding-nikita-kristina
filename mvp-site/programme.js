@@ -50,7 +50,7 @@
   const wrap=el('div','pd-map'),frame=el('iframe');
   frame.src=src.replace('{lang}',lang()==='en'?'en_US':'ru_RU');
   frame.title=title;frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.setAttribute('allowfullscreen','');wrap.append(frame,link(href,label));return wrap;
+  frame.setAttribute('allowfullscreen','');const a=el('a','pd-link',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';wrap.append(frame,a);return wrap;
  }
 
  function render(){

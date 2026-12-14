@@ -783,6 +783,7 @@ jobs:
               for(const day of ['17','18','19','20']){
                 await p.goto('http://127.0.0.1:4178/program.html?day='+day+'&lang=ru',{waitUntil:'domcontentloaded'});
                 await p.waitForSelector('.pd-transport-card');
+                assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),day,'selected day must match query');
                 await p.evaluate(async()=>Promise.all([...document.querySelectorAll('.pd-photo img')].map(i=>i.decode().catch(()=>{}))));
                 const detail=await p.evaluate(()=>{
                   const min=matchMedia('(max-width:700px)').matches?16:14;
