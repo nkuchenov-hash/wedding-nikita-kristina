@@ -264,7 +264,7 @@ jobs:
           js+= """
           ;(()=>{
             const words={
-              'Никита':'Nikita','Кристина':'Kristina','Мы женимся!':"We're getting married!",
+              'Никита':'Nikita','Никита и':'Nikita &','Кристина':'Kristina','Мы женимся!':"We're getting married!",
               '17 — 20 июня 2027':'17–20 June 2027','Санкт-Петербург':'Saint Petersburg',
               'Главная':'Home','Программа':'Schedule','Детали':'Details','Ответить':'RSVP',
               'Ответить на приглашение':'RSVP','Дорогие друзья!':'Dear friends!',
@@ -500,13 +500,11 @@ jobs:
           fi
           test "$(find processed -type f -name '*.jpg' | wc -l)" -ge 20
           echo "PHOTO_STORAGE_VERIFIED $(git rev-parse HEAD)"
-      - name: Install integrated green hero into homepage
+      - name: Install approved photographic hero into homepage
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p _mvp/portrait-preview
-          cp mvp-site/portrait-preview/scene-integrated-v3.webp _mvp/portrait-preview/
-          python3 mvp-site/install-green-hero.py _mvp/index.html
+          python3 mvp-site/install-approved-hero.py _mvp/index.html
       - name: Compile shared typography and bind every page to the same nine styles
         run: |
           set -euo pipefail
@@ -645,20 +643,21 @@ jobs:
                if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.43&&x.share<=.49),JSON.stringify(photoTreatment));
                else assert.ok(photoTreatment.every(x=>x.ratio>=1.40&&x.ratio<=1.50),JSON.stringify(photoTreatment));
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-couple').length),0);
-              assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-scene,.hero > img.hero-skyline').length),2);
-              assert.ok(await p.$eval('.hero-scene',i=>i.src.includes('scene-integrated-v3.webp')&&i.naturalWidth>1000));
+              assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero-approved > img.hero-scene,.hero-approved > img.hero-skyline').length),2);
+              assert.ok(await p.$eval('.hero-scene',(i,mobile)=>i.src.includes(mobile?'approved-hero-mobile.webp':'approved-hero-desktop.webp')&&i.naturalWidth>1000,name==='mobile'));
+              assert.match(await p.$eval('.hero-text h1',e=>e.innerText),/Никита и\s+Кристина/);
               const spacing=await p.evaluate(()=>{
                 const h=document.querySelector('.hero').getBoundingClientRect(),w=document.querySelector('.welcome').getBoundingClientRect(),pr=document.querySelector('.program').getBoundingClientRect();
                 return {before:w.top-h.bottom,after:pr.top-w.bottom,branches:document.querySelectorAll('.welcome .ornament,.welcome .welcome-botanical').length};
               });
               const heroPolish=await p.evaluate(()=>{
-                const hero=document.querySelector('.hero'),leaf=hero.querySelector('.hero-top-left'),lower=hero.querySelector('.hero-leaves'),wave=hero.querySelector('.hero-wave');
-                return {ratio:leaf.getBoundingClientRect().width/hero.getBoundingClientRect().width,fade:getComputedStyle(hero,'::after').display,lowerZ:Number(getComputedStyle(lower).zIndex),waveZ:Number(getComputedStyle(wave).zIndex)};
+                const hero=document.querySelector('.hero-approved'),bg=hero.querySelector('.hero-scene'),city=hero.querySelector('.hero-skyline'),c=city.getBoundingClientRect();
+                const st=getComputedStyle(hero),s=getComputedStyle(city);
+                return {aspect:c.width/c.height,intrinsic:city.naturalWidth/city.naturalHeight,citySrc:city.src,bgMask:getComputedStyle(bg).maskImage,cityMask:s.maskImage,fade:getComputedStyle(hero,'::before').display,overlay:getComputedStyle(hero,'::after').display,position:s.position,background:st.backgroundImage};
               });
-              console.log('HERO_POLISH',JSON.stringify(heroPolish));
-              assert.ok(heroPolish.ratio>=(name==='mobile'?.42:.27));
-              assert.equal(heroPolish.fade,'none');
-              assert.ok(heroPolish.lowerZ>heroPolish.waveZ);
+              console.log('APPROVED_HERO_LAYERS',JSON.stringify(heroPolish));
+              assert.ok(Math.abs(heroPolish.aspect-heroPolish.intrinsic)<.015,JSON.stringify(heroPolish));
+              assert.ok(heroPolish.citySrc.includes('approved-hero-city.webp')&&heroPolish.position==='absolute'&&heroPolish.bgMask==='none'&&heroPolish.cityMask==='none'&&heroPolish.fade==='none'&&heroPolish.overlay==='none'&&heroPolish.background==='none',JSON.stringify(heroPolish));
               console.log('WELCOME_SPACING',JSON.stringify(spacing));
               assert.ok(Math.abs(spacing.before-(name==='mobile'?20:32))<=2 && spacing.after>=35,JSON.stringify(spacing));
               assert.equal(spacing.branches,4);
@@ -724,13 +723,12 @@ jobs:
                   const typography=await p.evaluate(()=>[...document.querySelectorAll('.hero-announcement,.hero-date,.hero-place,.hero-place-mobile,.hero-cta,.welcome-text p,.day-copy h3,.day-copy p,.day-copy small:not(.empty-location),.rsvp p,.rsvp-cta')].map(e=>[e.className||e.tagName,parseFloat(getComputedStyle(e).fontSize)]));
                   assert.ok(typography.every(([,size])=>size>=16),JSON.stringify(typography));
                   const parity=await p.evaluate(()=>{
-                    const hero=document.querySelector('.hero'),bg=hero.querySelector('.hero-bg'),leaf=hero.querySelector('.hero-leaves'),city=hero.querySelector('.hero-place-mobile'),desktop=hero.querySelector('.hero-place-desktop');
-                    return {backgroundFit:getComputedStyle(bg).objectFit,backgroundMask:getComputedStyle(bg).maskImage,backgroundHeight:bg.getBoundingClientRect().height,leafZ:Number(getComputedStyle(leaf).zIndex),ctaZ:Number(getComputedStyle(hero.querySelector('.hero-cta')).zIndex),clip:getComputedStyle(bg).clipPath,overlay:getComputedStyle(hero,'::before').display,leafTop:leaf.getBoundingClientRect().top,leafBottom:leaf.getBoundingClientRect().bottom,heroBottom:hero.getBoundingClientRect().bottom,leafRatio:leaf.getBoundingClientRect().width/innerWidth,city:city.innerText,desktopDisplay:getComputedStyle(desktop).display,divider:getComputedStyle(hero.querySelector('.divider'),'::before').display};
+                    const hero=document.querySelector('.hero-approved'),bg=hero.querySelector('.hero-scene'),sky=hero.querySelector('.hero-skyline'),r=sky.getBoundingClientRect(),city=hero.querySelector('.hero-place-mobile'),desktop=hero.querySelector('.hero-place-desktop');
+                    return {backgroundFit:getComputedStyle(bg).objectFit,backgroundMask:getComputedStyle(bg).maskImage,skyMask:getComputedStyle(sky).maskImage,citySrc:sky.src,aspect:r.width/r.height,intrinsic:sky.naturalWidth/sky.naturalHeight,city:city.innerText,desktopDisplay:getComputedStyle(desktop).display,textSize:parseFloat(getComputedStyle(hero.querySelector('h1')).fontSize)};
                   });
-                  console.log('MOBILE_HERO_PARITY',JSON.stringify(parity));
-                  assert.ok(parity.clip==='none'&&parity.overlay==='block'&&parity.backgroundMask!=='none'&&parity.backgroundHeight<parity.heroBottom*.7&&parity.leafRatio>.45&&parity.leafRatio<.47&&parity.backgroundFit==='cover'&&parity.leafZ<parity.ctaZ&&parity.heroBottom-parity.leafBottom<24&&parity.city.toLocaleUpperCase('ru-RU')==='САНКТ-ПЕТЕРБУРГ'&&parity.desktopDisplay==='none'&&parity.divider==='none',JSON.stringify(parity));
-
-                  assert.ok(m.skyTop>=m.textBottom-1&&m.skyTop>=m.placeBottom-1&&m.ctaTop>=m.skyBottom+4&&m.heroBottom>=m.ctaBottom+55&&!m.overflow&&m.ctaLeft>=12&&m.ctaRight<=mobileWidth-12,JSON.stringify(m));
+                  console.log('MOBILE_APPROVED_HERO',JSON.stringify(parity));
+                  assert.ok(parity.backgroundFit==='cover'&&parity.backgroundMask==='none'&&parity.skyMask==='none'&&parity.citySrc.includes('approved-hero-city.webp')&&Math.abs(parity.aspect-parity.intrinsic)<.015&&parity.city.toLocaleUpperCase('ru-RU')==='САНКТ-ПЕТЕРБУРГ'&&parity.desktopDisplay==='none'&&parity.textSize>=56,JSON.stringify(parity));
+                  assert.ok(m.ctaTop>m.textBottom&&m.heroBottom>=m.ctaBottom+12&&!m.overflow&&m.ctaLeft>=12&&m.ctaRight<=mobileWidth-12,JSON.stringify(m));
                   await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/mobile-hero-'+mobileWidth+'.png'});
                 }
                 await p.setViewport({width,height,deviceScaleFactor:1});
@@ -1174,6 +1172,10 @@ jobs:
           curl -fsSL --retry 3 --max-time 20 "$BASE/version.json?v=${GITHUB_SHA:0:12}" | grep -Fq "\"revision\":\"${GITHUB_SHA:0:12}\""
           curl -fsSL --retry 3 --max-time 20 "$BASE/index.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.html
           cmp /tmp/mvp-live.html _mvp/index.html
+          for asset in approved-hero-desktop.webp approved-hero-mobile.webp approved-hero-city.webp approved-hero-ornament.png; do
+            curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-approved-hero-asset
+            cmp /tmp/mvp-approved-hero-asset "_mvp/assets/$asset"
+          done
           for asset in couple birch-right birch-top-left hero-lower-left welcome-left welcome-right welcome-small-left program-right flowers-left flowers-right sprig ladybird strawberry bridge bridge-panorama-v5 skyline forest; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.png
             cmp /tmp/mvp-live.png "_mvp/assets/$asset.png"

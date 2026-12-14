@@ -1,0 +1,23 @@
+{
+  "sourceRevision": "c967e34b193100913697e086a4c0deba82fc1263",
+  "desktop": {
+    "textX": 39,
+    "textY": 24,
+    "textTop": 14,
+    "cityWidth": 49.76,
+    "cityX": 0,
+    "cityY": -5.5,
+    "ctaBottom": 3.4
+  },
+  "mobile": {
+    "textX": 0,
+    "textY": 0,
+    "textTop": 46.5,
+    "compactTextTop": 44.5,
+    "cityWidth": 100,
+    "cityX": 0,
+    "cityY": 0,
+    "ctaBottom": 2.6
+  },
+  "notes": "Visible adjustments from approved screenshots: desktop text x=39px y=24px, mobile city width=100% x=0 y=0, mobile H0=62px. Unshown values use the accepted preview defaults."
+}

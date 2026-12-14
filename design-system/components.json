@@ -496,7 +496,7 @@
       "label": "H0",
       "name": "Декоративный заголовок",
       "description": "Имена Никита и Кристина на первом экране. Единственный каллиграфический акцент; не используется в навигации и обычных заголовках.",
-      "sample": "Никита & Кристина",
+      "sample": "Никита и Кристина",
       "properties": {
         "font-family": "\"Great Vibes\",cursive",
         "font-weight": "400",
@@ -505,10 +505,12 @@
         "letter-spacing": "0em"
       },
       "desktop": {
-        "font-size": "108px"
+        "font-size": "105px",
+        "line-height": "0.98"
       },
       "mobile": {
-        "font-size": "68px"
+        "font-size": "62px",
+        "line-height": "0.92"
       }
     },
     {
