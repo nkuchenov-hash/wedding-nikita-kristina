@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer-core';
+import {existsSync} from 'node:fs';
+const chrome=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
+const b=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+try {
+ const p=await b.newPage();
+ await p.setViewport({width:1920,height:1080});
+ const base='http://127.0.0.1:4182/wedding-nikita-kristina/site/typography-lab/';
+ const errors=[];
+ await p.setRequestInterception(true);
+ p.on('request',req=>{if(req.url().startsWith('http')&&!req.url().startsWith('http://127.0.0.1:4182/')){errors.push(req.url());return req.abort()}req.continue()});
+ p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+ await p.goto(base,{waitUntil:'networkidle0'});
+ await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')));
+ const snap=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{const doc=document.getElementById(d).contentDocument;return[d,['.programme-description h3','.program>h2','.programme-description h5','.programme-description .pd-lead'].map(q=>{const c=doc.defaultView.getComputedStyle(doc.querySelector(q));return {family:c.fontFamily,weight:c.fontWeight,style:c.fontStyle,size:c.fontSize,tracking:c.letterSpacing,line:c.lineHeight}})]})));
+ const set=async(id,v)=>p.$eval(id,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
+ const a=await snap();
+ await p.click('[data-edit="mobile"]');
+ await set('#title-line','1.55');
+ const z=await snap(),strip=({line,...rest})=>rest;
+ assert.deepEqual(z.desktop,a.desktop);
+ assert.deepEqual(strip(z.mobile[0]),strip(a.mobile[0]));
+ assert.deepEqual(z.mobile.slice(1),a.mobile.slice(1));
+ assert.ok(Math.abs(parseFloat(z.mobile[0].line)/parseFloat(z.mobile[0].size)-1.55)<.02);
+ await p.click('[data-preset="5"]');
+ await set('#title-line','1.45');
+ const s=await snap();assert.match(s.mobile[0].family,/Literata/);
+ assert.ok(Math.abs(parseFloat(s.mobile[0].line)/parseFloat(s.mobile[0].size)-1.45)<.02);
+ await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
+ await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument.querySelector('.programme-tabs [data-day="19"][aria-selected="true"]')));
+ assert.match((await snap()).mobile[0].family,/Literata/);
+ await p.$eval('#page',e=>{e.value='home';e.dispatchEvent(new Event('change',{bubbles:true}))});
+ await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.welcome-text h2')));
+ assert.deepEqual(errors,[],'No external network requests allowed');
+ console.log('STANDALONE_TYPOGRAPHY_BROWSER_OK');
+}finally{await b.close()}
