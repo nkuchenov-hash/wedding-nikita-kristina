@@ -361,12 +361,12 @@ jobs:
           .hero h1{font-size:clamp(58px,6.8vw,96px)!important;line-height:.98!important}
           .welcome .welcome-text h2{font-size:clamp(52px,6.4cqw,88px)!important;line-height:1.03!important}
           .program>h2,#reply h2,.rsvp h2{font-size:clamp(44px,4.8vw,68px)!important;line-height:1.06!important}
-          .day-copy h3{font-size:clamp(34px,3.8vw,50px)!important;line-height:1.06!important}
+          html body .day-copy h3{font-size:clamp(38px,4.2vw,54px)!important;line-height:1.06!important}
           @media(max-width:700px){
             .hero h1{font-size:clamp(52px,14cqw,72px)!important}
             .welcome .welcome-text h2{font-size:clamp(46px,12cqw,60px)!important;line-height:1.05!important}
             .program>h2,#reply h2,.rsvp h2{font-size:clamp(38px,10cqw,50px)!important}
-            .day-copy h3{font-size:clamp(30px,8cqw,40px)!important}
+            html body .day-copy h3{font-size:clamp(34px,8.8vw,42px)!important}
           }
           CSS
           node --check _mvp/script.js
