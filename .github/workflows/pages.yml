@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.event_name != 'push' || github.event.head_commit.message != 'Publish isolated wedding MVP with transparent artwork'
+    if: github.event_name != 'push' || (github.event.head_commit.message != 'Publish isolated wedding MVP with transparent artwork' && github.event.head_commit.message != 'Publish portrait test exclusively on GitHub Pages')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -222,6 +222,10 @@ jobs:
              grep -Fq '\"entrance\": \"no\"' /var/www/u3728035/data/wedding-private/admin-release/src/venues-data.js"
           echo "REG.RU protected admin JavaScript bundle matches this release."
           echo "REG.RU admin-only deployment confirmed by remote checksums."
+      - name: Stage static portrait test for GitHub Pages
+        run: |
+          python3 hero-test/stage.py
+          cp hero-test/compare.html _pages/hero-test/compare.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

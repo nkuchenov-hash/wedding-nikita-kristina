@@ -22,6 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   guest-preview:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Publish portrait test exclusively on GitHub Pages'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -74,6 +75,10 @@ jobs:
           remote_sha=$(ssh $SSH_OPTS "$USERNAME@$HOST" "sha256sum '$DESTINATION/preview/index.html'" | awk '{print $1}')
           test "$local_sha" = "$remote_sha"
           echo "WEDDING_DOMAIN_PREVIEW_DEPLOYED"
+      - name: Stage static portrait test for GitHub Pages
+        run: |
+          python3 hero-test/stage.py
+          cp hero-test/compare.html _pages/hero-test/compare.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
