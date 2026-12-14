@@ -70,13 +70,13 @@ jobs:
                 await p.$eval('.hero-scene',i=>i.decode());
                 await p.evaluate(()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2000))]));
                 const m=await p.evaluate(()=>{
-                  const hero=document.querySelector('.hero'),img=hero.querySelector('.hero-scene'),edge=hero.querySelector('.hero-scene-edge'),r=img.getBoundingClientRect(),h=hero.getBoundingClientRect(),e=edge.getBoundingClientRect(),style=getComputedStyle(hero,'::before');
-                  return {image:img.currentSrc,center:(r.left+r.width*.246-h.left)/h.width,edgeDisplay:getComputedStyle(edge).display,edgeGap:Math.abs(e.right-r.left),background:style.backgroundImage,overflow:document.documentElement.scrollWidth>innerWidth};
+                  const hero=document.querySelector('.hero'),img=hero.querySelector('.hero-scene'),r=img.getBoundingClientRect(),h=hero.getBoundingClientRect(),style=getComputedStyle(hero,'::before');
+                  return {image:img.currentSrc,center:(r.left+r.width*.246-h.left)/h.width,edgeCount:hero.querySelectorAll('.hero-scene-edge').length,leftGap:Math.abs(r.left-h.left),background:style.backgroundImage,overflow:document.documentElement.scrollWidth>innerWidth};
                 });
                 assert.ok(m.image.includes('scene-integrated-v3.webp'),JSON.stringify(m));
                 assert.equal(m.overflow,false);
-                if(width<701){assert.ok(Math.abs(m.center-.5)<.015,JSON.stringify(m));assert.ok(m.edgeGap<1.5,JSON.stringify(m));assert.ok(m.background.includes('scene-integrated-v3.webp'),JSON.stringify(m))}
-                else assert.equal(m.edgeDisplay,'none');
+                if(width<701){assert.ok(Math.abs(m.center-.5)<.015,JSON.stringify(m));assert.equal(m.edgeCount,0);assert.ok(m.leftGap<1.5,JSON.stringify(m));assert.ok(m.background.includes('assets/forest.png'),JSON.stringify(m))}
+                else assert.equal(m.edgeCount,0);
                 await p.$('.hero').then(el=>el.screenshot({path:process.env.GITHUB_WORKSPACE+'/_hero-qa/hero-'+width+'.png'}));
                 console.log('HERO_QA',width,JSON.stringify(m));await p.close();
               }
