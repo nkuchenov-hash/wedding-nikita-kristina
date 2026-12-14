@@ -938,6 +938,8 @@ jobs:
               assert.match(await p.$eval('#guest-rsvp .guest-program-note',e=>e.innerText),/Главный день нашей свадьбы/);
               assert.equal(await p.$('#guest-rsvp input[name=drink]'),null);
               assert.equal(await p.$eval('#guest-rsvp input[name=registration_interest]',e=>!e.disabled),true);
+              const registrationGroup=await p.evaluate(()=>{const form=document.querySelector('#guest-rsvp'),row=form.querySelector('.guest-registration-row'),link=row.querySelector('.guest-day-link'),next=row.nextElementSibling;const box=e=>e.getBoundingClientRect();return {grouped:box(link).bottom<=box(row).bottom&&box(row).bottom<box(next).top,linkText:link.textContent,heading:parseFloat(getComputedStyle(row.querySelector('.guest-event-text>strong')).fontSize),caption:parseFloat(getComputedStyle(row.querySelector('.guest-event-text>small')).fontSize),technical:/Предпросмотр|ответы пока не сохраняются|Preview: responses/i.test(form.textContent)}});
+              assert.ok(registrationGroup.grouped&&registrationGroup.heading>registrationGroup.caption&&!registrationGroup.technical,JSON.stringify(registrationGroup));
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),true);
               await p.select('.guest-person-select','veronika');
               await p.click('.guest-add-person');
@@ -957,7 +959,7 @@ jobs:
               assert.deepEqual(refusal,{delegatedHidden:true,delegatedDisabled:true,commentHidden:true,commentDisabled:true,noteVisible:true,submitVisible:true,valid:true,fields:['attendance']});
               console.log('RSVP_REFUSAL_MINIMAL_OK',JSON.stringify(refusal));
               await p.$eval('#guest-rsvp button[type=submit]',e=>e.click());
-              assert.match(await p.$eval('#guest-rsvp output',e=>e.textContent),/не отправлен/);
+              assert.match(await p.$eval('#guest-rsvp output',e=>e.textContent),/Не удалось отправить ответ/);
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Dear Fredis!/);
               assert.match(await p.$eval('.welcome-call',e=>e.textContent),/Join us for our wedding/);
