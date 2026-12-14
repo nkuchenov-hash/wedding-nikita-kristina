@@ -504,6 +504,10 @@ jobs:
           python3 mvp-site/install-approved-hero.py _mvp/index.html
           base64 --decode mvp-site/programme-reference-background.webp.b64 > _mvp/assets/programme-reference-background.webp
           test "$(wc -c < _mvp/assets/programme-reference-background.webp)" -eq 34388
+          for name in programme-mobile-field programme-mobile-branch; do
+            base64 --decode "mvp-site/$name.webp.b64" > "_mvp/assets/$name.webp"
+            test -s "_mvp/assets/$name.webp"
+          done
       - name: Compile shared typography and bind every page to the same nine styles
         run: |
           set -euo pipefail
@@ -1164,7 +1168,7 @@ jobs:
                 await p.waitForFunction(()=>window.scrollY===0&&document.querySelector('.programme-sticky').hidden);
                 assert.equal(await p.$eval('.programme-sticky',e=>e.hidden),true,'compact programme bar starts hidden');
                 assert.ok(await p.evaluate(()=>{const h=document.querySelector('.wedding-site-header');return document.querySelectorAll('.wedding-site-header').length===1&&!document.querySelector('.pd-sitebar,.pd-reference-kicker')&&h.querySelector('nav.nav')&&h.querySelector('.mvp-language')&&h.querySelector('button.menu')&&getComputedStyle(h).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(h.querySelector(innerWidth<=700?'button.menu':'nav.nav')).display!=='none'}),'single shared header, no duplicate programme heading');
-                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.hero'),b=h.querySelector('.programme-tabs [aria-selected=true]'),title=h.querySelector('.pd-main-title'),bg=getComputedStyle(h).backgroundImage;return h.offsetHeight>=240&&!h.querySelector('.pd-reference-botanical,.pd-expanded-leaves')&&bg.includes('programme-reference-background.webp')&&!bg.includes('gradient')&&!!b&&parseFloat(getComputedStyle(b).borderRadius)>20&&getComputedStyle(title).fontStyle==='italic'}),'reference green programme header contains date tabs and local raster art');
+                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.hero'),b=h.querySelector('.programme-tabs [aria-selected=true]'),title=h.querySelector('.pd-main-title'),bg=getComputedStyle(h).backgroundImage;return h.offsetHeight>=240&&!h.querySelector('.pd-reference-botanical,.pd-expanded-leaves')&&(innerWidth>700?bg.includes('programme-reference-background.webp')&&!bg.includes('gradient'):(()=>{const image=h.querySelector('.pd-mobile-background'),branch=h.querySelector('.pd-mobile-branch');return !!image&&image.naturalWidth>0&&getComputedStyle(image).clipPath.startsWith('polygon(')&&!!branch&&branch.naturalWidth>0&&getComputedStyle(title).textAlign==='right'})())&&!!b&&parseFloat(getComputedStyle(b).borderRadius)>20&&getComputedStyle(title).fontStyle==='italic'}),'reference green programme header contains date tabs and local raster art');
                 assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-fact')].every(f=>{const v=f.querySelector('strong'),r=v.getBoundingClientRect();const font=parseFloat(getComputedStyle(v).fontSize);return r.width>=font*3&&r.right<=f.getBoundingClientRect().right+1&&v.scrollWidth<=v.clientWidth+1})),'fact values must remain readable and within their columns');
                 if(name==='mobile')assert.ok(await p.evaluate(()=>{const f=document.querySelector('.pd-facts'),items=[...f.children].map(e=>e.getBoundingClientRect());return getComputedStyle(f).gridTemplateColumns.split(' ').length===1&&items.every((r,i)=>!i||r.top>=items[i-1].bottom-1)}),'mobile facts must stack in full-width rows');
                 assert.ok(await p.evaluate(()=>!document.querySelector('img[src*="programme-art/"]')&&![...document.querySelectorAll('.programme-detail,.program>h2')].some(e=>getComputedStyle(e,'::after').backgroundImage.includes('programme-art/'))),'No hand-drawn vector programme illustrations');
@@ -1315,6 +1319,10 @@ jobs:
           cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/programme-reference-background.webp?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-programme-reference.webp
           cmp /tmp/mvp-programme-reference.webp _mvp/assets/programme-reference-background.webp
+          for name in programme-mobile-field programme-mobile-branch; do
+            curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$name.webp?v=${GITHUB_SHA:0:12}" -o "/tmp/$name.webp"
+            cmp "/tmp/$name.webp" "_mvp/assets/$name.webp"
+          done
           for asset in programme-card-17-v11.jpg programme-card-18-v11.jpg programme-card-19-v7.jpg programme-card-20-v11.jpg programme-photo-proof-v11.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg wedding-tablescape-reference.jpg wedding-flowers-candles-reference.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
