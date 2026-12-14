@@ -38,8 +38,8 @@ jobs:
           chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
           SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
           ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/mvp/portrait-preview'"
-          rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/hero-green.html mvp-site/portrait-preview/portrait-2.webp mvp-site/portrait-preview/layers "$USERNAME@$HOST:$DESTINATION/mvp/portrait-preview/"
-          for asset in hero-green.html portrait-2.webp layers/forest.png layers/skyline.png layers/birch-right.png layers/birch-top-left.png layers/hero-lower-left.png layers/ladybird.png layers/sprig.png; do
+          rsync --archive --no-perms --omit-dir-times --timeout=45 --rsh "ssh $SSH_OPTS" mvp-site/portrait-preview/hero-green.html mvp-site/portrait-preview/scene-integrated-v3.webp mvp-site/portrait-preview/layers "$USERNAME@$HOST:$DESTINATION/mvp/portrait-preview/"
+          for asset in hero-green.html scene-integrated-v3.webp layers/forest.png layers/skyline.png layers/birch-right.png layers/birch-top-left.png layers/hero-lower-left.png layers/ladybird.png layers/sprig.png; do
             mkdir -p "/tmp/portrait-$(dirname "$asset")"
             curl -fsSL --retry 2 --max-time 15 "https://nikitakristina.ru/mvp/portrait-preview/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/portrait-$asset"
             cmp "/tmp/portrait-$asset" "mvp-site/portrait-preview/$asset"

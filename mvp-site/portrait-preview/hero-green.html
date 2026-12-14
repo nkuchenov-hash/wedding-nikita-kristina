@@ -70,13 +70,36 @@
 }
 @media(max-width:360px){.hero-text{top:46%}.hero-place{letter-spacing:.12em}.cta{width:90%;font-size:17px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* The couple is part of the continuous photographic scene, never a cutout. */
+.hero{background:#263b21}
+.hero-scene{object-fit:cover;object-position:center;filter:none;mask-image:none}
+.hero-couple{display:none!important}
+.hero-skyline{left:47%;width:53%;top:58%}
+.hero-birch{width:15.5%;right:-1%;top:-1%}
+.hero-top-left{width:13%;left:-2%;top:-2%}
+.hero-leaves{width:22%;left:-5%;top:66%}
+@media(min-width:701px){.hero{height:56.25vw;min-height:0;max-height:none}.hero-text{top:12%;left:49%;width:40%}.hero h1{font-size:7.0cqw}.nav{left:44%;right:14%;gap:12px}.cta{left:69%;bottom:10%}}
+@media(max-width:700px){
+ .hero{height:100svh;min-height:760px;max-height:none;background:radial-gradient(ellipse at 14% 35%,#3b4e2c 0%,transparent 55%),linear-gradient(155deg,#253a21,#30452b 65%,#253b23)}
+ .hero .hero-scene{left:0;top:0;right:auto;bottom:auto;width:165%;height:auto;max-width:none;object-fit:contain;object-position:top left;mask-image:linear-gradient(to bottom,#000 0%,#000 73%,rgba(0,0,0,.94) 80%,transparent 100%);z-index:-3}
+ .hero-text{top:43.5%;left:4%;width:92%}
+ .hero h1{font-size:clamp(46px,12.9cqw,65px)}
+ .hero-place{font-size:16px;letter-spacing:.095em}
+ .hero-birch{width:25%;right:-5%;top:10%;opacity:.9}
+ .hero-top-left{width:20%;left:-6%;top:-2%}
+ .hero-leaves{width:33%;left:-9%;top:auto;bottom:2.4%;transform:rotate(12deg)}
+ .hero-ladybird{right:12%;top:16%;width:2.7%}
+ .hero-skyline{left:4.5%;width:91%;top:auto;bottom:13%;opacity:.9}
+ .lang button{font-size:16px;min-height:38px}
+ .cta{bottom:5%;min-height:44px}
+}
 </style>
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs><clipPath id="hero-shape" clipPathUnits="objectBoundingBox"><path d="M0 0H1V.916 C.95 .867 .89 .891 .81 .929 S.65 .992 .56 1 S.43 .966 .37 .960 S.28 .992 .23 .978 S.13 .925 .09 .926 S.03 .924 0 .956Z"/></clipPath></defs></svg>
 <main class="hero" id="home" aria-label="Свадебное приглашение">
- <img class="hero-bg" src="layers/forest.png" alt="" aria-hidden="true">
- <img class="hero-couple" src="portrait-2.webp" alt="Никита и Кристина в свадебных нарядах">
+ <img class="hero-bg hero-scene" src="scene-integrated-v3.webp" alt="Никита и Кристина в свадебных нарядах на фоне зелёного сада" fetchpriority="high">
  <img class="hero-skyline" src="layers/skyline.png" alt="Панорама Санкт-Петербурга">
  <img class="hero-birch ornament" src="layers/birch-right.png" alt="" aria-hidden="true">
  <img class="hero-top-left ornament" src="layers/birch-top-left.png" alt="" aria-hidden="true">
@@ -90,7 +113,7 @@
  <a class="cta" href="../#rsvp"><span data-ru="Ответить на приглашение" data-en="RSVP to our wedding">Ответить на приглашение</span><span aria-hidden="true">→</span></a>
  <svg class="hero-wave" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M1 .916 C.95 .867 .89 .891 .81 .929 S.65 .992 .56 1 S.43 .966 .37 .960 S.28 .992 .23 .978 S.13 .925 .09 .926 S.03 .924 0 .956" fill="none" stroke="#fff8e8" stroke-width=".0016"/></svg>
 </main>
-<section class="compare"><header class="compare-head"><h1>Зелёная композиция · отдельные слои</h1><a href="?view=site">Открыть на весь экран</a><a href="../">Текущий MVP</a></header><div class="panels"><section class="panel desktop"><h2>Ноутбук <small>1366 × 768</small></h2><div class="viewport"><iframe width="1366" height="768" title="Ноутбук"></iframe></div></section><section class="panel mobile"><h2>Смартфон <small>390 × 844</small></h2><div class="viewport"><iframe width="390" height="844" title="Смартфон"></iframe></div></section></div></section>
+<section class="compare"><header class="compare-head"><h1>Зелёная композиция · цельный фон</h1><a href="?view=site">Открыть на весь экран</a><a href="../">Текущий MVP</a></header><div class="panels"><section class="panel desktop"><h2>Ноутбук <small>1366 × 768</small></h2><div class="viewport"><iframe width="1366" height="768" title="Ноутбук"></iframe></div></section><section class="panel mobile"><h2>Смартфон <small>390 × 844</small></h2><div class="viewport"><iframe width="390" height="844" title="Смартфон"></iframe></div></section></div></section>
 <script>
 const q=new URLSearchParams(location.search);if(q.get('compare')==='1'){document.body.classList.add('compare-mode');const frames=[...document.querySelectorAll('iframe')];frames.forEach(f=>f.src='?view=site&lang='+(q.get('lang')==='en'?'en':'ru'));function fit(){const w=document.querySelector('.panels').clientWidth-24,stack=matchMedia('(max-width:700px)').matches;frames.forEach(f=>{const fw=+f.width,fh=+f.height,s=stack?Math.min(1,w/fw):Math.min(1,(w-16)/(1366+390));f.style.transform='scale('+s+')';f.parentElement.style.width=fw*s+'px';f.parentElement.style.height=fh*s+'px'})}addEventListener('resize',fit);fit()}
 const menu=document.querySelector('.menu'),pop=document.querySelector('.menu-pop');menu.addEventListener('click',()=>{const open=!pop.classList.contains('open');pop.classList.toggle('open',open);menu.setAttribute('aria-expanded',String(open))});pop.addEventListener('click',()=>{pop.classList.remove('open');menu.setAttribute('aria-expanded','false')});addEventListener('keydown',e=>{if(e.key==='Escape'){pop.classList.remove('open');menu.setAttribute('aria-expanded','false')}});
