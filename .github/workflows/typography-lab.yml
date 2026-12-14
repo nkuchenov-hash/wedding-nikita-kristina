@@ -1,0 +1,114 @@
+name: Publish wedding typography laboratory
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'typography-lab/**'
+      - '.github/workflows/typography-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wedding-typography-lab
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build lab and local Cyrillic fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _type-lab/fonts
+          cp typography-lab/index.html _type-lab/index.html
+          npm install --prefix /tmp/wedding-type-fonts --no-audit --no-fund --no-save --no-package-lock @fontsource/cormorant-garamond @fontsource/eb-garamond @fontsource/lora @fontsource/playfair-display @fontsource/literata @fontsource/pt-serif @fontsource/source-serif-4 @fontsource/manrope puppeteer-core@24
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil,re
+          src=Path('/tmp/wedding-type-fonts/node_modules/@fontsource')
+          out=Path('_type-lab/fonts')
+          css=[]
+          for name in ['cormorant-garamond','eb-garamond','lora','playfair-display','literata','pt-serif','source-serif-4','manrope']:
+              package=src/name
+              target=out/name
+              target.mkdir()
+              for f in package.glob('*.css'):
+                  if not re.fullmatch(r'(?:latin|cyrillic|cyrillic-ext)-(?:300|400|500|600|700)(?:-italic)?',f.stem): continue
+                  content=f.read_text()
+                  for rel in set(re.findall(r'url\(["\']?(\./files/[^)"\']+)',content)):
+                      dest=target/rel
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copyfile(package/rel,dest)
+                  css.append(content.replace('./files/',name+'/files/'))
+              for license in package.glob('LICENSE*'): shutil.copyfile(license,target/license.name)
+              assert list(target.rglob('*cyrillic*woff2')),name+' missing Cyrillic'
+          (out/'fonts.css').write_text('\n'.join(css))
+          PY
+      - name: Browser test preset, mobile controls and local Cyrillic fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/type-test/mvp
+          cp -a _type-lab /tmp/type-test/typography-lab
+          cat > /tmp/type-test/mvp/program.html <<'HTML'
+          <!doctype html><html lang="ru" class="programme-view"><body><div class="program"><h2>Программа</h2><div class="programme-detail"><article class="programme-description"><h3>Скажем друг другу «Да!»</h3><section class="pd-section"><h4>Как пройдёт день</h4><h5>Прибытие гостей</h5><p>Текст приглашения</p></section></article></div></div></body></html>
+          HTML
+          cp /tmp/type-test/mvp/program.html /tmp/type-test/mvp/index.html
+          python3 -m http.server 4182 --directory /tmp/type-test >/tmp/type-http.log 2>&1 &
+          cd /tmp/wedding-type-fonts
+          cat > check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import puppeteer from 'puppeteer-core';
+          import {existsSync} from 'node:fs';
+          const chrome=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
+          const b=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+          try {
+            const p=await b.newPage();
+            await p.setViewport({width:1440,height:950});
+            await p.goto('http://127.0.0.1:4182/typography-lab/',{waitUntil:'networkidle0'});
+            assert.equal(await p.$$eval('.preset',e=>e.length),8);
+            await p.click('[data-preset="2"]');
+            await p.waitForFunction(()=>document.querySelector('#mobile').contentDocument.querySelector('h5').style.fontFamily.includes('EB Garamond'));
+            await p.click('[data-edit="mobile"]');
+            await p.$eval('#sub-weight',e=>{e.value=700;e.dispatchEvent(new Event('input',{bubbles:true}))});
+            await p.$eval('#sub-line',e=>{e.value=.8;e.dispatchEvent(new Event('input',{bubbles:true}))});
+            assert.deepEqual(await p.evaluate(()=>{const e=document.querySelector('#mobile').contentDocument.querySelector('h5');return [e.style.fontWeight,e.style.lineHeight]}),['700','0.8']);
+            const faces=['Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope'];
+            for(const f of faces)assert.ok(await p.evaluate(async f=>(await document.fonts.load('400 24px "'+f+'"','Свадьба')).length>0,f),f);
+            await p.reload({waitUntil:'networkidle0'});
+            assert.equal(await p.$eval('#sub-weight',e=>e.value),'700');
+            await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
+            await p.click('[data-view="mobile"]');
+            assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            console.log('TYPOGRAPHY_LAB_TEST_OK');
+          } finally {await b.close()}
+          JS
+          node check.mjs
+      - name: Deploy only the independent typography laboratory
+        shell: bash
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          [[ "$DESTINATION" == /var/www/* ]]
+          PORT=${PORT:-22}
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/typography-lab'"
+          rsync --archive --no-perms --omit-dir-times --timeout=90 --rsh "ssh $SSH_OPTS" _type-lab/ "$USERNAME@$HOST:$DESTINATION/typography-lab/"
+          curl -fsSL --retry 3 --max-time 20 "https://nikitakristina.ru/typography-lab/?v=${GITHUB_SHA:0:12}" -o /tmp/type-live.html
+          cmp /tmp/type-live.html _type-lab/index.html
+          curl -fsSL --retry 3 --max-time 20 "https://nikitakristina.ru/typography-lab/fonts/fonts.css?v=${GITHUB_SHA:0:12}" -o /tmp/type-live.css
+          cmp /tmp/type-live.css _type-lab/fonts/fonts.css
+          echo TYPOGRAPHY_LAB_ONLINE_VERIFIED
