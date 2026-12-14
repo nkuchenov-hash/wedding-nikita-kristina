@@ -58,24 +58,17 @@
   const invitation=document.createElement('div');
   invitation.className='welcome-invitation';
   invitation.innerHTML=`
-    <div class="welcome-intro">
-      <p class="welcome-call w-editorial-italic"></p>
-      <p class="welcome-period"></p>
-    </div>
+    <p class="welcome-call w-editorial-italic"></p>
+    <p class="welcome-period"></p>
     <div class="welcome-main-day">
       <time datetime="2027-06-20" class="welcome-date w-editorial-italic"></time>
       <p class="welcome-day-title w-editorial-italic"></p>
       <p class="welcome-venue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></p>
     </div>
-    <div class="welcome-signoff">
-      <p class="welcome-closing w-editorial-italic"></p>
-      <p class="welcome-signature w-editorial-italic"></p>
-    </div>`;
+    <p class="welcome-closing w-editorial-italic"></p>
+    <p class="welcome-signature w-editorial-italic"></p>`;
   if(oldWelcomeCopy)oldWelcomeCopy.replaceWith(invitation);
   else welcome.append(invitation);
-  const welcomeMobile=matchMedia('(max-width:700px)');
-  const syncWelcomeType=()=>{for(const e of invitation.querySelectorAll('.welcome-call,.welcome-date,.welcome-day-title,.welcome-closing'))e.classList.toggle('w-editorial-italic',!welcomeMobile.matches)};
-  syncWelcomeType();welcomeMobile.addEventListener('change',syncWelcomeType);
   const form=document.createElement('form');
   form.id='guest-rsvp';
   form.innerHTML=`
@@ -205,9 +198,6 @@
     setWelcome('.welcome-call',single?'Приглашаем тебя на нашу свадьбу в Петербурге!':'Приглашаем вас на нашу свадьбу в Петербурге!',single?'Join us for our wedding in Saint Petersburg!':'Join us for our wedding in Saint Petersburg!');
     setWelcome('.welcome-period',registrationMode==='invited'?'С 17 по 20 июня — несколько летних дней вместе: регистрация, белые ночи, прогулки и встречи.':'С 17 по 20 июня — несколько летних дней вместе: белые ночи, прогулки и встречи.',registrationMode==='invited'?'17 to 20 June — a few summer days together: the wedding registration, White Nights, walks and get-togethers.':'17 to 20 June — a few summer days together: White Nights, walks and get-togethers.');
     setWelcome('.welcome-date','20 июня —','20 June —');
-    const dateEl=invitation.querySelector('.welcome-date'),dash=document.createElement('span');
-    dash.className='welcome-date-dash';dash.setAttribute('aria-hidden','true');dash.textContent='—';
-    dateEl.replaceChildren(document.createTextNode(en?'20 June ':'20 июня '),dash);
     setWelcome('.welcome-day-title','главный день нашей свадьбы','the main day of our wedding');
     setWelcome('.welcome-venue span','Александровский парк, Санкт-Петербург','Alexandrovsky Park, Saint Petersburg');
     const venueText=invitation.querySelector('.welcome-venue span');
