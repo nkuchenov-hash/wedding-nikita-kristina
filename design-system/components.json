@@ -416,11 +416,9 @@
           "label": "Вступление и пояснения",
           "selectors": [
             ".rsvp-content>p",
-            ".guest-schedule-intro",
             ".guest-program-note",
             ".guest-delegated-help",
-            ".guest-personal-note",
-            ".guest-reg-note"
+            ".guest-personal-note"
           ],
           "description": "Текст о заполнении анкеты",
           "typography": "body"
@@ -430,7 +428,10 @@
           "label": "Вопрос анкеты",
           "selectors": [
             "#guest-rsvp legend",
-            "dialog legend"
+            "dialog legend",
+            "#guest-rsvp .guest-field>span",
+            "#guest-rsvp .guest-schedule-intro",
+            "#guest-rsvp .guest-delegated-days>p"
           ],
           "description": "Вопросы и названия групп",
           "typography": "h4"
@@ -461,7 +462,8 @@
           "id": "rsvp.date",
           "label": "Дата участия",
           "selectors": [
-            ".guest-date"
+            "#guest-rsvp .guest-date",
+            "#guest-rsvp .guest-date>strong"
           ],
           "description": "Даты в анкете",
           "typography": "h4"
@@ -470,10 +472,10 @@
           "id": "rsvp.event",
           "label": "Название события",
           "selectors": [
-            ".guest-event-text"
+            "#guest-rsvp .guest-event-text>strong"
           ],
           "description": "События, на которые можно записаться",
-          "typography": "body"
+          "typography": "h4"
         },
         {
           "id": "rsvp.action",
@@ -498,6 +500,26 @@
           ],
           "description": "Сообщение после выбора ответа",
           "typography": "body"
+        },
+        {
+          "id": "rsvp.event-caption",
+          "label": "Пояснение к событию",
+          "selectors": [
+            "#guest-rsvp .guest-event-text>small",
+            "#guest-rsvp .guest-date>small",
+            "#guest-rsvp .guest-day-link"
+          ],
+          "description": "Место, описание и ссылка на подробности",
+          "typography": "caption"
+        },
+        {
+          "id": "rsvp.reaction-title",
+          "label": "Заголовок реакции",
+          "selectors": [
+            "#guest-rsvp .guest-yes-reaction h3"
+          ],
+          "description": "Заголовок после выбора участия",
+          "typography": "h3"
         }
       ]
     }
