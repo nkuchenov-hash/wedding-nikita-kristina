@@ -660,7 +660,7 @@ body.admin-body .admin-side nav[aria-label="Разделы админки"]{gap:
 body.admin-body .admin-side .side-group{display:flex;flex-direction:column;gap:2px;min-width:0;flex:0 0 auto}
 body.admin-body .admin-side .side-group+.side-group{position:relative;margin-top:14px;padding-top:14px}
 body.admin-body .admin-side .side-group+.side-group::before{content:"";position:absolute;top:0;left:var(--side-inset);right:var(--side-inset);height:1px;background:currentColor;opacity:.19}
-body.admin-body .admin-side .side-group-title{font-size:11px;font-weight:300;line-height:16px;letter-spacing:.8px;text-transform:uppercase;color:inherit;opacity:.78;padding:0 var(--side-inset) 4px;margin:0;white-space:nowrap}
+body.admin-body .admin-side .side-group-title{font-size:16px;font-weight:400;line-height:1.35;letter-spacing:.8px;text-transform:uppercase;color:inherit;opacity:.78;padding:0 var(--side-inset) 4px;margin:0;white-space:nowrap}
 body.admin-body .admin-side nav[aria-label="Разделы админки"] .side-link,body.admin-body .admin-side .admin-settings-footer .side-link{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 var(--side-inset);min-height:44px;max-height:none;flex:0 0 auto;font-size:17px;line-height:1.4;white-space:nowrap}
 body.admin-body .admin-side .side-icon,body.admin-body .admin-side nav[aria-label="Разделы админки"] .side-icon{display:grid;place-items:center;flex:0 0 var(--side-icon-size);width:var(--side-icon-size);height:var(--side-icon-size);line-height:1}
 body.admin-body .admin-side .side-icon svg{display:block;width:100%;height:100%}

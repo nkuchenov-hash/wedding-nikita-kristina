@@ -38,7 +38,9 @@ header p{display:none}header h1{font-size:23px}
 .editor{font-size:15px}.field label{font-size:14px}
 #preview-diagnostics{font-size:13px;line-height:1.35;color:#53634a;margin:5px 0 8px;white-space:pre-line}
 #preview-diagnostics[data-error=true]{color:#a0392c}
-</style></head>
+
+body,.intro,.preset small,.preset .sample-detail span,.sample-detail strong,.field label,.field select,.view h2,.font-status,.note,.editor,#preview-diagnostics,button,select,input{font-size:var(--w-type-ui,16px)!important}.presets{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.preset{overflow-wrap:anywhere}.field select{min-height:44px}@media(max-width:680px){.presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><link rel="stylesheet" href="typography.css"></head>
 <body><header><p>Никита и Кристина · редактор сайта</p><h1>Лаборатория типографики</h1></header>
 <main><p class="intro">Восемь направлений с кириллицей. Меняйте гарнитуру, кегль, насыщенность и интервалы на реальных страницах. Для гостей сайт не меняется.</p>
 <div id="presets" class="presets" aria-label="Готовые стили"></div><div class="toolbar"><label for="page">Страница</label><select id="page"><option value="17">17 июня · Марьино</option><option value="18">18 июня · Белые ночи</option><option value="19">19 июня · Свободный день</option><option value="20">20 июня · Торжество</option><option value="home">Главная</option></select><select id="language" aria-label="Язык"><option value="ru">Русский</option><option value="en">English</option></select><div class="spacer"></div><button data-view="both">Оба экрана</button><button data-view="desktop">Компьютер</button><button data-view="mobile">Телефон</button></div>
@@ -124,15 +126,10 @@ function reveal(role){
 window.syncWeddingDay=(day,source)=>{if(!['17','18','19','20'].includes(day))return;state.page=day;$('page').value=day;persist();for(const d of devices){const f=$(d);try{const w=f.contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}catch{}}apply()};
 function loadViews(){for(const d of devices){const f=$(d);try{const w=f.contentWindow;const current=new URL(w.location.href);if(state.page!=='home'&&current.pathname==='/mvp/program.html'&&current.searchParams.get('lang')===state.language&&typeof w.setWeddingProgrammeDay==='function'){if(current.searchParams.get('day')!==state.page)w.setWeddingProgrammeDay(state.page);applyFrame(d);continue}}catch{}const u=new URL(state.page==='home'?'/mvp/':'/mvp/program.html',location.origin);u.searchParams.set('guest','lyuba');u.searchParams.set('lang',state.language);if(state.page!=='home')u.searchParams.set('day',state.page);u.searchParams.set('typographyPreview','1');f.src=u.href}}
 function resize(){
-const host=$('views'),visible=devices.filter(d=>state.view==='both'||state.view===d);
-const sideBySide=state.view==='both'&&innerWidth>1050;
-const available=host.clientWidth;
-const room=Math.max(340,innerHeight-host.getBoundingClientRect().top-32);
-const factor=sideBySide?Math.min((available-12)/1756,room/860):null;
-host.style.gridTemplateColumns=sideBySide?Math.floor(1366*factor)+'px '+Math.floor(390*factor)+'px':'minmax(0,1fr)';
-for(const d of visible){const f=$(d),box=f.parentElement,w=Number(f.width),h=Number(f.height);
-const scale=sideBySide?factor:Math.min(available/w,room/h);
-if(scale>0){box.style.width=Math.floor(w*scale)+'px';box.style.maxWidth='100%';f.style.transform='scale('+scale+')';box.style.height=Math.round(h*scale)+'px'}}
+const host=$('views'),visible=devices.filter(d=>state.view==='both'||state.view===d),sideBySide=state.view==='both'&&innerWidth>1050,available=host.clientWidth;
+const phoneWidth=sideBySide?Math.min(390,Math.max(220,available-350-12)):Math.min(390,available),desktopRoom=sideBySide?Math.max(1,available-phoneWidth-12):available;
+host.style.gridTemplateColumns=sideBySide?Math.floor(desktopRoom)+'px '+Math.floor(phoneWidth)+'px':'minmax(0,1fr)';
+for(const d of visible){const f=$(d),box=f.parentElement,w=Number(f.width),h=Number(f.height),scale=Math.min(1,(d==='mobile'?phoneWidth:desktopRoom)/w);if(scale>0){box.style.width=Math.floor(w*scale)+'px';box.style.maxWidth='100%';f.style.transform='scale('+scale+')';box.style.height=Math.round(h*scale)+'px';f.closest('.view').querySelector('h2').textContent=(d==='mobile'?'Телефон':'Компьютер')+' · '+w+' × '+h+' · '+Math.round(scale*100)+'%'}}
 }
 function reportFonts(){const id=++pending;const needed=state.active?[...new Set(roles.flatMap(([r])=>devices.map(d=>state.roles[r][d].face)))]:[];Promise.all(needed.filter(f=>!['Georgia','Arial'].includes(f)).map(async f=>{try{const loaded=await document.fonts.load('400 24px "'+f+'"','Свадьба');return loaded.length>0?null:f}catch{return f}})).then(a=>{if(id!==pending)return;const bad=a.filter(Boolean);$('fontstatus').textContent=bad.length?'Не загрузились: '+bad.join(', '):state.active?'Шрифты загружены · '+needed.join(' / '):'Исходная типографика сайта';$('fontstatus').classList.toggle('bad',!!bad.length)})}
 function apply(){for(const d of devices)applyFrame(d);persist();reportFonts();diagnose()}

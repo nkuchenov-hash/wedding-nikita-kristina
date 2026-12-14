@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'typography-lab/**'
+      - 'design-system/**'
       - '.github/workflows/typography-lab.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +24,7 @@ jobs:
           set -euo pipefail
           mkdir -p _type-lab/fonts
           cp typography-lab/index.html _type-lab/index.html
+          cp design-system/typography.css _type-lab/typography.css
           npm install --prefix /tmp/wedding-type-fonts --no-audit --no-fund --no-save --no-package-lock @fontsource/cormorant-garamond @fontsource/eb-garamond @fontsource/lora @fontsource/playfair-display @fontsource/literata @fontsource/pt-serif @fontsource/source-serif-4 @fontsource/manrope puppeteer-core@24
           python3 - <<'PY'
           from pathlib import Path
