@@ -100,9 +100,6 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  document.querySelectorAll('img[src*="program-right"],img[src*="birch-right"],.pd-expanded-right,.program-right,.programme-right-branch').forEach(e=>e.remove());
  const expanded=document.querySelector('.hero');
  const mainTitle=program.querySelector(':scope > h2');if(mainTitle&&expanded){mainTitle.classList.add('pd-main-title','w-editorial-italic');expanded.append(mainTitle)}
- const sitebar=document.createElement('header');sitebar.className='pd-sitebar';sitebar.innerHTML='<a class="pd-sitebrand"></a><nav class="pd-site-links" aria-label="Навигация"></nav><div class="pd-site-language"></div>';document.body.prepend(sitebar);
- const sitebrand=sitebar.querySelector('.pd-sitebrand'),siteLinks=sitebar.querySelector('.pd-site-links'),siteLanguage=sitebar.querySelector('.pd-site-language');
- function refreshSitebar(){sitebrand.textContent='Nikita & Kristina Wedding';sitebrand.href=url('./');sitebrand.onclick=e=>{e.preventDefault();go('./')};siteLinks.replaceChildren();siteLinks.setAttribute('aria-label',t('Навигация','Navigation'));for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);if(path==='program.html')link.setAttribute('aria-current','page');link.onclick=e=>{e.preventDefault();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};siteLinks.append(link)}siteLanguage.replaceChildren();for(const code of ['ru','en']){const b=document.createElement('button');b.type='button';b.textContent=code.toUpperCase();b.setAttribute('aria-pressed',String(lang()===code));b.onclick=()=>document.querySelector('.hero .mvp-language [data-lang="'+code+'"]')?.click();siteLanguage.append(b)}}
  // No newly drawn vector botanical artwork. The programme opening stays clean until raster artwork is approved.
  const panel=document.createElement('div');panel.className='programme-detail';
  panel.innerHTML='<div class="programme-tabs" role="tablist"></div><article class="programme-description" role="tabpanel" id="programme-panel"></article>';
@@ -121,7 +118,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!stickyNav.hidden){closeStickyNav();stickyMenu.focus()}});
  green.append(stickyMenu);sticky.append(green,stickyNav,stickyTabs);document.body.append(sticky);
  function updateStickyLabel(){const i=lang()==='en'?1:0,names={'17':['Регистрация','Ceremony'],'18':['Белые ночи','White Nights'],'19':['Свободный день','Free day'],'20':['Торжество','Celebration']},longNames={'17':['Выездная регистрация','Wedding ceremony'],'18':names['18'],'19':names['19'],'20':names['20']};stickyDay.textContent=matchMedia('(max-width:700px)').matches?names[selected][i]:selected+t(' июня — ',' June — ')+longNames[selected][i]}
- const syncSticky=()=>{sitebar.classList.toggle('pd-scrolled',window.scrollY>1);const offset=matchMedia('(max-width:700px)').matches?0:68;sticky.hidden=window.scrollY<=1||(!matchMedia('(max-width:700px)').matches&&tabs.getBoundingClientRect().bottom>offset);if(sticky.hidden)closeStickyNav()};
+ const syncSticky=()=>{const offset=matchMedia('(max-width:700px)').matches?0:68;sticky.hidden=window.scrollY<=1||(!matchMedia('(max-width:700px)').matches&&tabs.getBoundingClientRect().bottom>offset);if(sticky.hidden)closeStickyNav()};
  stickyDay.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  window.addEventListener('scroll',syncSticky,{passive:true});window.addEventListener('resize',()=>{updateStickyLabel();syncSticky()},{passive:true});
  const displayNames={'17':['Регистрация брака','Marriage ceremony'],'18':['Белые ночи','White Nights'],'19':['Свободный день','Free day'],'20':['Торжество','Celebration']};
@@ -167,7 +164,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  for(const b of tabs.children){b.textContent=b.dataset.day+t(' июня',' June');b.setAttribute('aria-selected',String(b.dataset.day===selected));b.tabIndex=b.dataset.day===selected?0:-1}
  tabs.setAttribute('aria-label',t('Дни свадьбы','Wedding days'));article.setAttribute('aria-labelledby','programme-tab-'+selected);article.replaceChildren();
  const compactNames={'17':['Регистрация','Ceremony'],'18':['Белые ночи','White Nights'],'19':['Свободный день','Free day'],'20':['Торжество','Celebration']};
- stickyTitle.textContent=t('Программа','Schedule');const kicker=expanded?.querySelector('.pd-reference-kicker');if(kicker)kicker.textContent=t('Программа','Schedule');refreshSitebar();updateStickyLabel();stickyMenu.setAttribute('aria-label',t('Открыть меню','Open menu'));stickyNav.setAttribute('aria-label',t('Навигация','Navigation'));stickyNav.replaceChildren();for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);link.onclick=e=>{e.preventDefault();closeStickyNav();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};stickyNav.append(link)}stickyDay.setAttribute('aria-label',t('Вернуться к началу: ','Back to top: ')+stickyDay.textContent);stickyTabs.setAttribute('aria-label',t('Дни свадьбы','Wedding days'));for(const b of stickyTabs.children){b.textContent=b.dataset.day+t(' июня',' June');b.setAttribute('aria-pressed',String(b.dataset.day===selected))}requestAnimationFrame(syncSticky);
+ stickyTitle.textContent=t('Программа','Schedule');const kicker=expanded?.querySelector('.pd-reference-kicker');if(kicker)kicker.textContent=t('Программа','Schedule');updateStickyLabel();stickyMenu.setAttribute('aria-label',t('Открыть меню','Open menu'));stickyNav.setAttribute('aria-label',t('Навигация','Navigation'));stickyNav.replaceChildren();for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);link.onclick=e=>{e.preventDefault();closeStickyNav();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};stickyNav.append(link)}stickyDay.setAttribute('aria-label',t('Вернуться к началу: ','Back to top: ')+stickyDay.textContent);stickyTabs.setAttribute('aria-label',t('Дни свадьбы','Wedding days'));for(const b of stickyTabs.children){b.textContent=b.dataset.day+t(' июня',' June');b.setAttribute('aria-pressed',String(b.dataset.day===selected))}requestAnimationFrame(syncSticky);
  const fallback=program.querySelector('[data-photo-slot="day-'+selected+'"]')?.getAttribute('src')||'assets/day-petersburg-reference.png';
  function openProgrammePhoto(source){
    let dlg=document.querySelector('dialog.pd-image-view');
@@ -274,7 +271,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  const nav=[...document.querySelectorAll('.mvp-compact-nav-link')];
  function update(){for(const a of document.querySelectorAll('.guest-day-link,.programme-day-link'))a.href=url('program.html','17');for(const a of nav){const text=a.textContent.trim();if(['Программа','Schedule'].includes(text)){a.href=url('program.html','20');if(page)a.setAttribute('aria-current','page')}else if(page){if(['Главная','Home'].includes(text))a.href=url('./');if(['Ответить','RSVP'].includes(text))a.href=url('./',null,'guest-rsvp')}}}
  update();new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- window.addEventListener('click',e=>{const a=e.target.closest('.mvp-compact-nav-link,.guest-day-link,.programme-day-link,.hero-cta');if(!a)return;const text=a.textContent.trim(),isProgram=['Программа','Schedule'].includes(text)||a.matches('.guest-day-link,.programme-day-link');if(isProgram){e.preventDefault();e.stopImmediatePropagation();if(page&&['Программа','Schedule'].includes(text))return;go('program.html',a.matches('.guest-day-link,.programme-day-link')?'17':'20');return}if(page&&(['Главная','Home','Ответить','RSVP'].includes(text)||a.matches('.hero-cta'))){e.preventDefault();e.stopImmediatePropagation();go('./',null,a.matches('.hero-cta')||['Ответить','RSVP'].includes(text)?'guest-rsvp':'')}},true);
+ window.addEventListener('click',e=>{const a=e.target.closest('.mvp-compact-nav-link,.guest-day-link,.programme-day-link,.hero-cta');if(!a)return;const text=a.textContent.trim(),isProgram=['Программа','Schedule'].includes(text)||a.matches('.guest-day-link,.programme-day-link');if(isProgram){e.preventDefault();e.stopImmediatePropagation();if(page&&['Программа','Schedule'].includes(text)){window.scrollTo({top:0,behavior:'smooth'});return;}go('program.html',a.matches('.guest-day-link,.programme-day-link')?'17':'20');return}if(page&&(['Главная','Home','Ответить','RSVP'].includes(text)||a.matches('.hero-cta'))){e.preventDefault();e.stopImmediatePropagation();go('./',null,a.matches('.hero-cta')||['Ответить','RSVP'].includes(text)?'guest-rsvp':'')}},true);
 })();
 
 ;(()=>{
@@ -636,11 +633,11 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
    border-radius:999px!important;background:transparent!important;color:inherit!important;box-shadow:none!important;transform:none!important;
  }
  /* The full-width header surface starts only after scrolling the homepage. */
- html:not(.programme-view) body .wedding-site-header:not(.is-scrolled){
+ html body .wedding-site-header:not(.is-scrolled){
    background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
    border:0!important;box-shadow:none!important;pointer-events:none;
  }
- html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) :is(nav,button,.mvp-language,.wedding-site-brand){pointer-events:auto}
+ html body .wedding-site-header:not(.is-scrolled) :is(nav,button,.mvp-language,.wedding-site-brand){pointer-events:auto}
 
  /* Shared wordmark, unobtrusive semantic navigation style. */
  html body .wedding-site-header .wedding-site-brand,html.programme-view body .pd-sitebar .pd-sitebrand{
@@ -698,8 +695,9 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
    html.programme-view body .pd-sitebar{height:var(--w-header-height)}
  }
  `;
+ style.textContent+="\n /* The programme uses the very same header DOM and layout as the homepage. */\n html body .wedding-site-header nav.nav a[aria-current=\"page\"]{background:#657c44!important;border-radius:999px}\n html.programme-view body .hero::before{display:none!important;content:none!important}\n @media(max-width:700px){\n   html.programme-view body:has(.programme-sticky:not([hidden])) .wedding-site-header{visibility:hidden!important;pointer-events:none!important}\n }\n";
  document.head.append(style);
- if(root.classList.contains('programme-view'))return;
+
  const nav=hero.querySelector('nav.nav'),language=hero.querySelector('.mvp-language'),menu=hero.querySelector('button.menu');
  if(!nav||!language||!menu)return;
  const header=document.createElement('header');header.className='wedding-site-header';
