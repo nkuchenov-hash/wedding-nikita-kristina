@@ -906,7 +906,9 @@ jobs:
                 assert.ok(typeScale.body.length>0&&typeScale.body.every(e=>e.size===(name==='mobile'?18:20)&&Math.abs(e.lineHeight-e.size*1.55)<.2&&e.family===typeScale.body[0].family),JSON.stringify(typeScale.body));
                 assert.ok(typeScale.meta.every(e=>e.size===(name==='mobile'?16:20)),JSON.stringify(typeScale.meta));
                 assert.ok(typeScale.subheads.every(e=>e.size===(name==='mobile'?32:36)),JSON.stringify(typeScale.subheads));
-                assert.ok(detail.headings.h3>=(name==='mobile'?56:64)&&detail.headings.h4>=(name==='mobile'?44:48)&&detail.headings.h5>=(name==='mobile'?32:36),JSON.stringify(detail.headings));
+                assert.ok(detail.headings.h3>=(name==='mobile'?62:80)&&detail.headings.h4>=(name==='mobile'?50:64)&&detail.headings.h5===(name==='mobile'?32:36),JSON.stringify(detail.headings));
+                const headingRhythm=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.pd-section>h4')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return {text:e.textContent,size:parseFloat(s.fontSize),lineRatio:parseFloat(s.lineHeight)/parseFloat(s.fontSize),fits:[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3)}}));
+                assert.ok(headingRhythm.every(e=>e.size/detail.headings.h5>=1.55&&e.lineRatio>=1.10&&e.lineRatio<=1.17&&e.fits),JSON.stringify(headingRhythm));
                 assert.ok(await p.$eval('.pd-section',e=>parseFloat(getComputedStyle(e).paddingTop)>=52),'larger section spacing');
                 if(day==='17'||day==='18'||day==='19'){
                   const noteStyle=await p.$eval('.pd-note',e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,border:s.borderLeftWidth,radius:s.borderTopRightRadius,padding:s.paddingTop}});
