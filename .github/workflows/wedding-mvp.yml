@@ -914,7 +914,7 @@ jobs:
                   assert.deepEqual(noteStyle,{background:'rgb(232, 236, 223)',border:'3px',radius:'8px',padding:name==='mobile'?'17px':'20px'},'Preserve original invitation panel');
                 }
                 if(day==='17'){
-                  const activitySpacing=await p.$eval('.pd-activity',es=>es.map(e=>{const p=e.querySelector('p'),g=e.querySelector('.pd-activity-photos');return {gap:g.getBoundingClientRect().top-p.getBoundingClientRect().bottom,rowGap:parseFloat(getComputedStyle(e.parentElement).rowGap)}}));
+                  const activitySpacing=await p.evaluate(()=>[...document.querySelectorAll('.pd-activity')].map(e=>{const p=e.querySelector('p'),g=e.querySelector('.pd-activity-photos');return {gap:g.getBoundingClientRect().top-p.getBoundingClientRect().bottom,rowGap:parseFloat(getComputedStyle(e.parentElement).rowGap)}}));
                   assert.ok(activitySpacing.length===5&&activitySpacing.every(x=>x.gap>=0&&x.gap<=9&&x.rowGap>=40),JSON.stringify(activitySpacing));
                 }
 
