@@ -1,7 +1,17 @@
 
 ;(()=>{
-  const cityDivider=document.querySelector('.welcome-program-divider');
-  if(cityDivider)cityDivider.style.setProperty('transform','translate(1.1%, -9px)','important');
+  const alignCityDivider=()=>{
+    const img=document.querySelector('.welcome-program-divider');
+    if(!img)return false;
+    img.style.setProperty('transform','translate(1.1%, -9px)','important');
+    return true;
+  };
+  if(!alignCityDivider()){
+    const dividerObserver=new MutationObserver(()=>{
+      if(alignCityDivider())dividerObserver.disconnect();
+    });
+    dividerObserver.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  }
   const section=document.querySelector('.rsvp');
   if(!section)return;
   // Demo record only; real invite IDs, attendance permissions and responses will come from the backend.

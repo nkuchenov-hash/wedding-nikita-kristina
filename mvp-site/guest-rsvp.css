@@ -695,3 +695,9 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
   margin-bottom:11px!important;
 }
+
+/* The welcome panorama is inserted by the page script; target it independently
+   from the second city panorama used after the programme cards. */
+body img.welcome-program-divider{
+  transform:translate(1.1%, -9px)!important;
+}
