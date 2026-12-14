@@ -329,7 +329,7 @@ jobs:
           photos={
               '17':('https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm','https://usadbamaryino.ru/','Усадьба Марьино','Официальная фотогалерея','https://usadbamaryino.ru/','Английский парк усадьбы Марьино — пруд и пергола'),
               '18':('https://upload.wikimedia.org/wikipedia/commons/1/11/%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','Dmitry91','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Разведённый Дворцовый мост в белую ночь'),
-              '19':('https://bulgariatravel.bg/images_data/original/st-petersburg-3714288_1920.jpg','https://bulgariatravel.bg/Rechen-kruiz-po-VolgaBalta-ot-Moskva-do-Peterburg-Rusiya-i-Kareliya','Фотография Санкт-Петербурга',None,None,'Летняя прогулка по набережным Петербурга'),
+              '19':(None,None,None,None,None,'Солнечный Петербург — художественная иллюстрация'),
               '20':('https://img.restoclub.ru/uploads/place/3/6/d/6/36d639b8179d9bc2088bea2ddd42e930_w1230_h820--no-cut.webp?v=3','https://www.restoclub.ru/spb/place/aleksandrovskij-park','Фотогалерея ресторана Александровский парк',None,None,'Свадебный банкет — интерьер ресторана Александровский парк')
           }
           convert=shutil.which('magick') or shutil.which('convert')
@@ -344,8 +344,14 @@ jobs:
               '20': ['-modulate','108,88,100','-channel','R','-gamma','.985','+channel','-channel','B','-gamma','1.065','+channel','-gamma','1.06','+sigmoidal-contrast','1.5x55%']
           }
           def prepare(day):
-              target=assets/f'programme-card-{day}-v6.jpg'
+              target=assets/f'programme-card-{day}-v7.jpg'
               url,source,author,lic,licurl,alt=photos[day]
+              if day=='19':
+                  # Restore the exact previous approved card image preparation, not a new city image.
+                  source=assets/'welcome-city-generated-v17.jpg'
+                  subprocess.run([convert,str(source),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','92',str(target)],check=True)
+                  print('PROGRAMME_CARD_RESTORED',day,target.stat().st_size,flush=True)
+                  return day,True
               with tempfile.TemporaryDirectory() as td:
                   raw=Path(td)/'source'
                   subprocess.run(['curl','-fLsS','--retry','2','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
@@ -356,6 +362,14 @@ jobs:
           with ThreadPoolExecutor(max_workers=4) as pool:
               outcomes=dict(pool.map(prepare,photos))
           assert all(outcomes.values()) and len(outcomes)==4
+          # Small image proofs allow visual QA of the exact output rather than guessing
+          # from the filter parameters or CSS alone.
+          import base64
+          for day in photos:
+              thumb=subprocess.check_output([convert,str(assets/f'programme-card-{day}-v7.jpg'),'-resize','380x380>','-quality','76','jpg:-'])
+              encoded=base64.b64encode(thumb).decode('ascii')
+              for offset in range(0,len(encoded),800):
+                  print('PHOTO_PROOF',day,offset,encoded[offset:offset+800],flush=True)
           # Retain source records in build logs without adding visible labels to the invitation.
           for day,record in photos.items():print('PHOTO_SOURCE',day,record[1],record[2],record[3],flush=True)
           activity_photos={
@@ -389,7 +403,7 @@ jobs:
                   hit=re.search(r'data-photo-slot="day-(17|18|19|20)"',tag)
                   if not hit:return tag
                   day=hit.group(1)
-                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/programme-card-{day}-v6.jpg?v={revision}"',tag,count=1)
+                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/programme-card-{day}-v7.jpg?v={revision}"',tag,count=1)
                   tag=re.sub(r'\s(?:srcset|sizes)="[^"]*"','',tag)
                   if outcomes[day] or day!='18':
                       tag=re.sub(r'\balt="[^"]*"',lambda _: 'alt="'+escape(photos[day][5],quote=True)+'"',tag,count=1)
