@@ -18,11 +18,11 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: wedding-guest-preview-only
-  cancel-in-progress: true
+  group: wedding-pages-publication
+  cancel-in-progress: false
 jobs:
   guest-preview:
-    if: github.event_name != 'push' || github.event.head_commit.message != 'Publish portrait test exclusively on GitHub Pages'
+    if: (github.event_name != 'push' || github.event.head_commit.message != 'Publish portrait test exclusively on GitHub Pages') && (github.event_name != 'push' || github.event.head_commit.message != 'Keep typography editor in all Pages publications')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -79,6 +79,8 @@ jobs:
         run: |
           python3 hero-test/stage.py
           cp hero-test/compare.html _pages/hero-test/compare.html
+      - name: Always include the shared typography editor
+        run: bash typography-lab/build-pages.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
