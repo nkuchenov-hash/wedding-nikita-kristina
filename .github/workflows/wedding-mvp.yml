@@ -623,7 +623,7 @@ jobs:
                 window.scrollTo({top:0,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const start=read();window.scrollTo({top:500,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const scrolled=read();
                 window.scrollTo({top:0,behavior:'instant'});return {start,scrolled};
               });
-              assert.ok(headerReport&&[headerReport.start,headerReport.scrolled].every(h=>h.visible&&Math.abs(h.top)<1&&h.position==='fixed')&&[headerReport.start,headerReport.scrolled].every(h=>h.brand==='Nikita & Kristina Wedding'&&h.brandLeft>=0&&h.brandRight<=h.nextLeft+1&&h.heroClip.startsWith('polygon('))&&headerReport.start.background==='rgba(0, 0, 0, 0)'&&headerReport.scrolled.background==='rgba(38, 53, 17, 0.65)',JSON.stringify(headerReport));
+              assert.ok(headerReport&&[headerReport.start,headerReport.scrolled].every(h=>h.visible&&Math.abs(h.top)<1&&h.position==='fixed')&&[headerReport.start,headerReport.scrolled].every(h=>h.brand==='Никита и Кристина Свадьба'&&h.brandLeft>=0&&h.brandRight<=h.nextLeft+1&&h.heroClip.startsWith('polygon('))&&headerReport.start.background==='rgba(0, 0, 0, 0)'&&headerReport.scrolled.background==='rgba(38, 53, 17, 0.65)',JSON.stringify(headerReport));
               const homepageOrder=await p.evaluate(()=>{
                 const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp'];
                 const nodes=selectors.map(s=>document.querySelector(s));
@@ -947,6 +947,8 @@ jobs:
               await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
               await p.click('.mvp-language [data-lang=en]');
               assert.equal(await p.$eval('html',e=>e.lang),'en');
+              await p.waitForFunction(()=>document.querySelector('.wedding-site-brand').textContent==='Nikita & Kristina Wedding');
+              assert.ok(await p.evaluate(()=>{const h=document.querySelector('.wedding-site-header'),l=h.querySelector('.mvp-language'),[a,b]=l.querySelectorAll('button'),r=l.getBoundingClientRect(),x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.abs(x.width-y.width)<1&&Math.abs(x.height-y.height)<1&&Math.abs(x.top-y.top)<1&&Math.abs((x.top+x.bottom)/2-(r.top+r.bottom)/2)<1&&b.getAttribute('aria-pressed')==='true'&&(innerWidth>700||Math.abs((h.querySelector('button.menu').getBoundingClientRect().top+h.querySelector('button.menu').getBoundingClientRect().bottom)/2-(r.top+r.bottom)/2)<1)}),'equal language segments and vertically centered header controls');
               assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),"We're getting married!");
               assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>e.textContent)),['17 June','18 June','19 June','20 June']);
               assert.equal(await p.$eval('.hero-place-mobile',e=>e.textContent),'Saint Petersburg');
@@ -962,6 +964,7 @@ jobs:
               await p.click('.mvp-language [data-lang=ru]');
               assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
               assert.equal(await p.$eval('html',e=>e.lang),'ru');
+              await p.waitForFunction(()=>document.querySelector('.wedding-site-brand').textContent==='Никита и Кристина Свадьба');
               await p.goto('http://127.0.0.1:4178/?guest=fredis&lang=ru',{waitUntil:'domcontentloaded'});
               await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
               assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Дорогой Фредис!/);
