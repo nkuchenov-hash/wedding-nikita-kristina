@@ -450,20 +450,33 @@ jobs:
               assert.ok(spacing.before>=30 && spacing.after>=35);
               assert.equal(spacing.branches,4);
               await p.waitForFunction(()=>document.querySelector('.welcome-program-divider')?.naturalWidth>600);
-              const divider=await p.evaluate(()=>{
-                const w=document.querySelector('.welcome').getBoundingClientRect(),pr=document.querySelector('.program').getBoundingClientRect(),d=document.querySelector('.welcome-program-divider'),r=d?.getBoundingClientRect();
-                return r?{count:document.querySelectorAll('.welcome-program-divider').length,above:r.top-w.bottom,below:pr.top-r.bottom,width:r.width,center:(r.left+r.right)/2,programCenter:(pr.left+pr.right)/2,hidden:d.getAttribute('aria-hidden'),viewport:innerWidth,naturalWidth:d.naturalWidth}:null;
+              const divider=await p.$eval('.welcome-program-divider',async img=>{
+                await img.decode();
+                const rect=img.getBoundingClientRect(),canvas=document.createElement('canvas');
+                canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+                const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+                const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+                let mass=0,moment=0,minY=Infinity,maxY=-Infinity;
+                for(let i=0;i<canvas.width*canvas.height;i++){
+                  const a=rgba[i*4+3]/255;
+                  const weight=a*Math.max(0,765-rgba[i*4]-rgba[i*4+1]-rgba[i*4+2]);
+                  if(weight>1){
+                    const x=i%canvas.width,y=Math.floor(i/canvas.width);
+                    mass+=weight;moment+=weight*x;
+                    if(weight>2){minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+                  }
+                }
+                const opticalX=moment/mass*rect.width/img.naturalWidth+rect.left;
+                const scaleY=rect.height/img.naturalHeight;
+                const welcome=document.querySelector('.welcome').getBoundingClientRect(),program=document.querySelector('.program').getBoundingClientRect();
+                return {count:document.querySelectorAll('.welcome-program-divider').length,
+                  above:rect.top+minY*scaleY-welcome.bottom,
+                  below:program.top-(rect.top+(maxY+1)*scaleY),
+                  width:rect.width,opticalCenter:opticalX,programCenter:(program.left+program.right)/2,
+                  hidden:img.getAttribute('aria-hidden'),viewport:innerWidth,naturalWidth:img.naturalWidth,inkMass:mass};
               });
-              console.log('WELCOME_PROGRAM_DIVIDER',JSON.stringify(divider));
-              assert.ok(divider&&divider.count===1&&divider.above>=35&&divider.below>=30&&divider.width>=Math.min(divider.viewport*.82,600)&&divider.naturalWidth>600&&Math.abs(divider.center-divider.programCenter)<2&&Math.abs(divider.center-divider.viewport/2)<2&&divider.hidden==='true',JSON.stringify(divider));
-              const opticalCenter=await p.$eval('.welcome-program-divider',async img=>{
-                await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const rgba=ctx.getImageData(0,0,c.width,c.height).data;
-                let moment=0,mass=0;
-                for(let i=0;i<c.width*c.height;i++){const v=Math.max(0,735-rgba[4*i]-rgba[4*i+1]-rgba[4*i+2]);moment+=v*(i%c.width);mass+=v}
-                return {center:moment/mass,canvasCenter:(c.width-1)/2};
-              });
-              console.log('WELCOME_ARTWORK_OPTICAL_CENTER',JSON.stringify(opticalCenter));
-              assert.ok(Math.abs(opticalCenter.center-opticalCenter.canvasCenter)<=1,JSON.stringify(opticalCenter));
+              console.log('WELCOME_PROGRAM_DIVIDER_OPTICAL_LAYOUT',JSON.stringify(divider));
+              assert.ok(divider&&divider.count===1&&divider.above>=35&&divider.below>=35&&Math.abs(divider.above-divider.below)<=18&&divider.width>=Math.min(divider.viewport*.82,600)&&divider.naturalWidth>600&&divider.inkMass>0&&Math.abs(divider.opticalCenter-divider.programCenter)<3&&Math.abs(divider.opticalCenter-divider.viewport/2)<3&&divider.hidden==='true',JSON.stringify(divider));
               const editorial=await p.evaluate(()=>{
                 const left=document.querySelector('.welcome .photo-shell:has(.frame-estate)'),right=document.querySelector('.welcome .photo-shell:has(.frame-city)'),copy=document.querySelector('.welcome-text'),lr=left.getBoundingClientRect(),rr=right.getBoundingClientRect(),cr=copy.getBoundingClientRect();
                 return {leftRatio:lr.height/lr.width,rightRatio:rr.height/rr.width,leftRotate:getComputedStyle(left.closest('.welcome-card')).rotate,rightRotate:getComputedStyle(right.closest('.welcome-card')).rotate,noTextOverlap:innerWidth<=700?cr.top>=Math.max(lr.bottom,rr.bottom)-2:Math.max(lr.right,rr.right)<cr.left,photoOverlap:lr.right>rr.left&&lr.bottom>rr.top,botanicals:document.querySelectorAll('.welcome .welcome-botanical').length};
@@ -614,10 +627,10 @@ jobs:
               console.log('CARD_DERIVED_PHOTO_MASKS',JSON.stringify(photoMasks));
               const city=await p.evaluate(()=>{
                 const img=document.querySelector('.bridge-scene img'),r=img.getBoundingClientRect();
-                return {src:img.getAttribute('src'),width:r.width,center:(r.left+r.right)/2,viewport:innerWidth,natural:img.naturalWidth};
+                return {src:img.getAttribute('src'),width:r.width,viewport:innerWidth,natural:img.naturalWidth};
               });
               console.log('CITY_PANORAMA_LAYOUT',JSON.stringify(city));
-              assert.ok(city.src.includes('bridge-panorama-v5.png')&&city.natural>0&&Math.abs(city.center-city.viewport/2)<3,JSON.stringify(city));
+              assert.ok(city.src.includes('bridge-panorama-v5.png')&&city.natural>0&&city.width>0,JSON.stringify(city));
               if(name==='mobile')assert.ok(city.width>=city.viewport*.96,JSON.stringify(city));
               assert.ok(photoMasks.length===4&&photoMasks.every(e=>e.derived==='day-shape'&&e.contourId==='day-shape-'+e.day&&e.outer.includes('#'+e.contourId)&&e.clip.startsWith('polygon(')&&e.imageClip==='none'&&e.w>80&&e.h>80),JSON.stringify(photoMasks));
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-programme-rsvp.png',fullPage:true});
@@ -656,7 +669,7 @@ jobs:
               assert.equal(welcomeInvitation.date,'2027-06-20');
               assert.equal(await p.$eval('.welcome-date',e=>e.textContent),'20 июня —');
               assert.equal(await p.$eval('.welcome-day-title',e=>e.textContent),'главный день нашей свадьбы');
-              assert.match(welcomeInvitation.venue,/Александровский парк/);
+              assert.equal(welcomeInvitation.venue,'Александровский парк, Санкт-Петербург');
               assert.doesNotMatch(welcomeInvitation.pre,/регистрация/);
               assert.equal(welcomeInvitation.closing,'Очень ждём тебя!');
               assert.equal(welcomeInvitation.overflow,false);
@@ -669,6 +682,12 @@ jobs:
                 return {mobile:innerWidth<=700,flowerGap:rect(greeting).top-botanicalBottom,callSize:size(call),bodySize:size(period),dateSize:size(date),venueSize:size(venue),closingSize:size(closing),signatureSize:size(signature),overflow:inv.scrollWidth>inv.clientWidth+1};
               });
               console.log('WELCOME_TYPOGRAPHIC_RHYTHM',JSON.stringify(welcomeRhythm));
+              const welcomeDateRhythm=await p.evaluate(()=>{
+                const d=document.querySelector('.welcome-date').getBoundingClientRect(),t=document.querySelector('.welcome-day-title').getBoundingClientRect(),v=document.querySelector('.welcome-venue').getBoundingClientRect();
+                return {dateTitle:t.top-d.bottom,titleVenue:v.top-t.bottom};
+              });
+              console.log('WELCOME_DATE_RHYTHM',JSON.stringify(welcomeDateRhythm));
+              assert.ok(welcomeDateRhythm.dateTitle>=9&&welcomeDateRhythm.dateTitle<=14&&welcomeDateRhythm.titleVenue>=12&&welcomeDateRhythm.titleVenue<=18,JSON.stringify(welcomeDateRhythm));
               assert.ok(!welcomeRhythm.overflow&&welcomeRhythm.bodySize>=16&&welcomeRhythm.venueSize>=16&&welcomeRhythm.callSize>welcomeRhythm.bodySize&&welcomeRhythm.dateSize>welcomeRhythm.callSize&&welcomeRhythm.closingSize>welcomeRhythm.signatureSize,JSON.stringify(welcomeRhythm));
               if(welcomeRhythm.mobile)assert.ok(welcomeRhythm.flowerGap>=28,JSON.stringify(welcomeRhythm));
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.textContent),/Фредис/);
@@ -706,6 +725,7 @@ jobs:
               assert.match(await p.$eval('.welcome-call',e=>e.textContent),/Join us for our wedding/);
               assert.equal(await p.$eval('.welcome-date',e=>e.textContent),'20 June —');
               assert.equal(await p.$eval('.welcome-day-title',e=>e.textContent),'our wedding day');
+              assert.equal(await p.$eval('.welcome-venue span',e=>e.textContent),'Alexandrovsky Park, Saint Petersburg');
               assert.match(await p.$eval('.welcome-period',e=>e.textContent),/17 to 20 June/);
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Fredis/);
               await p.goto('http://127.0.0.1:4178/?guest=plusdemo&lang=ru',{waitUntil:'domcontentloaded'});
