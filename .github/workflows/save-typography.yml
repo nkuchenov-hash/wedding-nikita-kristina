@@ -1,0 +1,106 @@
+name: Apply approved typography design-system update
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+  actions: write
+concurrency:
+  group: wedding-design-system-typography-write
+  cancel-in-progress: false
+jobs:
+  save:
+    if: github.event.issue.user.login == github.repository_owner && github.event.issue.title == 'Typography design system update' && startsWith(github.event.issue.body, 'TYPOGRAPHY_UPDATE_V1')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate and merge selected typography properties
+        env:
+          REQUEST: ${{ github.event.issue.body }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          body=os.environ['REQUEST']
+          marker='TYPOGRAPHY_UPDATE_V1\n'
+          assert body.startswith(marker) and len(body)<12000
+          data=json.loads(body[len(marker):])
+          assert data['schema']==1 and isinstance(data['changes'],dict)
+          selectors={
+              'title':['html:not(.programme-view) body .hero .hero-text h1','.programme-detail .programme-description h3'],
+              'section':['html:not(.programme-view) body .welcome .welcome-text h2','html:not(.programme-view) body .rsvp .rsvp-content h2','.program>h2','.programme-detail .pd-section h4'],
+              'sub':['html:not(.programme-view) body .program .day-copy h3','html:not(.programme-view) body .program .day-copy p','html.programme-view body .programme-detail .programme-description h5','html.programme-view body .programme-detail .pd-transport-copy h5'],
+              'body':['html:not(.programme-view) body .welcome .welcome-text p','html:not(.programme-view) body .rsvp .rsvp-content>p','html.programme-view body .programme-detail .programme-description :is(p:not(.pd-date),.pd-fact strong)'],
+              'brand':['html.programme-view .hero .hero-text h1'],
+              'nav':['.programme-tabs button','.pd-sticky-tabs button','.hero nav a','.nav a'],
+              'meta':['.pd-date','.pd-fact span','.pd-steps time','.pd-link','.programme-reply','.day-copy small','figcaption'],
+              'ui':['.mvp-language button','.hero button.menu','.programme-sticky button:not([data-day])']
+          }
+          fonts={'Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','EB Garamond 12','FreeSerif','Times New Roman','system-ui'}
+          def validate(key,value):
+              if key=='font-family':
+                  m=re.fullmatch(r'"([A-Za-z0-9 -]+)",(serif|sans-serif)',str(value))
+                  assert m and m[1] in fonts
+                  return str(value)
+              if key=='font-style':
+                  assert value in ('normal','italic')
+                  return value
+              if key in ('font-size','letter-spacing'):
+                  unit='px' if key=='font-size' else 'em'
+                  assert str(value).endswith(unit)
+                  n=float(str(value)[:-len(unit)])
+                  assert (16<=n<=150 if key=='font-size' else -.08<=n<=.08)
+                  return format(n,'.6g')+unit
+              if key in ('font-weight','line-height'):
+                  n=float(value)
+                  assert (100<=n<=900 if key=='font-weight' else .65<=n<=2)
+                  return format(n,'.6g')
+              raise ValueError('Unsupported property')
+          p=Path('design-system/typography-settings.json')
+          state=json.loads(p.read_text()) if p.exists() else {}
+          count=0
+          for role,devices in data['changes'].items():
+              assert role in selectors and isinstance(devices,dict)
+              for device,properties in devices.items():
+                  assert device in ('desktop','mobile') and isinstance(properties,dict)
+                  for key,value in properties.items():
+                      state.setdefault(role,{}).setdefault(device,{})[key]=validate(key,value)
+                      count+=1
+          assert count>0
+          p.write_text(json.dumps(state,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
+          start='/* BEGIN SAVED TYPOGRAPHY STYLES */'
+          end='/* END SAVED TYPOGRAPHY STYLES */'
+          css=Path('design-system/typography.css')
+          original=css.read_text().split(start)[0].rstrip()
+          def rules(device):
+              lines=[]
+              for role,devices in state.items():
+                  props=devices.get(device,{})
+                  if not props:continue
+                  lines.append(','.join(selectors[role])+'{'+ ';'.join(k+':'+validate(k,v)+'!important' for k,v in props.items())+'}')
+              return '\n'.join(lines)
+          css.write_text(original+'\n\n'+start+'\n@layer weddingTypographySaved{\n@media(min-width:701px){\n'+rules('desktop')+'\n}\n@media(max-width:700px){\n'+rules('mobile')+'\n}\n}\n'+end+'\n')
+          PY
+      - name: Commit design-system update
+        run: |
+          git config user.name "wedding-design-system[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add design-system/typography.css design-system/typography-settings.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Save approved typography settings"
+            git push origin main
+          fi
+      - name: Rebuild editor on GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run typography-lab.yml --ref main
+      - name: Confirm saved change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE" --body "Typography settings saved to design-system/typography.css and design-system/typography-settings.json. GitHub Pages editor rebuild requested."
+          gh issue close "$ISSUE"
