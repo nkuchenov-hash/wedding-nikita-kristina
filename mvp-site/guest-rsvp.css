@@ -695,6 +695,3 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
   margin-bottom:11px!important;
 }
-html:not(.programme-view) body .welcome-program-divider{
-  transform:translate(1.1%, -9px)!important;
-}

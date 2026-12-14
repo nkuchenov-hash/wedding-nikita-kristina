@@ -1,5 +1,7 @@
 
 ;(()=>{
+  const cityDivider=document.querySelector('.welcome-program-divider');
+  if(cityDivider)cityDivider.style.setProperty('transform','translate(1.1%, -9px)','important');
   const section=document.querySelector('.rsvp');
   if(!section)return;
   // Demo record only; real invite IDs, attendance permissions and responses will come from the backend.
