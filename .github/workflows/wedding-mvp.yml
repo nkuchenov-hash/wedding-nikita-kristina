@@ -560,11 +560,11 @@ jobs:
               const headerReport=await p.evaluate(async()=>{
                 const h=document.querySelector('.wedding-site-header');
                 if(!h)return null;
-                const read=()=>({top:h.getBoundingClientRect().top,position:getComputedStyle(h).position,background:getComputedStyle(h).backgroundColor,visible:!!h.getClientRects().length});
+                const read=()=>({top:h.getBoundingClientRect().top,position:getComputedStyle(h).position,background:getComputedStyle(h).backgroundColor,visible:!!h.getClientRects().length,brand:h.querySelector('.wedding-site-brand')?.textContent,brandLeft:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().left,brandRight:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().right,nextLeft:h.querySelector(innerWidth<=700?'.mvp-language':'nav.nav')?.getBoundingClientRect().left,heroClip:getComputedStyle(document.querySelector('.hero-approved')).clipPath});
                 window.scrollTo({top:0,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const start=read();window.scrollTo({top:500,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const scrolled=read();
                 window.scrollTo({top:0,behavior:'instant'});return {start,scrolled};
               });
-              assert.ok(headerReport&&[headerReport.start,headerReport.scrolled].every(h=>h.visible&&Math.abs(h.top)<1&&h.position==='fixed')&&headerReport.start.background==='rgba(0, 0, 0, 0)'&&headerReport.scrolled.background==='rgba(38, 53, 17, 0.65)',JSON.stringify(headerReport));
+              assert.ok(headerReport&&[headerReport.start,headerReport.scrolled].every(h=>h.visible&&Math.abs(h.top)<1&&h.position==='fixed')&&[headerReport.start,headerReport.scrolled].every(h=>h.brand==='Nikita & Kristina Wedding'&&h.brandLeft>=0&&h.brandRight<=h.nextLeft+1&&h.heroClip.startsWith('polygon('))&&headerReport.start.background==='rgba(0, 0, 0, 0)'&&headerReport.scrolled.background==='rgba(38, 53, 17, 0.65)',JSON.stringify(headerReport));
               const homepageOrder=await p.evaluate(()=>{
                 const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp'];
                 const nodes=selectors.map(s=>document.querySelector(s));

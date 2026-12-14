@@ -67,7 +67,9 @@
         ".nav",
         ".mvp-language",
         ".programme-tabs",
-        ".pd-sticky-green"
+        ".pd-sticky-green",
+        ".wedding-site-header",
+        ".pd-sitebar"
       ],
       "styles": [
         {
@@ -113,6 +115,16 @@
           ],
           "description": "Название текущего дня при прокрутке",
           "typography": "label"
+        },
+        {
+          "id": "nav.brand",
+          "label": "Название свадьбы",
+          "selectors": [
+            ".wedding-site-brand",
+            ".pd-sitebrand"
+          ],
+          "description": "Постоянное название свадьбы слева в основной навигации",
+          "typography": "button"
         }
       ]
     },

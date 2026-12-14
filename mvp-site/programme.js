@@ -102,7 +102,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  const mainTitle=program.querySelector(':scope > h2');if(mainTitle&&expanded){mainTitle.classList.add('pd-main-title');expanded.append(mainTitle)}
  const sitebar=document.createElement('header');sitebar.className='pd-sitebar';sitebar.innerHTML='<a class="pd-sitebrand"></a><nav class="pd-site-links" aria-label="Навигация"></nav><div class="pd-site-language"></div>';document.body.prepend(sitebar);
  const sitebrand=sitebar.querySelector('.pd-sitebrand'),siteLinks=sitebar.querySelector('.pd-site-links'),siteLanguage=sitebar.querySelector('.pd-site-language');
- function refreshSitebar(){sitebrand.textContent=t('Никита и Кристина','Nikita & Kristina');sitebrand.href=url('./');sitebrand.onclick=e=>{e.preventDefault();go('./')};siteLinks.replaceChildren();siteLinks.setAttribute('aria-label',t('Навигация','Navigation'));for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);if(path==='program.html')link.setAttribute('aria-current','page');link.onclick=e=>{e.preventDefault();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};siteLinks.append(link)}siteLanguage.replaceChildren();for(const code of ['ru','en']){const b=document.createElement('button');b.type='button';b.textContent=code.toUpperCase();b.setAttribute('aria-pressed',String(lang()===code));b.onclick=()=>document.querySelector('.hero .mvp-language [data-lang="'+code+'"]')?.click();siteLanguage.append(b)}}
+ function refreshSitebar(){sitebrand.textContent='Nikita & Kristina Wedding';sitebrand.href=url('./');sitebrand.onclick=e=>{e.preventDefault();go('./')};siteLinks.replaceChildren();siteLinks.setAttribute('aria-label',t('Навигация','Navigation'));for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);if(path==='program.html')link.setAttribute('aria-current','page');link.onclick=e=>{e.preventDefault();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else go(path,null,hash)};siteLinks.append(link)}siteLanguage.replaceChildren();for(const code of ['ru','en']){const b=document.createElement('button');b.type='button';b.textContent=code.toUpperCase();b.setAttribute('aria-pressed',String(lang()===code));b.onclick=()=>document.querySelector('.hero .mvp-language [data-lang="'+code+'"]')?.click();siteLanguage.append(b)}}
  // No newly drawn vector botanical artwork. The programme opening stays clean until raster artwork is approved.
  const panel=document.createElement('div');panel.className='programme-detail';
  panel.innerHTML='<div class="programme-tabs" role="tablist"></div><article class="programme-description" role="tabpanel" id="programme-panel"></article>';
@@ -640,22 +640,32 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
    background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
    border:0!important;box-shadow:none!important;pointer-events:none;
  }
- html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) :is(nav,button,.mvp-language){pointer-events:auto}
- html:not(.programme-view) body .wedding-site-header.is-scrolled{
-   clip-path:polygon(0 0,100% 0,100% 96%,95% 95%,90% 94%,85% 94%,80% 95%,75% 97%,70% 98%,65% 98%,60% 97%,55% 95%,50% 94%,45% 94%,40% 95%,35% 97%,30% 98%,25% 99%,20% 98%,15% 96%,10% 95%,5% 95%,0 96%);
+ html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) :is(nav,button,.mvp-language,.wedding-site-brand){pointer-events:auto}
+
+ /* Shared wordmark, unobtrusive semantic navigation style. */
+ html body .wedding-site-header .wedding-site-brand,html.programme-view body .pd-sitebar .pd-sitebrand{
+   color:var(--w-header-ink)!important;text-decoration:none!important;white-space:nowrap;
+   max-width:100%;min-width:0;line-height:1.2;
  }
- @media(min-width:701px){
-   html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) nav.nav{
-     position:absolute!important;inset:auto!important;top:3.1svh!important;left:47%!important;
-     gap:clamp(12px,2.4vw,36px)!important;
-   }
-   html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) .mvp-language{
-     inset:auto!important;top:3.1svh!important;right:2.5%!important;
-   }
+ html body .wedding-site-header .wedding-site-brand{
+   position:absolute;left:var(--w-space-gutter,56px);top:50%;transform:translateY(-50%);display:block;
  }
+ html body .wedding-site-header .wedding-site-brand span{display:inline}
  @media(min-width:701px) and (max-width:1100px){
-   html:not(.programme-view) body .wedding-site-header:not(.is-scrolled) nav.nav{left:42%!important;gap:12px!important}
+   html body .wedding-site-header .wedding-site-brand span{display:block}
+   html.programme-view body .pd-sitebar .pd-sitebrand{white-space:normal;max-width:180px}
  }
+ @media(max-width:700px){
+   html body .wedding-site-header .wedding-site-brand{position:static;transform:none;margin-right:auto;white-space:normal;line-height:1.12}
+   html body .wedding-site-header .wedding-site-brand span{display:block;white-space:nowrap}
+ }
+ /* Organic lower edge of the photographic hero itself, not the navigation bar. */
+ html:not(.programme-view) body .hero.hero-approved{
+   clip-path:polygon(0 0,100% 0,100.00% calc(100% - 8.39px),98.75% calc(100% - 7.82px),97.50% calc(100% - 7.32px),96.25% calc(100% - 6.89px),95.00% calc(100% - 6.55px),93.75% calc(100% - 6.29px),92.50% calc(100% - 6.11px),91.25% calc(100% - 6.01px),90.00% calc(100% - 5.99px),88.75% calc(100% - 6.03px),87.50% calc(100% - 6.14px),86.25% calc(100% - 6.29px),85.00% calc(100% - 6.49px),83.75% calc(100% - 6.72px),82.50% calc(100% - 6.96px),81.25% calc(100% - 7.21px),80.00% calc(100% - 7.45px),78.75% calc(100% - 7.68px),77.50% calc(100% - 7.88px),76.25% calc(100% - 8.05px),75.00% calc(100% - 8.17px),73.75% calc(100% - 8.24px),72.50% calc(100% - 8.26px),71.25% calc(100% - 8.23px),70.00% calc(100% - 8.13px),68.75% calc(100% - 7.99px),67.50% calc(100% - 7.79px),66.25% calc(100% - 7.54px),65.00% calc(100% - 7.26px),63.75% calc(100% - 6.94px),62.50% calc(100% - 6.60px),61.25% calc(100% - 6.25px),60.00% calc(100% - 5.90px),58.75% calc(100% - 5.56px),57.50% calc(100% - 5.25px),56.25% calc(100% - 4.98px),55.00% calc(100% - 4.75px),53.75% calc(100% - 4.59px),52.50% calc(100% - 4.49px),51.25% calc(100% - 4.47px),50.00% calc(100% - 4.53px),48.75% calc(100% - 4.68px),47.50% calc(100% - 4.93px),46.25% calc(100% - 5.27px),45.00% calc(100% - 5.70px),43.75% calc(100% - 6.22px),42.50% calc(100% - 6.82px),41.25% calc(100% - 7.49px),40.00% calc(100% - 8.23px),38.75% calc(100% - 9.03px),37.50% calc(100% - 9.87px),36.25% calc(100% - 10.73px),35.00% calc(100% - 11.61px),33.75% calc(100% - 12.49px),32.50% calc(100% - 13.35px),31.25% calc(100% - 14.17px),30.00% calc(100% - 14.95px),28.75% calc(100% - 15.66px),27.50% calc(100% - 16.30px),26.25% calc(100% - 16.85px),25.00% calc(100% - 17.31px),23.75% calc(100% - 17.65px),22.50% calc(100% - 17.89px),21.25% calc(100% - 18.01px),20.00% calc(100% - 18.02px),18.75% calc(100% - 17.91px),17.50% calc(100% - 17.68px),16.25% calc(100% - 17.35px),15.00% calc(100% - 16.92px),13.75% calc(100% - 16.40px),12.50% calc(100% - 15.79px),11.25% calc(100% - 15.12px),10.00% calc(100% - 14.40px),8.75% calc(100% - 13.63px),7.50% calc(100% - 12.84px),6.25% calc(100% - 12.04px),5.00% calc(100% - 11.25px),3.75% calc(100% - 10.47px),2.50% calc(100% - 9.73px),1.25% calc(100% - 9.04px),0.00% calc(100% - 8.39px))!important;
+ }
+ @media(max-width:700px){html:not(.programme-view) body .hero.hero-approved{
+   clip-path:polygon(0 0,100% 0,100.00% calc(100% - 4.61px),98.75% calc(100% - 4.30px),97.50% calc(100% - 4.03px),96.25% calc(100% - 3.79px),95.00% calc(100% - 3.60px),93.75% calc(100% - 3.46px),92.50% calc(100% - 3.36px),91.25% calc(100% - 3.31px),90.00% calc(100% - 3.29px),88.75% calc(100% - 3.32px),87.50% calc(100% - 3.38px),86.25% calc(100% - 3.46px),85.00% calc(100% - 3.57px),83.75% calc(100% - 3.70px),82.50% calc(100% - 3.83px),81.25% calc(100% - 3.97px),80.00% calc(100% - 4.10px),78.75% calc(100% - 4.22px),77.50% calc(100% - 4.33px),76.25% calc(100% - 4.43px),75.00% calc(100% - 4.49px),73.75% calc(100% - 4.53px),72.50% calc(100% - 4.54px),71.25% calc(100% - 4.53px),70.00% calc(100% - 4.47px),68.75% calc(100% - 4.39px),67.50% calc(100% - 4.28px),66.25% calc(100% - 4.15px),65.00% calc(100% - 3.99px),63.75% calc(100% - 3.82px),62.50% calc(100% - 3.63px),61.25% calc(100% - 3.44px),60.00% calc(100% - 3.25px),58.75% calc(100% - 3.06px),57.50% calc(100% - 2.89px),56.25% calc(100% - 2.74px),55.00% calc(100% - 2.61px),53.75% calc(100% - 2.52px),52.50% calc(100% - 2.47px),51.25% calc(100% - 2.46px),50.00% calc(100% - 2.49px),48.75% calc(100% - 2.57px),47.50% calc(100% - 2.71px),46.25% calc(100% - 2.90px),45.00% calc(100% - 3.14px),43.75% calc(100% - 3.42px),42.50% calc(100% - 3.75px),41.25% calc(100% - 4.12px),40.00% calc(100% - 4.53px),38.75% calc(100% - 4.97px),37.50% calc(100% - 5.43px),36.25% calc(100% - 5.90px),35.00% calc(100% - 6.39px),33.75% calc(100% - 6.87px),32.50% calc(100% - 7.34px),31.25% calc(100% - 7.79px),30.00% calc(100% - 8.22px),28.75% calc(100% - 8.61px),27.50% calc(100% - 8.97px),26.25% calc(100% - 9.27px),25.00% calc(100% - 9.52px),23.75% calc(100% - 9.71px),22.50% calc(100% - 9.84px),21.25% calc(100% - 9.91px),20.00% calc(100% - 9.91px),18.75% calc(100% - 9.85px),17.50% calc(100% - 9.72px),16.25% calc(100% - 9.54px),15.00% calc(100% - 9.31px),13.75% calc(100% - 9.02px),12.50% calc(100% - 8.68px),11.25% calc(100% - 8.32px),10.00% calc(100% - 7.92px),8.75% calc(100% - 7.50px),7.50% calc(100% - 7.06px),6.25% calc(100% - 6.62px),5.00% calc(100% - 6.19px),3.75% calc(100% - 5.76px),2.50% calc(100% - 5.35px),1.25% calc(100% - 4.97px),0.00% calc(100% - 4.61px))!important;
+ }}
  html body .wedding-site-header button.menu{display:none!important}
  html body .wedding-site-header :is(a,button):focus-visible{outline:2px solid #fff9ed;outline-offset:3px}
  @media(max-width:700px){
@@ -693,7 +703,8 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
  const nav=hero.querySelector('nav.nav'),language=hero.querySelector('.mvp-language'),menu=hero.querySelector('button.menu');
  if(!nav||!language||!menu)return;
  const header=document.createElement('header');header.className='wedding-site-header';
- document.body.prepend(header);header.append(nav,language,menu);
+ const brand=document.createElement('a');brand.className='wedding-site-brand';brand.href='#';brand.append(document.createTextNode('Nikita & Kristina '));const suffix=document.createElement('span');suffix.textContent='Wedding';brand.append(suffix);brand.setAttribute('aria-label','Nikita & Kristina Wedding');brand.addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
+ document.body.prepend(header);header.append(brand,nav,language,menu);
  const syncHeader=()=>header.classList.toggle('is-scrolled',window.scrollY>16);
  window.addEventListener('scroll',syncHeader,{passive:true});window.addEventListener('pageshow',syncHeader);syncHeader();
  nav.setAttribute('aria-label',root.lang==='en'?'Navigation':'Навигация');
