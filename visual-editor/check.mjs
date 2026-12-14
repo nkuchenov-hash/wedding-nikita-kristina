@@ -25,7 +25,7 @@ try {
  assert.equal(another.role,'h2');assert.equal(another.line,updated.line);
  await p.click('#open-style');
  await p.waitForFunction(()=>document.querySelectorAll('.type-card[id^="style-"]').length===9&&document.querySelectorAll('.type-card[id^="space-"]').length>0);
- assert.deepEqual(await p.$eval('.type-card[id^="style-"]',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
+ assert.deepEqual(await p.$$eval('.type-card[id^="style-"]',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
  await p.click('#mode-edit');
  await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
  await ready('.programme-description h3');
