@@ -147,11 +147,12 @@ jobs:
           # Match the actual menu labels rather than assuming a class name in the archived package.
           html,count=re.subn(r'<(a|button)\b([^>]*)>(.*?)</\1>',compact_link,html,flags=re.S|re.I)
           assert html.count('mvp-compact-nav-link')==5, 'Navigation items not found'
-          # Remove the standalone Details section and its navigation item, preserving Locations.
+          # Remove the standalone Details section and obsolete navigation entries.
           html,removed_details=re.subn(r'<section\b(?=[^>]*\bclass="[^"]*\bdetails\b)[^>]*>.*?</section>','',html,count=1,flags=re.S|re.I)
           assert removed_details==1, 'Details section missing from archived markup'
           html=re.sub(r'<(a|button)\b[^>]*>\s*Детали\s*</\1>','',html,flags=re.S|re.I)
-          assert html.count('mvp-compact-nav-link')==4
+          html=re.sub(r'<(a|button)\b[^>]*>\s*Локации\s*</\1>','',html,flags=re.S|re.I)
+          assert html.count('mvp-compact-nav-link')==3
           with css.open('a') as f:
               f.write('\n/* Compact desktop navigation; mobile untouched. */\n@media(min-width:701px){\n.mvp-compact-nav-link{font-size:clamp(14px,1.1vw,18px)!important;line-height:1.2!important;padding-block:6px!important;flex:0 0 auto!important;width:auto!important;}\n:has(> .mvp-compact-nav-link ~ .mvp-compact-nav-link){display:flex!important;justify-content:center!important;align-items:center!important;column-gap:clamp(22px,2.7vw,44px)!important;height:auto!important;min-height:0!important;padding-block:8px!important;}\n}\n')
           assert html.count('data-photo-slot=')==7
@@ -191,7 +192,7 @@ jobs:
             const words={
               'Никита':'Nikita','Кристина':'Kristina','Мы женимся!':"We're getting married!",
               '17 — 20 июня 2027':'17–20 June 2027','Санкт-Петербург':'Saint Petersburg',
-              'Главная':'Home','Программа':'Schedule','Локации':'Locations','Детали':'Details','Ответить':'RSVP',
+              'Главная':'Home','Программа':'Schedule','Детали':'Details','Ответить':'RSVP',
               'Ответить на приглашение':'RSVP','Дорогие друзья!':'Dear friends!',
               'Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.':'Join us for these special days. On 20 June, we will celebrate our wedding in Alexandrovsky Park.',
               'Программа наших дней':'Wedding weekend','17 июня':'17 June','Официальная регистрация':'Official wedding registration','Усадьба Марьино':'Maryino Estate','Усадебный парк':'Estate park','18 июня':'18 June','19 июня':'19 June','20 июня':'20 June',
@@ -393,20 +394,20 @@ jobs:
               assert.deepEqual(report.bad,[]);
               assert.equal(report.overflow,false);
               assert.deepEqual(report.small,[],name+' has text below the minimum type size');
-              const locationMaps=await p.evaluate(()=>({cards:document.querySelectorAll('#locations .mvp-location-card').length,maps:document.querySelectorAll('#locations iframe[src*="yandex.ru/map-widget"]').length}));
-              assert.deepEqual(locationMaps,{cards:2,maps:2},'Both fixed wedding locations must have Yandex maps');
+              assert.equal(await p.evaluate(()=>document.querySelectorAll('.mvp-locations,.mvp-location-grid,iframe[src*="yandex.ru/map-widget"]').length),0,'No standalone map section on the homepage');
+              assert.deepEqual(await p.$eval('.mvp-compact-nav-link',nodes=>nodes.map(e=>e.textContent.trim())),['Главная','Программа','Ответить']);
               const homepageOrder=await p.evaluate(()=>{
-                const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp','#locations'];
+                const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp'];
                 const nodes=selectors.map(s=>document.querySelector(s));
                 const boxes=nodes.map(n=>n?.getBoundingClientRect());
-                return {independent:nodes.every((n,i)=>n&&nodes.every((other,j)=>i===j||!n.contains(other))),ordered:boxes.every((r,i)=>r&&r.height>0&&(i===0||r.top>=boxes[i-1].bottom-2)),mapsInsideWelcome:!!document.querySelector('.welcome .mvp-location-grid'),locIdCount:document.querySelectorAll('#locations').length};
+                return {independent:nodes.every((n,i)=>n&&nodes.every((other,j)=>i===j||!n.contains(other))),ordered:boxes.every((r,i)=>r&&r.height>0&&(i===0||r.top>=boxes[i-1].bottom-2))};
               });
               console.log('HOMEPAGE_SECTION_ORDER',JSON.stringify(homepageOrder));
-              assert.deepEqual(homepageOrder,{independent:true,ordered:true,mapsInsideWelcome:false,locIdCount:1});
+              assert.deepEqual(homepageOrder,{independent:true,ordered:true});
               if(name!=='mobile'){
                 const nav=await p.evaluate(()=>Array.from(document.querySelectorAll('.mvp-compact-nav-link')).filter(e=>e.getClientRects().length).map(e=>({label:e.textContent.trim(),size:parseFloat(getComputedStyle(e).fontSize),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
                 console.log('COMPACT_NAV',JSON.stringify(nav));
-                assert.ok(nav.length===4 && nav.every(e=>e.size<=18 && e.size>=14));
+                assert.ok(nav.length===3 && nav.every(e=>e.size<=18 && e.size>=14));
                 assert.ok(Math.max(...nav.map(e=>e.right))-Math.min(...nav.map(e=>e.left))<=width*.66,JSON.stringify(nav));
               }
               if(name==='desktop'){

@@ -120,14 +120,14 @@
    refreshCards();new MutationObserver(refreshCards).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
  const nav=[...document.querySelectorAll('.mvp-compact-nav-link')];
- function update(){for(const a of document.querySelectorAll('.guest-day-link,.programme-day-link'))a.href=url('program.html','17');for(const a of nav){const text=a.textContent.trim();if(['Программа','Schedule'].includes(text)){a.href=url('program.html','20');if(page)a.setAttribute('aria-current','page')}else if(page){if(['Главная','Home'].includes(text))a.href=url('./');if(['Ответить','RSVP'].includes(text))a.href=url('./',null,'guest-rsvp');if(['Локации','Locations'].includes(text))a.href=url('./',null,'locations')}}}
+ function update(){for(const a of document.querySelectorAll('.guest-day-link,.programme-day-link'))a.href=url('program.html','17');for(const a of nav){const text=a.textContent.trim();if(['Программа','Schedule'].includes(text)){a.href=url('program.html','20');if(page)a.setAttribute('aria-current','page')}else if(page){if(['Главная','Home'].includes(text))a.href=url('./');if(['Ответить','RSVP'].includes(text))a.href=url('./',null,'guest-rsvp')}}}
  update();new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- window.addEventListener('click',e=>{const a=e.target.closest('.mvp-compact-nav-link,.guest-day-link,.programme-day-link,.hero-cta');if(!a)return;const text=a.textContent.trim(),isProgram=['Программа','Schedule'].includes(text)||a.matches('.guest-day-link,.programme-day-link');if(isProgram){e.preventDefault();e.stopImmediatePropagation();if(page&&['Программа','Schedule'].includes(text))return;go('program.html',a.matches('.guest-day-link,.programme-day-link')?'17':'20');return}if(page&&(['Главная','Home','Ответить','RSVP','Локации','Locations'].includes(text)||a.matches('.hero-cta'))){e.preventDefault();e.stopImmediatePropagation();go('./',null,a.matches('.hero-cta')||['Ответить','RSVP'].includes(text)?'guest-rsvp':['Локации','Locations'].includes(text)?'locations':'')}},true);
+ window.addEventListener('click',e=>{const a=e.target.closest('.mvp-compact-nav-link,.guest-day-link,.programme-day-link,.hero-cta');if(!a)return;const text=a.textContent.trim(),isProgram=['Программа','Schedule'].includes(text)||a.matches('.guest-day-link,.programme-day-link');if(isProgram){e.preventDefault();e.stopImmediatePropagation();if(page&&['Программа','Schedule'].includes(text))return;go('program.html',a.matches('.guest-day-link,.programme-day-link')?'17':'20');return}if(page&&(['Главная','Home','Ответить','RSVP'].includes(text)||a.matches('.hero-cta'))){e.preventDefault();e.stopImmediatePropagation();go('./',null,a.matches('.hero-cta')||['Ответить','RSVP'].includes(text)?'guest-rsvp':'')}},true);
 })();
 
 ;(()=>{
   const hero=document.querySelector('.hero'),trigger=hero?.querySelector('button.menu'),nav=hero?.querySelector('nav'),links=[...document.querySelectorAll('.mvp-compact-nav-link')];
-  if(!trigger||!nav||links.length!==4||!('showModal' in HTMLDialogElement.prototype))return;
+  if(!trigger||!nav||links.length!==3||!('showModal' in HTMLDialogElement.prototype))return;
   const mobile=matchMedia('(max-width:700px)'),root=document.documentElement;
   const style=document.createElement('style');
   style.textContent=`
@@ -414,94 +414,6 @@
 })();
 
  
-/* Yandex maps and addresses for the two fixed wedding locations. */
-;(()=>{
- if(location.pathname.endsWith('/program.html'))return;
- const root=document.documentElement,language=()=>root.lang==='en'?'en':'ru';
- const tr=(ru,en)=>{const n=document.createElement('span');n.dataset.ru=ru;n.dataset.en=en;n.textContent=language()==='en'?en:ru;return n};
- const navItem=[...document.querySelectorAll('nav a,nav button,.mvp-compact-nav-link')].find(e=>/^(локации|locations|контакты|contacts)$/i.test(e.textContent.trim()));
- // The old Locations navigation target can be the welcome section.
- // Never reuse an invitation, programme, illustration or RSVP as a map container.
- const rsvp=document.querySelector('section.rsvp'),program=document.querySelector('.program');
- if(!rsvp||!program)return;
- const existing=document.getElementById('locations');
- const safe=existing?.matches('section')&&!existing.matches('.welcome,.program,.rsvp,.hero,.bridge-scene')&&!existing.closest('.welcome,.program,.rsvp,.hero')&&!existing.querySelector('.welcome,.program,.rsvp,.hero');
- let section=safe?existing:document.createElement('section');
- if(existing&&!safe)existing.removeAttribute('id');
- section.id='locations';section.classList.add('mvp-locations');
- // Preserve both approved panorama transitions and keep the RSVP immediately after the programme.
- rsvp.after(section);
- if(!section.querySelector('.mvp-location-grid')){
-  if(!section.querySelector('.mvp-location-heading')){
-   const h=document.createElement('h2');h.className='mvp-location-heading';h.append(tr('Локации и контакты','Locations and contacts'));section.append(h);
-  }
-  const intro=document.createElement('p');intro.className='mvp-location-intro';
-  intro.append(tr('На карте отмечены места двух основных встреч.','The map cards show the locations of our two main gatherings.'));section.append(intro);
-  const grid=document.createElement('div');grid.className='mvp-location-grid';
-  const cards=[
-   {
-    date:['17 июня · регистрация','17 June · ceremony'],
-    title:['Усадьба Марьино','Maryino Estate'],
-    address:['Ленинградская область, Тосненский район, деревня Андрианово, 72','72 Andrianovo, Tosno District, Leningrad Region'],
-    note:['Регистрация — для отдельно приглашённых близких.','The ceremony is for separately invited close family and friends.'],
-    src:'https://yandex.ru/map-widget/v1/?oid=55562984195&ol=biz&z=15&lang={lang}',
-    href:'https://yandex.ru/maps/org/usadba_maryino/55562984195/'
-   },
-   {
-    date:['20 июня · главное торжество','20 June · main celebration'],
-    title:['Ресторан «Александровский парк»','Alexandrovsky Park restaurant'],
-    address:['Санкт-Петербург, Александровский парк, 1А · метро «Горьковская»','1A Alexandrovsky Park, Saint Petersburg · Gorkovskaya metro'],
-    note:['У площадки есть парковка; от метро — около пяти минут пешком.','Parking is available; the venue is about a five-minute walk from the metro.'],
-    src:'https://yandex.ru/map-widget/v1/?ll=30.3094%2C59.9538&z=17&mode=search&text=Александровский%20парк%2C%201А%2C%20Санкт-Петербург&lang={lang}',
-    href:'https://yandex.ru/maps/-/CDrKrQz5'
-   }
-  ];
-  for(const data of cards){
-   const card=document.createElement('article');card.className='mvp-location-card';
-   const date=document.createElement('p');date.className='mvp-location-date';date.append(tr(...data.date));
-   const title=document.createElement('h3');title.append(tr(...data.title));
-   const address=document.createElement('p');address.className='mvp-location-address';address.append(tr(...data.address));
-   const note=document.createElement('p');note.className='mvp-location-note';note.append(tr(...data.note));
-   const map=document.createElement('div');map.className='mvp-location-map';
-   const frame=document.createElement('iframe');frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.setAttribute('allowfullscreen','');
-   frame.dataset.srcRu=data.src.replace('{lang}','ru_RU');frame.dataset.srcEn=data.src.replace('{lang}','en_US');frame.title=language()==='en'?'Yandex map: '+data.title[1]:'Яндекс Карты: '+data.title[0];
-   frame.src=language()==='en'?frame.dataset.srcEn:frame.dataset.srcRu;map.append(frame);
-   const link=document.createElement('a');link.className='mvp-location-link';link.href=data.href;link.target='_blank';link.rel='noopener noreferrer';link.append(tr('Открыть в Яндекс Картах','Open in Yandex Maps'));
-   card.append(date,title,address,note,map,link);grid.append(card);
-  }
-  section.append(grid);
- }
- const style=document.createElement('style');
- const cssRules=[
-  '.mvp-locations{scroll-margin-top:100px;max-width:1180px;margin:clamp(42px,6vw,84px) auto 0;padding:clamp(28px,4vw,54px) clamp(16px,4vw,44px);color:#37462d}',
-  '.mvp-locations .mvp-location-heading{font:inherit;text-align:center;margin:0 0 20px}',
-  '.mvp-locations .mvp-location-intro{font-size:17px;line-height:1.55;text-align:center;max-width:660px;margin:0 auto 28px}',
-  '.mvp-location-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}',
-  '.mvp-location-card{min-width:0;padding:20px 20px 22px;border:1px solid #c8d0bb;border-radius:12px;background:rgba(248,246,237,.72)}',
-  '.mvp-location-date{font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#59664d;margin:0 0 8px}',
-  '.mvp-location-card h3{font:500 25px/1.2 var(--serif,serif);margin:0 0 10px;color:#37462d}',
-  '.mvp-location-address,.mvp-location-note{font-size:16px;line-height:1.5;margin:0 0 8px}',
-  '.mvp-location-note{color:#59664d;margin-bottom:16px}',
-  '.mvp-location-map{width:100%;height:250px;overflow:hidden;border-radius:8px;background:#eeece4}',
-  '.mvp-location-map iframe{display:block;width:100%;height:100%;border:0}',
-  '.mvp-location-link{display:inline-flex;margin-top:13px;font-size:16px;color:#3c5930;text-decoration:underline;text-underline-offset:4px}',
-  '@media(max-width:700px){.mvp-locations{padding:30px 16px 0;margin-top:36px}.mvp-location-grid{grid-template-columns:1fr;gap:18px}.mvp-location-card{padding:17px 15px}.mvp-location-map{height:230px}.mvp-locations .mvp-location-intro{font-size:16px}}'
- ];
- style.textContent=cssRules.join('');
- document.head.append(style);
- const heading=section.querySelector('.mvp-location-heading'),programmeHeading=program.querySelector('h2');
- if(heading&&programmeHeading){const type=getComputedStyle(programmeHeading);for(const property of ['font-family','font-size','font-style','font-weight','line-height','letter-spacing','color'])heading.style.setProperty(property,type.getPropertyValue(property),'important');}
- const refresh=()=>{
-  for(const node of section.querySelectorAll('[data-ru][data-en]'))node.textContent=language()==='en'?node.dataset.en:node.dataset.ru;
-  for(const frame of section.querySelectorAll('iframe[data-src-ru]')){const next=language()==='en'?frame.dataset.srcEn:frame.dataset.srcRu;if(frame.src!==next)frame.src=next;}
- };
- refresh();new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['lang']});
- if(navItem){
-  if(navItem.tagName==='A')navItem.setAttribute('href','#'+section.id);
-  navItem.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();section.scrollIntoView({behavior:'smooth',block:'start'})},true);
- }
-})();
-
 /* Accessible type floor: 14px desktop and 16px on mobile, including dynamically rendered text and form controls. */
 ;(()=>{
  const minimum=()=>matchMedia('(max-width:700px)').matches?16:14;
