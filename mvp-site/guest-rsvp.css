@@ -651,3 +651,19 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welco
     font-size:18px!important;
   }
 }
+
+/* Give the three lines of the main celebration their own breathing room. */
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
+  gap:0;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
+  margin-bottom:clamp(18px,1.8vw,27px)!important;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
+  margin-bottom:clamp(12px,1.25vw,18px)!important;
+}
+@media(max-width:700px){
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{gap:0}
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{margin-bottom:20px!important}
+  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{margin-bottom:14px!important}
+}
