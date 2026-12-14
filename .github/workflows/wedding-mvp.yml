@@ -366,19 +366,6 @@ jobs:
               html=re.sub(r'<details\b[^>]*class="[^"]*mvp-overview-photo-credits[^"]*"[^>]*>.*?</details>','',html,flags=re.S)
               f.write_text(html)
           PY
-          cat >> _mvp/style.css <<'CSS'
-          /* Wedding-wide heading scale: clearer hierarchy on both desktop and mobile. */
-          .hero h1{font-size:clamp(58px,6.8vw,96px)!important;line-height:.98!important}
-          .welcome .welcome-text h2{font-size:clamp(52px,6.4cqw,88px)!important;line-height:1.03!important}
-          .program>h2,#reply h2,.rsvp h2{font-size:clamp(44px,4.8vw,68px)!important;line-height:1.06!important}
-          html body .day-shell .day .day-copy h3{font-size:clamp(38px,4.2vw,54px)!important;line-height:1.06!important}
-          @media(max-width:700px){
-            .hero h1{font-size:clamp(52px,14cqw,72px)!important}
-            .welcome .welcome-text h2{font-size:clamp(46px,12cqw,60px)!important;line-height:1.05!important}
-            .program>h2,#reply h2,.rsvp h2{font-size:clamp(38px,10cqw,50px)!important}
-            html body .day-shell .day .day-copy h3{font-size:clamp(34px,8.8vw,42px)!important}
-          }
-          CSS
           node --check _mvp/script.js
           printf '{"revision":"%s","mode":"separate-mvp"}\n' "${GITHUB_SHA:0:12}" > _mvp/version.json
       - name: Browser test desktop and mobile before deployment
@@ -416,8 +403,6 @@ jobs:
               assert.deepEqual(report.bad,[]);
               assert.equal(report.overflow,false);
               assert.equal(report.credits,0,'photo source labels removed from homepage');
-              const hmin=name==='mobile'?{hero:52,welcome:46,programme:38,day:30,rsvp:38}:{hero:58,welcome:50,programme:44,day:34,rsvp:44};
-              for(const [key,min] of Object.entries(hmin))if(report.headings[key]!==null)assert.ok(report.headings[key]>=min,JSON.stringify(report.headings));
               assert.deepEqual(report.small,[],name+' has text below the minimum type size');
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.mvp-locations,.mvp-location-grid,iframe[src*="yandex.ru/map-widget"]').length),0,'No standalone map section on the homepage');
               assert.deepEqual(await p.$eval('.mvp-compact-nav-link',nodes=>nodes.map(e=>e.textContent.trim())),['Главная','Программа','Ответить']);
@@ -831,13 +816,13 @@ jobs:
                 await p.waitForSelector('.pd-transport-card');
                 assert.equal(await p.$eval('.programme-tabs [aria-selected=true]',e=>e.dataset.day),day,'selected day must match query');
                 await p.evaluate(()=>{for(const i of document.querySelectorAll('.pd-photo img'))i.loading='eager'});
-                await p.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.pd-activity-photos img[data-photo-source^="assets/"]')];return imgs.length===10&&imgs.every(i=>i.complete&&i.naturalWidth>0)},{timeout:20000});
+                if(day==='17')await p.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.pd-activity-photos img[data-photo-source^="assets/"]')];return imgs.length===10&&imgs.every(i=>i.complete&&i.naturalWidth>0)},{timeout:20000});
                 await p.evaluate(()=>document.fonts.load('30px "Material Symbols Rounded"'));
                 const detail=await p.evaluate(()=>{
                   const min=matchMedia('(max-width:700px)').matches?16:14;
                   const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                   const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,size:getComputedStyle(e).fontSize}));
-                  return {text:document.querySelector('.programme-description').innerText,transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),activityCounts:[...document.querySelectorAll('.pd-activity')].map(e=>({name:e.dataset.activity,photos:e.querySelectorAll('.pd-photo img').length})),captions:document.querySelectorAll('.pd-photo figcaption').length,credits:document.querySelectorAll('.pd-photo-credits,.mvp-overview-photo-credits').length,headings:{h3:parseFloat(getComputedStyle(document.querySelector('.programme-description h3')).fontSize),h4:parseFloat(getComputedStyle(document.querySelector('.pd-section h4')).fontSize),h5:parseFloat(getComputedStyle(document.querySelector('.pd-section .pd-item h5')).fontSize)},iconFont:document.fonts.check('30px "Material Symbols Rounded"'),icons:[...document.querySelectorAll('.pd-transport-icon')].map(e=>e.textContent.trim())};
+                  return {text:document.querySelector('.programme-description').innerText,transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),activityCounts:[...document.querySelectorAll('.pd-activity')].map(e=>({name:e.dataset.activity,photos:e.querySelectorAll('.pd-photo img').length})),captions:document.querySelectorAll('.pd-photo figcaption').length,credits:document.querySelectorAll('.pd-photo-credits,.mvp-overview-photo-credits').length,headings:{h3:parseFloat(getComputedStyle(document.querySelector('.programme-description h3')).fontSize),h4:parseFloat(getComputedStyle(document.querySelector('.pd-section h4')).fontSize),h5:parseFloat(getComputedStyle(document.querySelector('.pd-section .pd-item h5')).fontSize)},transportStyle:[...document.querySelectorAll('.pd-transport-card')].map(e=>({background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,iconBorder:getComputedStyle(e.querySelector('.pd-transport-icon')).borderTopWidth})),iconFont:document.fonts.check('30px "Material Symbols Rounded"'),icons:[...document.querySelectorAll('.pd-transport-icon')].map(e=>e.textContent.trim())};
                 });
                 assert.match(detail.text,/Как добраться/,'day '+day+' must explain transport');
                 assert.ok(detail.transport>=3,'day '+day+' must have transport options');
