@@ -512,9 +512,7 @@ jobs:
           set -euo pipefail
           python3 design-system/compile-typography.py _mvp
           bash design-system/build-fonts.sh _mvp/fonts
-          mkdir -p _mvp/editor
-          cp visual-editor/index.html visual-editor/editor.css visual-editor/editor.js _mvp/editor/
-          printf '%s\n' "${GITHUB_SHA:0:12}" > _mvp/editor/version.txt
+          python3 visual-editor/package.py _mvp/editor _mvp/components.json "$GITHUB_SHA"
           python3 - <<'PY'
           from pathlib import Path
           for p in (Path('_mvp/index.html'),Path('_mvp/program.html'),Path('_mvp/day-17.html')):
@@ -1215,6 +1213,8 @@ jobs:
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
+          cd /tmp/wedding-mvp-qa
+          EDITOR_URL="$BASE/editor/index.html?v=${GITHUB_SHA:0:12}" node visual-check.mjs
           echo ONLINE_MVP_VERIFIED
 
   portrait-preview:
