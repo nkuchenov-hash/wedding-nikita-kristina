@@ -12,10 +12,11 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: wedding-hero-test-pages
+  group: wedding-pages-publication
   cancel-in-progress: false
 jobs:
   publish:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Keep typography editor in all Pages publications'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -49,6 +50,8 @@ jobs:
         with:
           name: hero-test-screens
           path: hero-*.png
+      - name: Always include the shared typography editor
+        run: bash typography-lab/build-pages.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
