@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'mvp-site/**'
+      - 'design-system/**'
       - '.github/workflows/wedding-mvp.yml'
   workflow_dispatch:
 permissions:
@@ -63,6 +64,8 @@ jobs:
           cp mvp-site/shadow-editor.css _mvp/shadow-editor.css
           cat mvp-site/shadow-editor.js >> _mvp/script.js
           cp mvp-site/compare.html _mvp/compare.html
+          cp design-system/typography.css _mvp/typography.css
+          cat design-system/typography.css >> _mvp/style.css
           echo 'd73e65e881602d6d7db8e81abef41a8e1fc119ba87e2506c45484c7d1e200df6  mvp-site/welcome-panorama-v1.jpg' | sha256sum -c -
           cp mvp-site/welcome-panorama-v1.jpg _mvp/assets/welcome-panorama-v1.jpg
           # Balance the visible left and right edges, not the weight of the cathedral.
@@ -223,7 +226,7 @@ jobs:
               html=html[:start]+html[end:]
           html=re.sub(r'<(a|button)\b[^>]*>\s*(?:Контакты|Локации|Contacts|Locations)\s*</\1>','',html,flags=re.S|re.I)
           with css.open('a') as f:
-              f.write('\n/* Compact desktop navigation; mobile untouched. */\n@media(min-width:701px){\n.mvp-compact-nav-link{font-size:clamp(14px,1.1vw,18px)!important;line-height:1.2!important;padding-block:6px!important;flex:0 0 auto!important;width:auto!important;}\n:has(> .mvp-compact-nav-link ~ .mvp-compact-nav-link){display:flex!important;justify-content:center!important;align-items:center!important;column-gap:clamp(22px,2.7vw,44px)!important;height:auto!important;min-height:0!important;padding-block:8px!important;}\n}\n')
+              f.write('\n/* Compact desktop navigation; mobile untouched. */\n@media(min-width:701px){\n.mvp-compact-nav-link{font-size:clamp(16px,1.1vw,18px)!important;line-height:1.2!important;padding-block:6px!important;flex:0 0 auto!important;width:auto!important;}\n:has(> .mvp-compact-nav-link ~ .mvp-compact-nav-link){display:flex!important;justify-content:center!important;align-items:center!important;column-gap:clamp(22px,2.7vw,44px)!important;height:auto!important;min-height:0!important;padding-block:8px!important;}\n}\n')
           assert html.count('data-photo-slot=')==7
           assert html.count('<article class="day">')==4
           assert html.count('<figure class="photo-frame')==2
@@ -536,7 +539,7 @@ jobs:
               if(await p.$eval('html',e=>e.lang)==='en')await p.$eval('.mvp-language [data-lang=ru]',e=>e.click());
               const report=await p.evaluate(async()=>{
                 await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
-                const min=matchMedia('(max-width:700px)').matches?16:14;
+                const min=16;
                 const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                 const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',size:getComputedStyle(e).fontSize}));
                 const size=e=>e?parseFloat(getComputedStyle(e).fontSize):null;
@@ -560,7 +563,7 @@ jobs:
               if(name!=='mobile'){
                 const nav=await p.evaluate(()=>Array.from(document.querySelectorAll('.mvp-compact-nav-link')).filter(e=>e.getClientRects().length).map(e=>({label:e.textContent.trim(),size:parseFloat(getComputedStyle(e).fontSize),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
                 console.log('COMPACT_NAV',JSON.stringify(nav));
-                assert.ok(nav.length===3 && nav.every(e=>e.size<=18 && e.size>=14));
+                assert.ok(nav.length===3 && nav.every(e=>e.size<=18 && e.size>=16));
                 assert.ok(Math.max(...nav.map(e=>e.right))-Math.min(...nav.map(e=>e.left))<=width*.66,JSON.stringify(nav));
               }
               if(name==='desktop'){
@@ -973,7 +976,7 @@ jobs:
                 if(day==='17')await p.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.pd-activity-photos img[data-photo-source^="assets/"]')];return imgs.length===10&&imgs.every(i=>i.complete&&i.naturalWidth>0)},{timeout:20000});
                 await p.evaluate(()=>document.fonts.load('30px "Material Symbols Rounded"'));
                 const detail=await p.evaluate(()=>{
-                  const min=matchMedia('(max-width:700px)').matches?16:14;
+                  const min=16;
                   const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                   const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,size:getComputedStyle(e).fontSize}));
                   return {text:document.querySelector('.programme-description').innerText.replace(/\u00a0/g,' '),transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),activityCounts:[...document.querySelectorAll('.pd-activity')].map(e=>({name:e.dataset.activity,photos:e.querySelectorAll('.pd-photo img').length})),captions:document.querySelectorAll('.pd-photo figcaption').length,credits:document.querySelectorAll('.pd-photo-credits,.mvp-overview-photo-credits').length,headings:{h3:parseFloat(getComputedStyle(document.querySelector('.programme-description h3')).fontSize),h4:parseFloat(getComputedStyle(document.querySelector('.pd-section h4')).fontSize),h5:parseFloat(getComputedStyle(document.querySelector('.pd-section .pd-item h5')).fontSize)},transportStyle:[...document.querySelectorAll('.pd-transport-card')].map(e=>({background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,iconBorder:getComputedStyle(e.querySelector('.pd-transport-icon')).borderTopWidth})),iconFont:document.fonts.check('30px "Material Symbols Rounded"'),icons:[...document.querySelectorAll('.pd-transport-icon')].map(e=>e.textContent.trim())};
@@ -988,7 +991,7 @@ jobs:
                 const typeScale=await p.evaluate(()=>{const read=e=>({text:e.textContent.trim().slice(0,70),size:parseFloat(getComputedStyle(e).fontSize),family:getComputedStyle(e).fontFamily,lineHeight:parseFloat(getComputedStyle(e).lineHeight)});return {body:[...document.querySelectorAll('.programme-description p,.pd-fact strong,.pd-fact span,.pd-steps time,.pd-link,.programme-reply')].map(read),meta:[...document.querySelectorAll('.programme-tabs button')].map(read),subheads:[...document.querySelectorAll('.programme-description h5')].map(read)}});
                 console.log('PROGRAMME_TYPE_SCALE',JSON.stringify({name,day,...typeScale}));
                 assert.ok(typeScale.body.length>0&&typeScale.body.every(e=>e.size===(name==='mobile'?18:20)&&Math.abs(e.lineHeight-e.size*1.55)<.2&&e.family===typeScale.body[0].family),JSON.stringify(typeScale.body));
-                assert.ok(typeScale.meta.every(e=>e.size===(name==='mobile'?16:20)),JSON.stringify(typeScale.meta));
+                assert.ok(typeScale.meta.every(e=>e.size>=18&&e.family.includes('Georgia')),JSON.stringify(typeScale.meta));
                 assert.ok(typeScale.subheads.every(e=>e.size===(name==='mobile'?32:36)),JSON.stringify(typeScale.subheads));
                 assert.ok(detail.headings.h3>=(day==='17'?(name==='mobile'?62:80):(name==='mobile'?50:56))&&detail.headings.h4>=(name==='mobile'?50:64)&&detail.headings.h5===(name==='mobile'?32:36),JSON.stringify(detail.headings));
                 const headingRhythm=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.pd-section>h4')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return {text:e.textContent,size:parseFloat(s.fontSize),lineRatio:parseFloat(s.lineHeight)/parseFloat(s.fontSize),fits:[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3)}}));
@@ -1048,8 +1051,15 @@ jobs:
                 assert.ok(await p.evaluate(()=>{const h=document.querySelector('.hero'),b=document.querySelector('.programme-tabs [aria-selected=true]');return h.offsetHeight>=120&&[...h.querySelectorAll('.pd-expanded-leaves,.pd-expanded-right,.pd-expanded-bug')].every(i=>i.naturalWidth>0&&getComputedStyle(i).display!=='none')&&parseFloat(getComputedStyle(b).borderRadius)>20}),'expanded botanical programme header');
                 await p.evaluate(()=>window.scrollTo({top:Math.min(1200,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
                 await p.waitForFunction(()=>!document.querySelector('.programme-sticky').hidden);
-                assert.equal(await p.$eval('.programme-sticky .pd-sticky-day',e=>e.textContent),({'17':'Регистрация','18':'Белые ночи','19':'Свободный день','20':'Торжество'})[day]+' · '+day+' июня');
+                assert.equal(await p.$eval('.programme-sticky .pd-sticky-day',e=>e.textContent),({'17':'Регистрация','18':'Белые ночи','19':'Свободный день','20':'Торжество'})[day]);
                 assert.equal(await p.$eval('.pd-sticky-tabs [aria-pressed=true]',e=>e.dataset.day),day);
+                assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-sticky-tabs button,.pd-sticky-kicker,.pd-sticky-day')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=16&&e.getBoundingClientRect().right<=innerWidth)),'sticky typography minimum');
+                await p.click('.pd-sticky-menu');
+                assert.equal(await p.$eval('.pd-sticky-nav',e=>e.hidden),false);
+                assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.pd-sticky-nav a')].map(a=>a.textContent)),['Главная','Программа','Ответить']);
+                await p.keyboard.press('Escape');
+                assert.equal(await p.$eval('.pd-sticky-nav',e=>e.hidden),true);
+                assert.equal(await p.$eval('.program>h2',e=>getComputedStyle(e,'::after').display),'none');
                 assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),b=s.querySelector('.pd-sticky-tabs [aria-pressed=true]'),r=b.getBoundingClientRect();return getComputedStyle(g).backgroundImage.includes('linear-gradient')&&parseFloat(getComputedStyle(b).borderRadius)>20&&r.left>=0&&r.right<=innerWidth&&s.getBoundingClientRect().height<175&&[...s.querySelectorAll('img')].every(i=>i.naturalWidth>0)}),'green sticky bar, pill and local botanical art');
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-sticky-mobile.png'});
                 const stickyTop=await p.$eval('.programme-sticky',e=>e.getBoundingClientRect().top);

@@ -1,0 +1,3 @@
+/* Shared typography: no miniature text. */
+:root{--w-type-min:16px;--w-type-ui:16px;--w-type-nav:18px;--w-type-body:20px;--w-type-subheading:36px;--w-type-section:64px;--w-type-display:80px;--w-reading-font:Georgia,"Times New Roman",serif;--w-ui-font:system-ui,sans-serif;--w-reading-leading:1.55;--w-nav-leading:1.2}
+@media(max-width:700px){:root{--w-type-body:18px;--w-type-subheading:32px;--w-type-section:50px;--w-type-display:62px}}
