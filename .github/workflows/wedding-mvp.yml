@@ -329,36 +329,35 @@ jobs:
           photos={
               '17':('https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm','https://usadbamaryino.ru/','Усадьба Марьино','Официальная фотогалерея','https://usadbamaryino.ru/','Английский парк усадьбы Марьино — пруд и пергола'),
               '18':('https://upload.wikimedia.org/wikipedia/commons/1/11/%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D0%B7%D0%B2%D0%BE%D0%B4_%D0%B4%D0%B2%D0%BE%D1%80%D1%86%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0.JPG','Dmitry91','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','Разведённый Дворцовый мост в белую ночь'),
-              '19':(None,None,None,None,None,'Солнечный Петербург — художественная иллюстрация'),
-              '20':(None,None,None,None,None,'Свадебный ужин — атмосферная иллюстрация')
+              '19':('https://bulgariatravel.bg/images_data/original/st-petersburg-3714288_1920.jpg','https://bulgariatravel.bg/Rechen-kruiz-po-VolgaBalta-ot-Moskva-do-Peterburg-Rusiya-i-Kareliya','Фотография Санкт-Петербурга',None,None,'Летняя прогулка по набережным Петербурга'),
+              '20':('https://img.restoclub.ru/uploads/place/3/6/d/6/36d639b8179d9bc2088bea2ddd42e930_w1230_h820--no-cut.webp?v=3','https://www.restoclub.ru/spb/place/aleksandrovskij-park','Фотогалерея ресторана Александровский парк',None,None,'Свадебный банкет — интерьер ресторана Александровский парк')
           }
           convert=shutil.which('magick') or shutil.which('convert')
           assert convert
-          def source_img(day):
-              tag=next(t for t in re.findall(r'<img\b[^>]*>',page) if 'data-photo-slot="day-'+day+'"' in t)
-              return root/re.search(r'\bsrc="([^"?]+)',tag).group(1)
+          # Individually graded photographic masters, inspired by the two actual welcome
+          # photographs: warm golden highlights, clean blue skies, leafy olive greens.
+          # The evening scene must remain an evening scene. No generated substitutes.
+          grades={
+              '17': ['-modulate','105,104,97','-channel','R','-gamma','1.085','+channel','-channel','B','-gamma','.95','+channel','+sigmoidal-contrast','1.7x55%'],
+              '18': ['-modulate','108,88,100','-channel','R','-gamma','1.045','+channel','-channel','B','-gamma','.975','+channel','-gamma','1.12','+sigmoidal-contrast','2.1x50%'],
+              '19': ['-modulate','105,87,100','-channel','R','-gamma','1.025','+channel','-channel','B','-gamma','.97','+channel','+sigmoidal-contrast','1.9x55%'],
+              '20': ['-modulate','108,88,100','-channel','R','-gamma','.985','+channel','-channel','B','-gamma','1.065','+channel','-gamma','1.06','+sigmoidal-contrast','1.5x55%']
+          }
           def prepare(day):
-              target=assets/f'programme-card-{day}-v5.jpg'
+              target=assets/f'programme-card-{day}-v6.jpg'
               url,source,author,lic,licurl,alt=photos[day]
-              downloaded=False
-              fallback=assets/'welcome-city-generated-v17.jpg' if day=='19' else source_img(day)
-              if url:
-                  with tempfile.TemporaryDirectory() as td:
-                      raw=Path(td)/'source'
-                      try:
-                          subprocess.run(['curl','-fLsS','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
-                          subprocess.run([convert,str(raw),'-auto-orient','-resize','1200x1200>','-strip','-quality','90',str(target)],check=True)
-                          downloaded=True
-                      except (subprocess.CalledProcessError,OSError) as exc:
-                          print('PHOTO_FALLBACK',day,str(exc),flush=True)
-              if not downloaded:
-                  subprocess.run([convert,str(fallback),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','92',str(target)],check=True)
-              assert target.stat().st_size>10000
-              print('PROGRAMME_CARD_PHOTO',day,'SOURCE' if downloaded else ('FALLBACK' if url else 'APPROVED_ARTWORK'),target.stat().st_size,flush=True)
-              return day,downloaded
+              with tempfile.TemporaryDirectory() as td:
+                  raw=Path(td)/'source'
+                  subprocess.run(['curl','-fLsS','--retry','2','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
+                  subprocess.run([convert,str(raw),'-auto-orient','-colorspace','sRGB','-resize','1440x1440>','-background','#f4f0e5','-alpha','remove',*grades[day],'-unsharp','0x0.6+0.35+0.02','-strip','-quality','94',str(target)],check=True)
+              assert target.stat().st_size>10000, day
+              print('PROGRAMME_CARD_GRADED_PHOTOGRAPH',day,target.stat().st_size,grades[day],flush=True)
+              return day,True
           with ThreadPoolExecutor(max_workers=4) as pool:
               outcomes=dict(pool.map(prepare,photos))
-          assert outcomes['17'], 'Maryino day card must use the official English garden photograph'
+          assert all(outcomes.values()) and len(outcomes)==4
+          # Retain source records in build logs without adding visible labels to the invitation.
+          for day,record in photos.items():print('PHOTO_SOURCE',day,record[1],record[2],record[3],flush=True)
           activity_photos={
               'maryino-park-pergola.jpg':'https://usadbamaryino.ru/sites/default/files/styles/photogal/public/images/photogallery/01_5.jpg?itok=u-XnOLTm',
               'maryino-park-bridge.jpg':'https://usadbamaryino.ru/sites/default/files/images/single/20170811_190822.jpg',
@@ -390,7 +389,7 @@ jobs:
                   hit=re.search(r'data-photo-slot="day-(17|18|19|20)"',tag)
                   if not hit:return tag
                   day=hit.group(1)
-                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/programme-card-{day}-v5.jpg?v={revision}"',tag,count=1)
+                  tag=re.sub(r'\bsrc="[^"]+"',f'src="assets/programme-card-{day}-v6.jpg?v={revision}"',tag,count=1)
                   tag=re.sub(r'\s(?:srcset|sizes)="[^"]*"','',tag)
                   if outcomes[day] or day!='18':
                       tag=re.sub(r'\balt="[^"]*"',lambda _: 'alt="'+escape(photos[day][5],quote=True)+'"',tag,count=1)
@@ -549,9 +548,9 @@ jobs:
                assert.equal(photoTreatment.length,4);
                assert.equal(await p.evaluate(()=>document.querySelector('[data-photo-slot="day-17"]').getAttribute('alt')),'Английский парк усадьбы Марьино — пруд и пергола');
                assert.ok(photoTreatment.every(x=>Math.abs(x.imageW-(x.photoW-2*x.frame))<=1&&Math.abs(x.imageH-(x.photoH-2*x.frame))<=1&&x.fit==='cover'&&x.position==='50% 50%'&&x.naturalW>0&&x.naturalH>0),'Image must fit the actual inset box, never its intrinsic pixel size: '+JSON.stringify(photoTreatment));
-               assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&Math.abs(x.frame-x.referenceFrame)<=1&&x.outerGap===0&&x.cardPadding===0&&x.imageFilter.includes('sepia')),JSON.stringify(photoTreatment));
-               if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.43&&x.share<=.49),JSON.stringify(photoTreatment));
-               else assert.ok(photoTreatment.every(x=>x.ratio>=1.40&&x.ratio<=1.50),JSON.stringify(photoTreatment));
+               assert.ok(photoTreatment.every(x=>x.background==='rgb(255, 250, 240)'&&x.shadow.includes('drop-shadow')&&x.clip.includes('polygon')&&Math.abs(x.frame-x.referenceFrame)<=1&&x.outerGap===0&&x.cardPadding===0&&x.imageFilter==='none'),JSON.stringify(photoTreatment));
+               if(name==='mobile')assert.ok(photoTreatment.every(x=>x.share>=.50&&x.share<=.55),JSON.stringify(photoTreatment));
+               else assert.ok(photoTreatment.every(x=>x.ratio>=1.10&&x.ratio<=1.20),JSON.stringify(photoTreatment));
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-couple').length),0);
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-scene,.hero > img.hero-skyline').length),2);
               assert.ok(await p.$eval('.hero-scene',i=>i.src.includes('scene-integrated-v3.webp')&&i.naturalWidth>1000));
