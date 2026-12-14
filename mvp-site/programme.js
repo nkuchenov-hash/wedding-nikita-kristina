@@ -94,7 +94,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  const sticky=document.createElement('div');sticky.className='programme-sticky';sticky.hidden=true;
  const stickyTitle=document.createElement('span'),stickyDay=document.createElement('button');stickyDay.type='button';
  sticky.append(stickyTitle,stickyDay);document.body.append(sticky);
- const syncSticky=()=>{sticky.hidden=tabs.getBoundingClientRect().bottom>0};
+ const syncSticky=()=>{sticky.hidden=window.scrollY<=1||tabs.getBoundingClientRect().bottom>0};
  stickyDay.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  window.addEventListener('scroll',syncSticky,{passive:true});window.addEventListener('resize',syncSticky,{passive:true});
  const displayNames={'17':['Регистрация брака','Marriage ceremony'],'18':['Белые ночи','White Nights'],'19':['Свободный день','Free day'],'20':['Торжество','Celebration']};

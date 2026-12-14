@@ -1037,6 +1037,10 @@ jobs:
                   assert.equal(detail.iconFont,true,'Material Symbols Rounded font must load');
                   assert.ok(detail.icons.every(x=>/^(directions_car|local_taxi|train|directions_bus|subway|tram|directions_walk)$/.test(x)),'real filled transport icons');
                 }
+                // The preceding interactions can move the viewport via browser scroll anchoring.
+                // Verify the initial state at the actual top of the programme.
+                await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+                await p.waitForFunction(()=>window.scrollY<=1&&document.querySelector('.programme-sticky').hidden);
                 assert.equal(await p.$eval('.programme-sticky',e=>e.hidden),true,'compact programme bar starts hidden');
                 assert.equal(await p.$eval('.hero button.menu',e=>getComputedStyle(e).display!=='none'),true,'programme menu is at the top on all screens');
                 await p.evaluate(()=>window.scrollTo({top:Math.min(1200,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
