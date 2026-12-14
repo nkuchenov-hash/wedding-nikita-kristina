@@ -13,10 +13,26 @@ concurrency:
   cancel-in-progress: true
 jobs:
   publish:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Open durable photo storage branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          STORE="$RUNNER_TEMP/wedding-photo-store"
+          if git ls-remote --exit-code --heads origin wedding-photo-store >/dev/null; then
+            git fetch --depth=1 origin refs/heads/wedding-photo-store
+            git worktree add --detach "$STORE" FETCH_HEAD
+          else
+            git worktree add --detach "$STORE" HEAD
+            git -C "$STORE" switch --orphan wedding-photo-store
+          fi
+          mkdir -p "$STORE/originals" "$STORE/processed" "$STORE/metadata"
+          echo "WEDDING_PHOTO_STORE=$STORE" >> "$GITHUB_ENV"
       - name: Verify and unpack the exact approved HTML package
         shell: bash
         run: |
@@ -334,6 +350,26 @@ jobs:
           }
           convert=shutil.which('magick') or shutil.which('convert')
           assert convert
+          import json, hashlib
+          store=Path(os.environ['WEDDING_PHOTO_STORE'])
+          def obtain(url,key,local_fallback=None):
+              original=store/'originals'/key
+              if original.is_file() and original.stat().st_size>10000:
+                  return original
+              temp=original.with_suffix(original.suffix+'.tmp')
+              candidates=[url]
+              if local_fallback:candidates.append(local_fallback)
+              for candidate in candidates:
+                  try:
+                      subprocess.run(['curl','-fLsS','--retry','1','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(temp),candidate],check=True)
+                      subprocess.run([convert,str(temp),'-ping','-format','%w %h','info:'],check=True,capture_output=True)
+                      assert temp.stat().st_size>10000
+                      temp.replace(original)
+                      (store/'metadata'/(key+'.json')).write_text(json.dumps({'source':candidate,'sha256':hashlib.sha256(original.read_bytes()).hexdigest()},ensure_ascii=False))
+                      return original
+                  except (subprocess.CalledProcessError,OSError,AssertionError):
+                      temp.unlink(missing_ok=True)
+              raise RuntimeError('No valid stored photograph: '+key)
           # Individually graded photographic masters, inspired by the two actual welcome
           # photographs: warm golden highlights, clean blue skies, leafy olive greens.
           # The evening scene must remain an evening scene. No generated substitutes.
@@ -350,15 +386,32 @@ jobs:
           def prepare(day):
               target=assets/card_filename(day)
               url,source,author,lic,licurl,alt=photos[day]
+              stored=store/'processed'/card_filename(day)
+              meta=store/'metadata'/('card-'+day+'.json')
+              if stored.is_file() and meta.is_file():
+                  photos[day]=tuple(json.loads(meta.read_text()))
+                  shutil.copyfile(stored,target)
+                  return day,True
               if day=='19':
                   original=assets/'welcome-city-generated-v17.jpg'
                   subprocess.run([convert,str(original),'-auto-orient','-resize','1200x1200>','-background','#f4f0e5','-alpha','remove','-strip','-quality','92',str(target)],check=True)
+                  shutil.copyfile(original,store/'originals'/'card-19-welcome.jpg')
+                  shutil.copyfile(target,stored)
+                  meta.write_text(json.dumps(photos[day],ensure_ascii=False))
                   print('PROGRAMME_CARD_RESTORED',day,target.stat().st_size,flush=True)
                   return day,True
               with tempfile.TemporaryDirectory() as td:
                   raw=Path(td)/'source'
                   master=Path(td)/'oriented.png'
-                  subprocess.run(['curl','-fLsS','--retry','2','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
+                  if day=='20':
+                      try:
+                          raw=obtain(url,'card-20-veranda.image')
+                      except RuntimeError:
+                          photos[day]=('https://img.restoclub.ru/uploads/place/3/6/d/6/36d639b8179d9bc2088bea2ddd42e930_w1230_h820--no-cut.webp?v=3','https://www.restoclub.ru/spb/place/aleksandrovskij-park','Фотогалерея ресторана Александровский парк',None,None,'Интерьер ресторана Александровский парк')
+                          url,source,author,lic,licurl,alt=photos[day]
+                          raw=obtain(url,'card-20-interior.image')
+                  else:
+                      raw=obtain(url,'card-'+day+'.image')
                   subprocess.run([convert,str(raw),'-auto-orient','-colorspace','sRGB','-resize','1800x1800>','-background','#f4f0e5','-alpha','remove',str(master)],check=True)
                   w,h=map(int,subprocess.check_output([convert,str(master),'-format','%w %h','info:'],text=True).split())
                   cw=min(w,round(h*1.15))
@@ -368,6 +421,8 @@ jobs:
                   credit=' | '.join(str(v) for v in (author,source,lic,licurl,'Color and crop adjusted') if v)
                   subprocess.run([convert,str(master),'-crop',f'{cw}x{ch}+{x}+{y}','+repage',*grades[day],'-unsharp','0x0.6+0.35+0.02','-strip','-set','comment',credit,'-quality','94',str(target)],check=True)
               assert target.stat().st_size>10000, day
+              shutil.copyfile(target,stored)
+              meta.write_text(json.dumps(photos[day],ensure_ascii=False))
               print('PROGRAMME_CARD_GRADED_PHOTOGRAPH',day,target.stat().st_size,grades[day],flush=True)
               return day,True
           with ThreadPoolExecutor(max_workers=4) as pool:
@@ -393,15 +448,17 @@ jobs:
           def prepare_activity(item):
               name,url=item
               target=assets/name
-              with tempfile.TemporaryDirectory() as td:
-                  raw=Path(td)/'source'
-                  subprocess.run(['curl','-fLsS','--connect-timeout','8','--max-time','35','-A','WeddingSitePhotoPublisher/1.0 (nikitakristina.ru; attribution retained)','-o',str(raw),url],check=True)
-                  subprocess.run([convert,str(raw),'-auto-orient','-resize','1600x1200>','-strip','-quality','90',str(target)],check=True)
+              stored=store/'processed'/name
+              if not stored.is_file():
+                  original=obtain(url,name,'https://nikitakristina.ru/mvp/assets/'+name)
+                  subprocess.run([convert,str(original),'-auto-orient','-resize','1600x1200>','-strip','-quality','90',str(stored)],check=True)
+              shutil.copyfile(stored,target)
               assert target.stat().st_size>12000, name+' activity photo is missing or invalid'
-              print('MARYINO_ACTIVITY_PHOTO',name,target.stat().st_size,flush=True)
+              print('LOCAL_ACTIVITY_PHOTO',name,target.stat().st_size,flush=True)
               return name
-          with ThreadPoolExecutor(max_workers=4) as pool:
-              list(pool.map(prepare_activity,activity_photos.items()))
+          with ThreadPoolExecutor(max_workers=5) as pool:
+              list(pool.map(prepare_activity,{**activity_photos,**json.loads(Path('mvp-site/detail-photo-sources.json').read_text())}.items()))
+          assert len(list((store/'processed').glob('*.jpg')))>=18
           revision=os.environ['GITHUB_SHA'][:12]
           def update_tags(text):
               def replace(m):
@@ -440,6 +497,20 @@ jobs:
           PY
           node --check _mvp/script.js
           printf '{"revision":"%s","mode":"separate-mvp"}\n' "${GITHUB_SHA:0:12}" > _mvp/version.json
+      - name: Persist original and processed photos in the project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WEDDING_PHOTO_STORE"
+          git config user.name "Wedding photo storage"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add originals processed metadata
+          if ! git diff --cached --quiet; then
+            git commit -m "Store wedding photo originals and processed assets"
+            git push origin HEAD:refs/heads/wedding-photo-store
+          fi
+          test "$(find processed -type f -name '*.jpg' | wc -l)" -ge 18
+          echo "PHOTO_STORAGE_VERIFIED $(git rev-parse HEAD)"
       - name: Install integrated green hero into homepage
         shell: bash
         run: |
@@ -938,6 +1009,7 @@ jobs:
                   const noteStyle=await p.$eval('.pd-note',e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,border:s.borderLeftWidth,radius:s.borderTopRightRadius,padding:s.paddingTop}});
                   assert.deepEqual(noteStyle,{background:'rgb(232, 236, 223)',border:'3px',radius:'8px',padding:name==='mobile'?'17px':'20px'},'Preserve original invitation panel');
                 }
+                assert.ok(detail.images.every(x=>x.src.startsWith('assets/')),'all detail photographs must be local');
                 if(day==='17'){
                   const activitySpacing=await p.evaluate(()=>[...document.querySelectorAll('.pd-activity')].map(e=>{const p=e.querySelector('p'),g=e.querySelector('.pd-activity-photos');return {gap:g.getBoundingClientRect().top-p.getBoundingClientRect().bottom,rowGap:parseFloat(getComputedStyle(e.parentElement).rowGap)}}));
                   assert.ok(activitySpacing.length===5&&activitySpacing.every(x=>x.gap>=0&&x.gap<=9&&x.rowGap>=40),JSON.stringify(activitySpacing));
@@ -960,6 +1032,7 @@ jobs:
 
                 assert.ok(detail.transportStyle.every(x=>x.background==='rgba(0, 0, 0, 0)'&&x.radius==='0px'&&x.iconBorder==='0px'),'transport is a plain list');
                 if(day==='17'){
+                  assert.ok(detail.images.every(x=>x.src.startsWith('assets/')),'all programme photos must be local');
                   assert.equal(detail.images.length,10,'exactly ten activity photos');
                   assert.deepEqual(detail.images.map(x=>x.activity),['park','park','palace','palace','farm','farm','carriage','carriage','cafe','cafe']);
                   assert.deepEqual(detail.activityCounts.map(x=>[x.name,x.photos]),[['park',2],['palace',2],['farm',2],['carriage',2],['cafe',2]]);
@@ -1085,7 +1158,7 @@ jobs:
           cmp /tmp/mvp-live-welcome-panorama.jpg _mvp/assets/welcome-panorama-v1.jpg
           curl -fsSL --retry 3 --max-time 20 "$BASE/assets/welcome-panorama-v3.png?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-welcome-panorama-v3.png
           cmp /tmp/mvp-live-welcome-panorama-v3.png _mvp/assets/welcome-panorama-v3.png
-          for asset in programme-card-17-v8.jpg programme-card-18-v8.jpg programme-card-19-v7.jpg programme-card-20-v8.jpg programme-photo-proof-v8.jpg programme-photo-sources.json; do
+          for asset in programme-card-17-v8.jpg programme-card-18-v8.jpg programme-card-19-v7.jpg programme-card-20-v8.jpg programme-photo-proof-v8.jpg programme-photo-sources.json petersburg-white-night-neva.jpg petersburg-white-night-bridge.jpg petersburg-summer-garden-alley.jpg petersburg-summer-garden.jpg; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
