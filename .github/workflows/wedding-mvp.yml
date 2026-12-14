@@ -738,7 +738,7 @@ jobs:
               console.log('CITY_PANORAMA_LAYOUT',JSON.stringify(city));
               assert.ok(city.src.includes('bridge-panorama-v5.png')&&city.natural>0&&Math.abs(city.center-city.viewport/2)<3,JSON.stringify(city));
               if(name==='mobile')assert.ok(city.width>=city.viewport*.96,JSON.stringify(city));
-              assert.ok(photoMasks.length===4&&photoMasks.every(e=>e.derived==='day-shape'&&e.contourId==='day-shape-'+e.day&&e.outer.includes('#'+e.contourId)&&e.clip.startsWith('polygon(')&&e.imageClip==='none'&&e.w>80&&e.h>80),JSON.stringify(photoMasks));
+              assert.ok(photoMasks.length===4&&photoMasks.every(e=>e.derived==='day-shape'&&e.contourId==='day-shape-'+e.day&&e.outer.includes('#'+e.contourId)&&e.clip.startsWith('polygon(')&&e.imageClip.startsWith('polygon(')&&e.w>80&&e.h>80),JSON.stringify(photoMasks));
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-programme-rsvp.png',fullPage:true});
               await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),2);
