@@ -118,49 +118,39 @@ html:not(.programme-view) body .hero.hero-approved .hero-cta span{color:inherit!
  html:not(.programme-view) body .hero.hero-approved .hero-text h1{--w-layout-font-scale:.94}
 }
 
-/* Desktop transition: mirror the existing CTA-to-hero-edge spacing below the edge.
-   Keep the approved hero geometry and photo crop completely unchanged. */
-@layer weddingGlobalSpacing {
+/* Spacious, symmetric transition, independent of viewport height.
+   Keep the approved hero height, background crop, skyline and artwork intact.
+   A single shared spacing budget governs both sides of the visible edge. */
+:root{--w-hero-transition:calc(var(--w-space-group,48px) + var(--w-space-md,16px))}
+@layer weddingGlobalSpacing{
  @media(min-width:701px){
-  html:not(.programme-view) body .hero.hero-approved ~ .welcome,
   html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
-   /* The section already sits one XL spacing token below the hero. Count it once. */
-   padding-top:max(0px,calc(max(640px,100svh) * @desktop-ctaBottom@ / 100 - var(--w-space-xl,32px)))!important;
+   padding-top:calc(var(--w-hero-transition) - var(--w-space-xl,32px) - 6px)!important;
+  }
+ }
+ @media(max-width:700px){
+  html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
+   /* Section already has a 20px outer gap; the first rotated photo contributes
+      an intrinsic inset. Count these once, not as additional spacing. */
+   padding-top:max(0px,calc(var(--w-hero-transition) - 4px - 20px - (100vw - 2 * var(--w-space-gutter,20px)) * .056))!important;
   }
  }
 }
 @media(min-width:701px){
+ html:not(.programme-view) body .hero.hero-approved .hero-cta{
+  bottom:calc(var(--w-hero-transition) + 6px)!important;
+ }
  html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-text{
-  align-self:start!important;
-  margin-top:0!important;
-  padding-top:0!important;
+  align-self:start!important;margin-top:0!important;padding-top:0!important;
  }
  html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-text h2{
-  margin-top:0!important;
-  padding-top:0!important;
- }
-}
-
-/* Mobile transition: one shared XL gap on either side of the curved hero edge.
-   The collage already has an optical inset (rotated estate print), so do not
-   stack the section's usual outer margin and vertical padding above it. */
-@layer weddingGlobalSpacing {
- @media(max-width:700px){
-  html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
-   margin-block-start:0!important;
-   padding-top:max(0px,calc(var(--w-space-xl,24px) - 4px - (100vw - 2 * var(--w-space-gutter,20px)) * .056))!important;
-  }
-  html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-grid{
-   padding-top:0!important;margin-top:0!important;
-  }
+  margin-top:0!important;padding-top:0!important;
  }
 }
 @media(max-width:700px){
+ :root{--w-hero-transition:var(--w-space-group,40px)}
  html:not(.programme-view) body .hero.hero-approved .hero-cta{
-  bottom:calc(var(--w-space-xl,24px) + 4px)!important;
- }
- html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
-  margin-block-start:0!important;
+  bottom:calc(var(--w-hero-transition) + 4px)!important;
  }
  html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-grid{
   padding-top:0!important;margin-top:0!important;
