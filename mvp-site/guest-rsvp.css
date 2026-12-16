@@ -502,232 +502,8 @@ html:not(.programme-view) body .bridge-scene img{
   }
 }
 
-/* Personalized editorial welcome, approved invitation composition. */
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
-  display:flex;flex-direction:column;align-items:center;gap:clamp(16px,1.8vw,25px);
-  text-align:center;max-width:560px;margin:0 auto;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{
-  margin:0!important;line-height:1.45!important;max-width:100%;
-  color:#484638!important;font-size:clamp(16px,1.52vw,22px)!important;
-  text-wrap:pretty;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{
-  position:relative;isolation:isolate;display:block;padding:9px 10px;box-sizing:border-box;width:100%;min-width:0;
-  color:#35472f!important;font-size:clamp(23px,2.4vw,36px)!important;
-  font-style:italic;line-height:1.23!important;text-wrap:balance;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-call:before{
-  content:"";position:absolute;inset:2px 3px;z-index:-1;
-  background:linear-gradient(93deg,#e9e9cc60,#e4e6c6b8,#eae9d34a);
-  border-radius:17% 8% 12% 9%/18% 19% 23% 13%;transform:rotate(-.8deg);
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
-  display:flex;flex-direction:column;align-items:center;gap:7px;
-  padding:4px 0;margin:0;width:100%;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-date{
-  display:block;position:relative;isolation:isolate;color:#35472f;
-  font-family:inherit;font-style:italic;font-size:clamp(38px,4.2vw,62px);
-  line-height:1.12;padding:0 18px;font-weight:400;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-date:before{
-  content:"";position:absolute;inset:4px 0 0;z-index:-1;
-  background:#e9e9d1;border-radius:48% 45% 45% 50%/38% 42% 42% 43%;transform:rotate(-1.5deg);
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
-  color:#35472f!important;font-size:clamp(17px,1.8vw,26px)!important;
-  font-weight:500;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
-  display:flex;align-items:center;justify-content:center;gap:7px;color:#646c54!important;
-}
-.welcome-venue svg{width:17px;height:20px;flex:none}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{
-  color:#35472f!important;font-size:clamp(24px,2.4vw,34px)!important;font-style:italic;
-  margin-top:4px!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{
-  color:#646c54!important;font-style:italic;font-size:clamp(18px,1.8vw,26px)!important;
-  margin-top:-8px!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{gap:22px}
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{font-size:18px!important}
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{font-size:25px!important}
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{font-size:19px!important}
-  html:not(.programme-view) body .welcome .welcome-text .welcome-date{font-size:44px}
-}
-
-/* Keep the invitation's painted highlight and every text line within its layout box. */
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{box-sizing:border-box;width:100%;min-width:0;}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{box-sizing:border-box;min-width:0;overflow-wrap:break-word;}
-html:not(.programme-view) body .welcome .welcome-text .welcome-date{box-sizing:border-box;max-width:100%;}
-html:not(.programme-view) body .welcome .welcome-text .welcome-venue span{min-width:0;}
-
-/* Editorial rhythm: separate greeting from the collage, group date and venue,
-   keep the invitation readable without adding another decorative panel. */
-html:not(.programme-view) body .welcome .welcome-text{
-  min-width:0;
-}
-html:not(.programme-view) body .welcome .welcome-text h2{
-  line-height:1.13!important;letter-spacing:-.032em!important;
-  margin:0 auto!important;text-wrap:balance;
-}
-html:not(.programme-view) body .welcome .welcome-text>.divider{
-  margin:16px auto 23px!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
-  gap:20px;max-width:560px;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{
-  line-height:1.48!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{
-  padding:12px 12px 14px;line-height:1.22!important;
-  font-size:clamp(23px,2.4vw,36px)!important;
-  letter-spacing:-.018em;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-call:before{
-  inset:5px 5px 4px;transform:none;
-  background:linear-gradient(100deg,#e9e9cc26,#e4e6c690 44%,#eae9d32e);
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
-  gap:5px;padding:13px 0 11px;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-date{
-  padding:2px 22px 4px;line-height:1.05;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
-  font-style:italic;line-height:1.25!important;
-  font-size:clamp(18px,1.8vw,26px)!important;
-  text-wrap:balance;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
-  font-size:clamp(16px,1.45vw,21px)!important;gap:6px;line-height:1.35!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{
-  margin-top:7px!important;line-height:1.2!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{
-  margin-top:-9px!important;line-height:1.25!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .welcome .welcome-text{
-    width:90%!important;margin:clamp(54px,15vw,80px) auto 0!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text h2{
-    font-size:clamp(35px,10.2vw,48px)!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text>.divider{
-    margin:15px auto 22px!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
-    gap:20px;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{
-    font-size:18px!important;line-height:1.48!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{
-    font-size:clamp(24px,6.45vw,29px)!important;line-height:1.2!important;
-    padding:13px 10px 15px;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
-    padding:12px 0 10px;gap:6px;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-date{
-    font-size:clamp(42px,11.5vw,53px);
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
-    font-size:20px!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
-    font-size:17px!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{
-    font-size:26px!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{
-    font-size:18px!important;
-  }
-}
-
-/* Give the three lines of the main celebration their own breathing room. */
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
-  gap:0;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-  margin-bottom:clamp(18px,1.8vw,27px)!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
-  margin-bottom:clamp(12px,1.25vw,18px)!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{gap:0}
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{margin-bottom:20px!important}
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{margin-bottom:14px!important}
-}
-
-/* Tighten the greeting-to-invitation transition and treat date + title as one phrase. */
-html:not(.programme-view) body .welcome .welcome-text>.divider{
-  margin:9px auto 10px!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-  margin-bottom:6px!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
-  margin-top:0!important;margin-bottom:14px!important;
-  font-style:italic;font-weight:400!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .welcome .welcome-text>.divider{
-    margin:8px auto 9px!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-    margin-bottom:5px!important;
-  }
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
-    margin-top:0!important;margin-bottom:14px!important;
-  }
-}
-
-/* Final balance: tune the date/title gap and center the panorama between sections. */
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-  margin-bottom:16px!important;
-}
-
-/* The welcome panorama is inserted by the page script; target it independently
-   from the second city panorama used after the programme cards. */
-body img.welcome-program-divider{
-  transform:translate(0, -9px)!important;
-}
-
-/* Invitation hierarchy: greeting first, restrained date, inline location icon. */
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-  font-size:clamp(30px,3vw,39px)!important;
-  line-height:1.15!important;padding:0 14px!important;margin-bottom:12px!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date::before{
-  content:""!important;display:block!important;inset:4px 0 0;
-  background:#e9e9d1;border-radius:48% 45% 45% 50%/38% 42% 42% 43%;transform:rotate(-1.5deg);
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
-  margin-bottom:8px!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue{
-  display:block!important;width:100%;text-align:center!important;text-wrap:wrap;line-height:1.45!important;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue svg{
-  display:inline-block!important;width:16px;height:19px;vertical-align:-.19em;margin-right:6px;
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-venue span{
-  display:inline!important;
-}
-@media(max-width:700px){
-  html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
-    font-size:clamp(30px,8.2vw,34px)!important;
-  }
-}
+/* Independent panorama positioning; preserve existing artwork. */
+body img.welcome-program-divider{transform:translate(0,-9px)!important}
 
 /* Match the invitation prints: one paper edge, no extra card-to-photo gutter. */
 html:not(.programme-view) body .program .day-shell[data-card-day] .day{
@@ -749,31 +525,14 @@ html:not(.programme-view) body .program .day-shell[data-card-day] .day-photo img
   filter:none!important;
 }
 
-/* Selected composition 04: same artwork, less visual weight; date is the main accent. */
+/* Keep the existing photo composition and the removed right programme branch. */
 html:not(.programme-view) body .program :is(.program-right,.program-branch,.programme-right-branch,img[src*="program-right"]){display:none!important;visibility:hidden!important}
 html:not(.programme-view) body .welcome .welcome-grid{grid-template-columns:42% 58%!important;align-items:center!important}
-html:not(.programme-view) body .welcome .welcome-text{width:91%!important;max-width:740px!important}
-html:not(.programme-view) body .welcome .welcome-text h2{margin-bottom:var(--w-space-md,16px)!important}
-html:not(.programme-view) body .welcome .welcome-text>.divider{margin:0 auto var(--w-space-md,16px)!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{gap:var(--w-space-md,16px)!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation p{margin-block:0!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
- width:100%;margin:var(--w-space-sm,8px) 0!important;padding:var(--w-space-lg,24px) 0!important;
- border-top:1px solid #9fa58c66!important;border-bottom:1px solid #9fa58c66!important;gap:0!important
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{
- --w-layout-font-scale:1.75;font-size:var(--w-type-h2-font-size,64px)!important;margin:0 0 var(--w-space-control,12px)!important;line-height:1.05!important
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date::before{display:none!important;content:none!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{
- --w-layout-font-scale:1.14;margin:0 0 var(--w-space-sm,8px)!important
-}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-before strong{font-weight:700!important;color:inherit!important;font-size:inherit!important;font-family:inherit!important}
+html:not(.programme-view) body .welcome .welcome-text{width:91%!important;max-width:740px!important;min-width:0}
 @media(max-width:700px){
  html:not(.programme-view) body .welcome .welcome-grid{grid-template-columns:1fr!important}
  html:not(.programme-view) body .welcome .welcome-collage{width:82%!important;max-width:440px!important}
  html:not(.programme-view) body .welcome .welcome-text{width:92%!important;margin-top:var(--w-space-group,40px)!important}
- html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.25;font-size:40px!important}
 }
 
 /* RSVP: date and its detail link are one visual group; semantic type comes from the shared manifest. */
@@ -785,17 +544,42 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welco
 #guest-rsvp .guest-registration-row+.guest-schedule-row{padding-top:var(--w-space-lg)!important}
 @media(max-width:700px){#guest-rsvp .guest-registration-row,#guest-rsvp .guest-registration-row>.guest-reg{grid-template-columns:48px minmax(0,1fr) 32px;column-gap:var(--w-space-md)}}
 
-/* Selected short invitation, variant 1. Keep the existing photo composition and raster assets. */
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{max-width:640px;gap:var(--w-space-lg,24px)!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call{padding:10px 12px!important;background:#e6e8d438!important;border-radius:22px}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call::before{display:none!important;content:none!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{max-width:48ch;margin-inline:auto!important;text-wrap:pretty}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{padding:var(--w-space-lg,24px) 0!important;margin:0!important;border-color:#a1a78c77!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.5;padding:0!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-day-title{--w-layout-font-scale:1.08}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-closing{--w-layout-font-scale:1.4;margin-top:0!important}
-html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-signature{--w-layout-font-scale:1.15;margin-top:0!important}
+/* Selected variant 09: three shared type roles, one ink colour, one rule.
+   No local font scaling or alternate font weights. */
+html:not(.programme-view) body .welcome .welcome-text{
+ color:#35472f!important;text-align:center
+}
+html:not(.programme-view) body .welcome .welcome-text h2{
+ color:inherit!important;text-wrap:balance;--w-layout-font-scale:1
+}
+html:not(.programme-view) body .welcome .welcome-text>.divider{
+ margin-inline:auto!important
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{
+ display:flex;flex-direction:column;align-items:center;box-sizing:border-box;
+ width:100%;max-width:680px;min-width:0;margin-inline:auto;text-align:center;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation :is(p,time,span){
+ color:inherit!important;--w-layout-font-scale:1;box-sizing:border-box;min-width:0;
+ text-wrap:pretty;overflow-wrap:break-word
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation>div{
+ display:flex;flex-direction:column;align-items:center;width:100%;min-width:0
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-call,
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-event{
+ background:none!important;padding:0!important;border:0!important;text-wrap:balance;max-width:100%;
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-date{
+ display:inline!important;white-space:nowrap
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation :is(.welcome-call,.welcome-date)::before{
+ display:none!important;content:none!important
+}
+html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{max-width:48ch}
+html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
+ border-top:1px solid #9fa58c!important;border-bottom:0!important
+}
 @media(max-width:700px){
- html:not(.programme-view) body .welcome .welcome-text .welcome-main-day .welcome-date{--w-layout-font-scale:1.25}
- html:not(.programme-view) body .welcome .welcome-text .welcome-invitation{gap:var(--w-space-lg,16px)!important}
+ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{max-width:34ch}
 }
