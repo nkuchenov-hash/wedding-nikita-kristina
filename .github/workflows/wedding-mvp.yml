@@ -998,28 +998,17 @@ jobs:
               const welcomeRhythm=await p.evaluate(()=>{
                 const rect=e=>e.getBoundingClientRect(),greeting=document.querySelector('.welcome-text h2'),collage=document.querySelector('.welcome-collage'),inv=document.querySelector('.welcome-invitation');
                 const botanicalBottom=Math.max(rect(collage).bottom,...[...collage.querySelectorAll('.welcome-botanical')].map(e=>rect(e).bottom));
-                const call=inv.querySelector('.welcome-call'),period=inv.querySelector('.welcome-period'),date=inv.querySelector('.welcome-date'),venue=inv.querySelector('.welcome-venue'),closing=inv.querySelector('.welcome-closing'),signature=inv.querySelector('.welcome-signature');
-                const size=e=>parseFloat(getComputedStyle(e).fontSize);
-                return {mobile:innerWidth<=700,flowerGap:rect(greeting).top-botanicalBottom,callSize:size(call),bodySize:size(period),dateSize:size(date),venueSize:size(venue),closingSize:size(closing),signatureSize:size(signature),overflow:inv.scrollWidth>inv.clientWidth+1};
+                const type=e=>{const c=getComputedStyle(e);return [e.dataset.wType,c.fontFamily,c.fontSize,c.fontWeight,c.fontStyle,c.lineHeight,c.color]};
+                const call=inv.querySelector('.welcome-call'),event=inv.querySelector('.welcome-event'),date=inv.querySelector('.welcome-date'),title=inv.querySelector('.welcome-day-title'),venue=inv.querySelector('.welcome-venue'),period=inv.querySelector('.welcome-period'),closing=inv.querySelector('.welcome-closing'),signature=inv.querySelector('.welcome-signature');
+                const all=[greeting,call,event,date,title,venue,period,closing,signature],main=inv.querySelector('.welcome-main-day'),same=(a,b)=>JSON.stringify(type(a))===JSON.stringify(type(b));
+                return {mobile:innerWidth<=700,flowerGap:rect(greeting).top-botanicalBottom,roles:[...new Set(all.map(e=>e.dataset.wType))].sort(),headingsMatch:same(call,event)&&same(call,date)&&same(call,title),bodyMatch:same(period,venue)&&same(period,closing)&&same(period,signature),normal:all.every(e=>getComputedStyle(e).fontStyle==='normal'),oneInk:new Set(all.map(e=>getComputedStyle(e).color)).size===1,overflow:inv.scrollWidth>inv.clientWidth+1,visibleDate:getComputedStyle(date).display==='inline',noHighlight:getComputedStyle(call).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(call,'::before').display==='none',oneRule:parseFloat(getComputedStyle(main).borderTopWidth)>0&&parseFloat(getComputedStyle(main).borderBottomWidth)===0,venueGap:rect(venue).top-rect(event).bottom,signGap:rect(signature).top-rect(closing).bottom};
               });
-              console.log('WELCOME_TYPOGRAPHIC_RHYTHM',JSON.stringify(welcomeRhythm));
-              const welcomeDateRhythm=await p.evaluate(()=>{
-                const d=document.querySelector('.welcome-date').getBoundingClientRect(),t=document.querySelector('.welcome-day-title').getBoundingClientRect(),v=document.querySelector('.welcome-venue').getBoundingClientRect();
-                return {dateTitle:t.top-d.bottom,titleVenue:v.top-t.bottom};
-              });
-              console.log('WELCOME_DATE_RHYTHM',JSON.stringify(welcomeDateRhythm));
-              assert.ok(welcomeDateRhythm.dateTitle>=11&&welcomeDateRhythm.dateTitle<=13&&welcomeDateRhythm.titleVenue>=7&&welcomeDateRhythm.titleVenue<=9,JSON.stringify(welcomeDateRhythm));
-              const dateAndPin=await p.evaluate(()=>{
-                const date=document.querySelector('.welcome-date'),greeting=document.querySelector('.welcome-text h2'),venue=document.querySelector('.welcome-venue'),svg=venue.querySelector('svg'),span=venue.querySelector('span'),range=document.createRange();
-                range.setStart(span.firstChild,0);range.setEnd(span.firstChild,1);
-                const i=svg.getBoundingClientRect(),t=range.getBoundingClientRect();
-                return {date:parseFloat(getComputedStyle(date).fontSize),greeting:parseFloat(getComputedStyle(greeting).fontSize),highlight:getComputedStyle(date,'::before').display,pinGap:t.left-i.right,pinOffset:Math.abs((i.top+i.bottom-t.top-t.bottom)/2),mobile:innerWidth<=700};
-              });
-              console.log('WELCOME_DATE_AND_PIN',JSON.stringify(dateAndPin));
-              assert.ok(dateAndPin.highlight==='none'&&dateAndPin.pinGap>=0&&dateAndPin.pinGap<=12&&dateAndPin.pinOffset<=9,JSON.stringify(dateAndPin));
-              if(dateAndPin.mobile)assert.ok(dateAndPin.date>=38&&dateAndPin.date<=44,JSON.stringify(dateAndPin));
-              assert.ok(!welcomeRhythm.overflow&&welcomeRhythm.bodySize>=16&&welcomeRhythm.venueSize>=16&&welcomeRhythm.callSize>welcomeRhythm.bodySize&&welcomeRhythm.dateSize>welcomeRhythm.callSize&&welcomeRhythm.closingSize>welcomeRhythm.signatureSize,JSON.stringify(welcomeRhythm));
+              console.log('WELCOME_VARIANT_09',JSON.stringify(welcomeRhythm));
+              assert.deepEqual(welcomeRhythm.roles,['body','h2','h4']);
+              assert.ok(welcomeRhythm.headingsMatch&&welcomeRhythm.bodyMatch&&welcomeRhythm.normal&&welcomeRhythm.oneInk&&!welcomeRhythm.overflow&&welcomeRhythm.visibleDate&&welcomeRhythm.noHighlight&&welcomeRhythm.oneRule&&Math.abs(welcomeRhythm.venueGap-8)<=1&&Math.abs(welcomeRhythm.signGap-8)<=1,JSON.stringify(welcomeRhythm));
               if(welcomeRhythm.mobile)assert.ok(welcomeRhythm.flowerGap>=28,JSON.stringify(welcomeRhythm));
+              await p.$eval('.welcome-text',e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+              await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-welcome-09.png'});
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.textContent),/Фредис/);
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
