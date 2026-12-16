@@ -264,6 +264,8 @@ jobs:
           # Bilingual guest interface; keep illustrations and the rest of the approved layout intact.
           html=html.replace('</nav><button class="menu"', '</nav><div class="mvp-language" role="group" aria-label="Язык / Language"><button type="button" lang="ru" data-lang="ru" aria-pressed="true">RU</button><button type="button" lang="en" data-lang="en" aria-pressed="false">EN</button></div><button class="menu"',1)
           assert html.count('class="mvp-language"')==1
+          html=html.replace('</nav><div class="mvp-language"','<a class="mvp-guide-nav-link" href="petersburg-guide.html">Гид (EN)</a></nav><div class="mvp-language"',1)
+          assert html.count('mvp-guide-nav-link')==1
           assert 'Марьино' not in html.split('<section class="hero"',1)[1].split('</section>',1)[0], 'Obsolete hero place'
           with css.open('a') as f:
               f.write("""
@@ -571,6 +573,28 @@ jobs:
               html=html.replace('</body>',boot_end+'</body>',1)
               p.write_text(html)
           print('STABLE_FIRST_PAINT_INSTALLED',len(font_paths),w,h,bw,bh)
+          PY
+      - name: Stage illustrated Saint Petersburg guide
+        run: |
+          set -euo pipefail
+          cp mvp-site/petersburg-guide.html _mvp/petersburg-guide.html
+          printf '\n.mvp-guide-nav-link{font-size:var(--w-type-nav,18px)!important;line-height:1.2!important;white-space:nowrap;flex:0 0 auto!important} @media(min-width:701px) and (max-width:1100px){html body .wedding-site-header nav.nav{gap:12px!important}}\n' >> _mvp/style.css
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import base64
+          class Guide(HTMLParser):
+              def __init__(self): super().__init__();self.ids=set();self.images=0;self.external=0;self.cards=0
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.add(a['id'])
+                  if tag=='article' and a.get('class')=='guide-card':self.cards+=1
+                  if tag=='img':
+                      assert a['src'].startswith('data:image/webp;base64,') and a['alt']
+                      b=base64.b64decode(a['src'].split(',',1)[1],validate=True);assert b[:4]==b'RIFF' and b[8:12]==b'WEBP';self.images+=1
+                  if tag=='a' and a.get('href','').startswith(('https://','http://')):self.external+=1
+          p=Guide();p.feed(Path('_mvp/petersburg-guide.html').read_text());assert p.images==32 and p.cards==33 and p.external==99;assert {'practical','sights','favourites','taste','maps'}<=p.ids
+          for file in ('index.html','program.html'):assert 'mvp-guide-nav-link' in Path('_mvp',file).read_text()
           PY
       - name: Browser test desktop and mobile before deployment
         shell: bash
@@ -1169,7 +1193,7 @@ jobs:
                 if(name==='mobile'){
                 await p.click('.pd-sticky-menu');
                 assert.equal(await p.$eval('.pd-sticky-nav',e=>e.hidden),false);
-                assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.pd-sticky-nav a')].map(a=>a.textContent)),['Главная','Программа','Ответить']);
+                assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.pd-sticky-nav a')].map(a=>a.textContent)),['Главная','Программа','Ответить','Гид (EN)']);
                 await p.keyboard.press('Escape');
                 assert.equal(await p.$eval('.pd-sticky-nav',e=>e.hidden),true);
                 }else{assert.ok(await p.$eval('.wedding-site-header',e=>getComputedStyle(e).position==='fixed'&&Math.abs(e.getBoundingClientRect().top)<1&&getComputedStyle(e).backgroundColor==='rgba(38, 53, 17, 0.65)'));}
@@ -1266,6 +1290,8 @@ jobs:
           curl -fsSL --retry 3 --max-time 20 "$BASE/version.json?v=${GITHUB_SHA:0:12}" | grep -Fq "\"revision\":\"${GITHUB_SHA:0:12}\""
           curl -fsSL --retry 3 --max-time 20 "$BASE/index.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.html
           cmp /tmp/mvp-live.html _mvp/index.html
+          curl -fsSL --retry 3 --max-time 20 "$BASE/petersburg-guide.html?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live-guide.html
+          cmp /tmp/mvp-live-guide.html _mvp/petersburg-guide.html
           for asset in approved-hero-desktop.webp approved-hero-mobile.webp approved-hero-city.webp approved-hero-ornament.png; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-approved-hero-asset
             cmp /tmp/mvp-approved-hero-asset "_mvp/assets/$asset"
