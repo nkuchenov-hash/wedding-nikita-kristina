@@ -583,3 +583,30 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
 @media(max-width:700px){
  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{max-width:34ch}
 }
+
+/* Desktop invitation cards: text has its own generous, content-led layout.
+   The original photos, contours and mobile alternating layout are unchanged. */
+@media(min-width:701px){
+ html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy{
+  min-height:0!important;height:auto!important;flex:1 1 auto;
+  justify-content:flex-start!important;align-items:flex-start!important;
+  text-align:left!important;box-sizing:border-box!important
+ }
+ html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy h3{
+  color:#536348!important;--w-layout-font-scale:1;white-space:nowrap!important
+ }
+ html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy h3::before{
+  content:none!important;display:none!important
+ }
+ html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy p{
+  border:0!important;padding:0!important;color:#293e2a!important;
+  --w-layout-font-scale:1;text-wrap:pretty!important
+ }
+ html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small{
+  --w-layout-font-scale:1;color:#536348!important;align-items:center!important;
+  padding:0!important;gap:var(--w-space-sm,8px)!important;
+ }
+ html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy small svg{
+  width:18px!important;height:22px!important;flex:0 0 18px!important;margin:0!important
+ }
+}
