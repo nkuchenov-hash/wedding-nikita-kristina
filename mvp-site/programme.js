@@ -281,7 +281,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
 
 ;(()=>{
   const hero=document.querySelector('.hero'),trigger=hero?.querySelector('button.menu'),nav=hero?.querySelector('nav'),links=[...document.querySelectorAll('.mvp-compact-nav-link,.mvp-guide-nav-link')];
-  if(!trigger||!nav||links.length!==3||!('showModal' in HTMLDialogElement.prototype))return;
+  if(!trigger||!nav||links.length!==4||!('showModal' in HTMLDialogElement.prototype))return;
   const root=document.documentElement,mobile=matchMedia(root.classList.contains('programme-view')?'(min-width:0px)':'(max-width:700px)');
   const style=document.createElement('style');
   style.textContent=`
