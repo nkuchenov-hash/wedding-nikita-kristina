@@ -221,28 +221,55 @@
           "typography": "h2"
         },
         {
+          "id": "schedule.date.desktop",
+          "label": "Дата карточки — десктоп",
+          "selectors": [
+            "html.w-desktop-cards .day-copy h3"
+          ],
+          "description": "Дата события — вторичный акцент, меньше названия",
+          "typography": "h4"
+        },
+        {
           "id": "schedule.date",
           "label": "Дата карточки",
           "selectors": [
-            ".day-copy h3"
+            "html:not(.w-desktop-cards) .day-copy h3"
           ],
           "description": "Дата события — вторичный акцент, меньше названия",
           "typography": "body"
         },
         {
+          "id": "schedule.title.desktop",
+          "label": "Название события — десктоп",
+          "selectors": [
+            "html.w-desktop-cards .day-copy p"
+          ],
+          "description": "Регистрация, белые ночи, отдых, торжество",
+          "typography": "h3"
+        },
+        {
           "id": "schedule.title",
           "label": "Название события",
           "selectors": [
-            ".day-copy p"
+            "html:not(.w-desktop-cards) .day-copy p"
           ],
           "description": "Регистрация, белые ночи, отдых, торжество",
           "typography": "h4"
         },
         {
+          "id": "schedule.place.desktop",
+          "label": "Место события — десктоп",
+          "selectors": [
+            "html.w-desktop-cards .day-copy small"
+          ],
+          "description": "Место под названием события",
+          "typography": "body"
+        },
+        {
           "id": "schedule.place",
           "label": "Место события",
           "selectors": [
-            ".day-copy small"
+            "html:not(.w-desktop-cards) .day-copy small"
           ],
           "description": "Место под названием события",
           "typography": "caption"
@@ -1082,6 +1109,27 @@
       "selector": ".welcome-text .welcome-signoff",
       "properties": {
         "gap": "sm"
+      }
+    },
+    {
+      "selector": "html.w-desktop-cards .day-copy",
+      "properties": {
+        "padding-inline": "xl",
+        "padding-top": "lg",
+        "padding-bottom": "xl",
+        "gap": "md"
+      }
+    },
+    {
+      "selector": "html.w-desktop-cards .day-copy p",
+      "properties": {
+        "margin-block": "none"
+      }
+    },
+    {
+      "selector": "html.w-desktop-cards .day-copy small",
+      "properties": {
+        "margin-block": "none"
       }
     }
   ],
