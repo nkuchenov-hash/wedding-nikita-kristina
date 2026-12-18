@@ -469,3 +469,15 @@ body:not(.admin-body) #app{width:100%!important;max-width:none!important}
  .r-app.wref-app .wref-hero .wref-hero-skyline .spb-skyline--approved{max-width:100%!important}
  .r-app.wref-app .wref-rsvp-submit{font-size:14px!important}
 }
+
+/* Mobile navigation: translucent forest fade, no solid green header slab. */
+@media(max-width:720px){
+ .wref-header{
+   background:linear-gradient(180deg,rgba(18,49,30,.76) 0%,rgba(18,49,30,.48) 38%,rgba(18,49,30,.16) 72%,rgba(18,49,30,0) 100%)!important;
+   -webkit-backdrop-filter:none!important;
+   backdrop-filter:none!important;
+ }
+ .wref-header:not(.wref-header--home){
+   background:linear-gradient(180deg,rgba(18,49,30,.76) 0%,rgba(18,49,30,.48) 38%,rgba(18,49,30,.16) 72%,rgba(18,49,30,0) 100%)!important;
+ }
+}
