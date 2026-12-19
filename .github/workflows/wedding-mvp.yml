@@ -633,16 +633,16 @@ jobs:
             html.programme-view body .programme-sticky.programme-sticky:not([hidden])::before{
               background:transparent!important;
               -webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important;
-              -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 18px),rgba(0,0,0,.6) calc(100% - 10px),transparent 100%)!important;
-              mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 18px),rgba(0,0,0,.6) calc(100% - 10px),transparent 100%)!important;
+              -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.97) 25%,rgba(0,0,0,.84) 48%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.16) 90%,transparent 100%)!important;
+              mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.97) 25%,rgba(0,0,0,.84) 48%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.16) 90%,transparent 100%)!important;
             }
             /* Strong frosted glass and the wedding olive tint fade together across the menu edge. */
             html body .wedding-site-header.wedding-site-header.is-scrolled::after,
             html.programme-view body .programme-sticky.programme-sticky:not([hidden])::after{
-              background:rgba(38,53,17,.88)!important;
+              background:rgba(38,53,17,.38)!important;
               -webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important;
-              -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 30px),rgba(0,0,0,.65) calc(100% - 18px),rgba(0,0,0,.2) calc(100% - 7px),transparent 100%)!important;
-              mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 30px),rgba(0,0,0,.65) calc(100% - 18px),rgba(0,0,0,.2) calc(100% - 7px),transparent 100%)!important;
+              -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.90) 22%,rgba(0,0,0,.68) 45%,rgba(0,0,0,.36) 68%,rgba(0,0,0,.08) 88%,transparent 100%)!important;
+              mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.90) 22%,rgba(0,0,0,.68) 45%,rgba(0,0,0,.36) 68%,rgba(0,0,0,.08) 88%,transparent 100%)!important;
             }
           }
           CSS
