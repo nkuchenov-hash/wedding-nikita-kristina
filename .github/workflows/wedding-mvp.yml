@@ -593,7 +593,7 @@ jobs:
                   if tag=='img':
                       assert a['alt']
                       if a['src']=='assets/bridge-panorama-v5.png':
-                          assert Path('_mvp',a['src']).read_bytes()[:8]==b'\\x89PNG\\r\\n\\x1a\\n'
+                          assert Path('_mvp',a['src']).read_bytes()[:8]==bytes.fromhex('89504e470d0a1a0a')
                       else:
                           assert a['src'].startswith('data:image/webp;base64,')
                           b=base64.b64decode(a['src'].split(',',1)[1],validate=True);assert b[:4]==b'RIFF' and b[8:12]==b'WEBP'
