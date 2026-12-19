@@ -601,8 +601,8 @@ jobs:
           cat >> _mvp/style.css <<'CSS'
           @media(max-width:700px){
             html body .wedding-site-header.is-scrolled,
-            html.programme-view body .programme-sticky:not([hidden]){
-              background:linear-gradient(180deg,rgba(38,53,17,.88) 0%,rgba(38,53,17,.65) 45%,rgba(38,53,17,0) 100%)!important;
+            html.programme-view body .programme-sticky.programme-sticky:not([hidden]){
+              background:linear-gradient(180deg,rgba(38,53,17,.92) 0%,rgba(38,53,17,.82) 62%,rgba(38,53,17,0) 100%)!important;
               backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
               box-shadow:none!important;
             }
@@ -628,14 +628,19 @@ jobs:
           mkdirSync(process.env.GITHUB_WORKSPACE+'/_mvp-qa',{recursive:true});
           try {
             for(const width of [390,941,1600]){
+              console.log('GUIDE_BEGIN',width);
               const guide=await b.newPage();
               await guide.setViewport({width,height:900,deviceScaleFactor:1});
-              await guide.goto('http://127.0.0.1:4178/petersburg-guide.html?guest=sample&lang=en',{waitUntil:'domcontentloaded'});
-              const report=await guide.evaluate(async()=>{
-                const imgs=[...document.images];await Promise.all(imgs.map(i=>i.decode()));
+              await guide.goto('http://127.0.0.1:4178/petersburg-guide.html?guest=sample&lang=en',{waitUntil:'domcontentloaded',timeout:30000});
+              // Force offscreen lazy images to load in QA without changing production loading behavior.
+              await guide.evaluate(()=>{for(const image of document.images)image.loading='eager'});
+              await guide.waitForFunction(()=>[...document.images].every(i=>i.complete),{timeout:30000});
+              const report=await guide.evaluate(()=>{
+                const imgs=[...document.images];
                 const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<16);
                 return {images:imgs.filter(i=>i.naturalWidth>0).length,overflow:document.documentElement.scrollWidth>innerWidth,small:small.length,guest:new URL(document.querySelector('#back-home').href).searchParams.get('guest'),sections:document.querySelectorAll('.guide-section').length};
               });
+              console.log('GUIDE_REPORT',width,JSON.stringify(report));
               assert.deepEqual(report,{images:32,overflow:false,small:0,guest:'sample',sections:5});
               await guide.close();
             }
@@ -653,8 +658,9 @@ jobs:
               console.log('WEDDING_FIRST_PAINT',name,JSON.stringify(startup));
               assert.ok(startup.shift<=.05&&startup.visible==='visible',JSON.stringify(startup));
               if(await p.$eval('html',e=>e.lang)==='en')await p.$eval('.mvp-language [data-lang=ru]',e=>e.click());
-              const report=await p.evaluate(async()=>{
-                await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
+              await p.evaluate(()=>{for(const image of document.images)image.loading='eager'});
+              await p.waitForFunction(()=>[...document.images].every(i=>i.complete),{timeout:30000});
+              const report=await p.evaluate(()=>{
                 const min=16;
                 const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                 const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,cls:e.className?.toString?.()||'',size:getComputedStyle(e).fontSize}));
