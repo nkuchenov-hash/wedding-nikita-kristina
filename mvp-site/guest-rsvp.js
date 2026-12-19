@@ -84,8 +84,8 @@
         <p class="guest-schedule-intro" data-ru="Отметь, когда получится присоединиться к нам." data-en="Select the days you can join us.">Отметь, когда получится присоединиться к нам.</p>
         <div class="guest-program-note">
           <div class="guest-registration-row"></div>
-          <label class="guest-schedule-row"><span class="guest-date"><strong>18</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Вечер в Петербурге" data-en="Evening in Saint Petersburg">Вечер в Петербурге</strong><small data-ru="Прогулка и развод мостов. По желанию." data-en="A walk and the drawbridges. Optional.">Прогулка и развод мостов. По желанию.</small></span><input type="checkbox" name="event" value="18"></label>
-          <div class="guest-schedule-row guest-free-day"><span class="guest-date"><strong>19</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Свободный день" data-en="Free day">Свободный день</strong><small data-ru="Отдыхаем, каждый в своём ритме." data-en="Relax at your own pace.">Отдыхаем, каждый в своём ритме.</small></span></div>
+          <label class="guest-schedule-row"><span class="guest-date"><strong>18</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Вечер в Петербурге" data-en="Evening in Saint Petersburg">Вечер в Петербурге</strong><small data-ru="Бары и развод мостов. По желанию." data-en="Bars and drawbridges. Optional.">Бары и развод мостов. По желанию.</small></span><input type="checkbox" name="event" value="18"></label>
+          <label class="guest-schedule-row"><span class="guest-date"><strong>19</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Спокойный день вместе" data-en="A relaxed day together">Спокойный день вместе</strong><small data-ru="Прогулки, крыши и парки. По желанию." data-en="Walks, rooftops and parks. Optional.">Прогулки, крыши и парки. По желанию.</small></span><input type="checkbox" name="event" value="19"></label>
           <label class="guest-schedule-row guest-main-day"><span class="guest-date"><strong>20</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><small class="guest-main-label" data-ru="Главный день нашей свадьбы" data-en="Our main wedding day">Главный день нашей свадьбы</small><strong data-ru="Свадебное торжество" data-en="Wedding celebration">Свадебное торжество</strong><small data-ru="Александровский парк" data-en="Alexandrovsky Park">Александровский парк</small></span><input type="checkbox" name="event" value="20"></label>
         </div>
       </fieldset>
@@ -96,6 +96,7 @@
           <label class="guest-field"><span data-ru="Имя и фамилия твоего +1" data-en="Your guest’s first and last name">Имя и фамилия твоего +1</span><input name="companion_name" type="text" maxlength="120" autocomplete="off"></label>
           <fieldset><legend data-ru="К каким мероприятиям присоединится +1?" data-en="Which events will your guest attend?">К каким мероприятиям присоединится +1?</legend>
             <label><input type="checkbox" name="companion_event" value="18"><span data-ru="18 июня — вечер в Петербурге" data-en="18 June — evening in Saint Petersburg">18 июня — вечер в Петербурге</span></label>
+            <label><input type="checkbox" name="companion_event" value="19"><span data-ru="19 июня — спокойный день вместе" data-en="19 June — a relaxed day together">19 июня — спокойный день вместе</span></label>
             <label><input type="checkbox" name="companion_event" value="20"><span data-ru="20 июня — торжество" data-en="20 June — celebration">20 июня — торжество</span></label>
           </fieldset>
         </div>
@@ -157,8 +158,8 @@
     const attending=yes.checked;
     delegated.hidden=!attending||!directory.length;
     delegated.disabled=!attending||!directory.length;
-    comment.hidden=!attending;
-    commentInput.disabled=!attending;
+    comment.hidden=!(attending||none.checked);
+    commentInput.disabled=comment.hidden;
   }
   syncResponseFields();
   function refreshPicker(){
@@ -181,6 +182,7 @@
     <div class="guest-delegated-days" hidden><p data-ru="В какие дни?" data-en="Which days?"></p>
     ${mode==='hidden'?'':`<label><input type="checkbox" name="delegated_${person.id}_${mode==='invited'?'event':'interest'}" value="17"><span data-ru="${mode==='invited'?'17 июня — регистрация':'17 июня — хотел(а) бы присоединиться'}" data-en="${mode==='invited'?'17 June — registration':'17 June — interested in joining'}"></span></label>`}
     <label><input type="checkbox" name="delegated_${person.id}_event" value="18"><span data-ru="18 июня — вечер в Петербурге" data-en="18 June — evening in Saint Petersburg"></span></label>
+    <label><input type="checkbox" name="delegated_${person.id}_event" value="19"><span data-ru="19 июня — спокойный день вместе" data-en="19 June — a relaxed day together"></span></label>
     <label><input type="checkbox" name="delegated_${person.id}_event" value="20"><span data-ru="20 июня — свадебное торжество" data-en="20 June — wedding celebration"></span></label>
     <label class="guest-field"><span data-ru="Пищевые ограничения или аллергии (если есть)" data-en="Dietary requirements or allergies (if any)"></span><input type="text" name="delegated_${person.id}_diet" maxlength="250"></label></div>`;
     added.set(person.id,block);personList.append(block);
@@ -193,6 +195,7 @@
   const syncLanguage=()=>{
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
+    if(none.checked)comment.querySelector('span').textContent=en?'If you’d like, tell us why you can’t make it (optional)':'Если хочешь, расскажи, почему не получится приехать (необязательно)';
     refreshPicker();
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
     const single=!!guest;

@@ -148,11 +148,11 @@ jobs:
           replace_once('<h3>17 июня</h3>','<h3>18 июня</h3>')
           replace_once('Официальная<br>регистрация','Вечер в городе<br>и развод мостов')
           replace_once('</svg>Усадьба Марьино</small>','</svg>Санкт-Петербург</small>')
-          replace_once('Свободный день<br>в Петербурге','Свободный день<br>и отдых')
+          replace_once('Свободный день<br>в Петербурге','Спокойный день<br>вместе')
           replace_once('data-photo-slot="day-19" alt="Иллюстративное оформление свадебного ужина"','data-photo-slot="day-20" alt="Иллюстративное оформление свадебного ужина"')
           replace_once('<h3>19 июня</h3><img class="day-sprig ornament" src="assets/sprig.png" alt=""><p>Торжественная часть','<h3>20 июня</h3><img class="day-sprig ornament" src="assets/sprig.png" alt=""><p>Торжественная часть')
           replace_once('</svg>Санкт-Петербург</small></div></article></div>\n  </div>','</svg>Александровский парк</small></div></article></div>\n  </div>')
-          replace_once('17 июня — регистрация в усадьбе Марьино. 18 июня — свободный день в Санкт-Петербурге. Площадка и время торжества 19 июня уточняются.','18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
+          replace_once('17 июня — регистрация в усадьбе Марьино. 18 июня — свободный день в Санкт-Петербурге. Площадка и время торжества 19 июня уточняются.','18 июня — вечер в городе и развод мостов. 19 июня — спокойный день вместе, по желанию. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
           with css.open('a') as f:
               f.write("""
           /* Wedding announcement and accessible mobile typography. */
@@ -172,7 +172,7 @@ jobs:
           registration=first.group(0).replace('day-18','day-17').replace('day-petersburg-reference.png','day-maryino-reference.png').replace('Петербургская набережная','Усадебный парк').replace('18 июня','17 июня').replace('Вечер в городе<br>и развод мостов','Официальная регистрация').replace('</svg>Санкт-Петербург</small>','</svg>Усадьба Марьино</small>')
           assert '17 июня' in registration and 'Усадьба Марьино' in registration
           html=html[:first.start()]+registration+html[first.start():]
-          html=html.replace('18 — 20 июня 2027','17 — 20 июня 2027').replace('Приглашаем вас провести с нами три дня в Санкт-Петербурге. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.','Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.').replace('18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.','17 июня — регистрация в Марьино. 18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
+          html=html.replace('18 — 20 июня 2027','17 — 20 июня 2027').replace('Приглашаем вас провести с нами три дня в Санкт-Петербурге. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.','Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.').replace('18 июня — вечер в городе и развод мостов. 19 июня — спокойный день вместе, по желанию. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.','17 июня — регистрация в Марьино. 18 июня — вечер в городе и развод мостов. 19 июня — спокойный день вместе, по желанию. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.')
           assert re.findall(r'<h3>(\d+ июня)</h3>',html)==['17 июня','18 июня','19 июня','20 июня']
           assert 'Мы женимся!</p><p class="hero-date">17 — 20 июня 2027' in html
           assert 'Александровский парк' in html
@@ -295,11 +295,11 @@ jobs:
               'Приглашаем вас разделить с нами эти особенные дни. 20 июня мы отпразднуем нашу свадьбу в Александровском парке.':'Join us for these special days. On 20 June, we will celebrate our wedding in Alexandrovsky Park.',
               'Программа наших дней':'Wedding weekend','17 июня':'17 June','Официальная регистрация':'Official wedding registration','Усадьба Марьино':'Maryino Estate','Усадебный парк':'Estate park','18 июня':'18 June','19 июня':'19 June','20 июня':'20 June',
               'Вечер в городе':'An evening in the city','и развод мостов':'and the opening of the drawbridges',
-              'Свободный день':'Free day','и отдых':'and relaxation',
+              'Спокойный день':'Relaxed day','вместе':'together',
               'Торжественная часть':'Wedding celebration','и свадебный банкет':'and reception',
               'Александровский парк':'Alexandrovsky Park','Будете с нами?':'Will you join us?',
               'Пожалуйста, подтвердите своё участие,':'Please RSVP','чтобы мы могли лучше подготовиться.':'so we can plan for you.',
-              '17 июня — регистрация в Марьино. 18 июня — вечер в городе и развод мостов. 19 июня — свободный день и отдых. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.':'17 June — wedding registration at Maryino. 18 June — an evening in the city and the opening of the drawbridges. 19 June — a free day to relax. 20 June — wedding celebration in Alexandrovsky Park, Saint Petersburg. Times to be confirmed.',
+              '17 июня — регистрация в Марьино. 18 июня — вечер в городе и развод мостов. 19 июня — спокойный день вместе, по желанию. 20 июня — свадебное торжество в Александровском парке, Санкт-Петербург. Время уточняется.':'17 June — wedding registration at Maryino. 18 June — an evening in the city and the opening of the drawbridges. 19 June — a relaxed day together, optional. 20 June — wedding celebration in Alexandrovsky Park, Saint Petersburg. Times to be confirmed.',
               'Ваше имя':'Your name','Ваш ответ':'Your response','Да, буду':'Yes, I will attend','К сожалению, не смогу':'Unfortunately, I cannot attend',
               'Подтвердить':'Confirm','Предварительная анкета. Ответы не сохраняются.':'Preview form. Responses are not saved.',
               'Ответ показан в режиме предпросмотра. Данные не отправлены.':'Preview only. Your response has not been submitted.',
@@ -578,6 +578,7 @@ jobs:
         run: |
           set -euo pipefail
           cp mvp-site/petersburg-guide.html _mvp/petersburg-guide.html
+          python3 mvp-site/guide-corrections.py
           printf '\n.mvp-guide-nav-link{font-size:var(--w-type-nav,18px)!important;line-height:1.2!important;white-space:nowrap;flex:0 0 auto!important} @media(min-width:701px) and (max-width:1100px){html body .wedding-site-header nav.nav{gap:12px!important}}\n' >> _mvp/style.css
           python3 - <<'PY'
           from pathlib import Path
@@ -590,10 +591,15 @@ jobs:
                   if 'id' in a:self.ids.add(a['id'])
                   if tag=='article' and a.get('class')=='guide-card':self.cards+=1
                   if tag=='img':
-                      assert a['src'].startswith('data:image/webp;base64,') and a['alt']
-                      b=base64.b64decode(a['src'].split(',',1)[1],validate=True);assert b[:4]==b'RIFF' and b[8:12]==b'WEBP';self.images+=1
+                      assert a['alt']
+                      if a['src']=='assets/bridge-panorama-v5.png':
+                          assert Path('_mvp',a['src']).read_bytes()[:8]==b'\\x89PNG\\r\\n\\x1a\\n'
+                      else:
+                          assert a['src'].startswith('data:image/webp;base64,')
+                          b=base64.b64decode(a['src'].split(',',1)[1],validate=True);assert b[:4]==b'RIFF' and b[8:12]==b'WEBP'
+                      self.images+=1
                   if tag=='a' and a.get('href','').startswith(('https://','http://')):self.external+=1
-          p=Guide();p.feed(Path('_mvp/petersburg-guide.html').read_text());assert p.images==32 and p.cards==33 and p.external==99;assert {'practical','sights','favourites','taste','maps'}<=p.ids
+          p=Guide();p.feed(Path('_mvp/petersburg-guide.html').read_text());assert p.images==34 and p.cards==33 and p.external==102;assert {'practical','sights','favourites','taste','maps'}<=p.ids
           for file in ('index.html','program.html'):assert 'mvp-guide-nav-link' in Path('_mvp',file).read_text()
           PY
       - name: Apply mobile navigation fade
@@ -673,7 +679,9 @@ jobs:
                 return {images:imgs.filter(i=>i.naturalWidth>0).length,overflow:document.documentElement.scrollWidth>innerWidth,small:small.length,guest:new URL(document.querySelector('#back-home').href).searchParams.get('guest'),sections:document.querySelectorAll('.guide-section').length};
               });
               console.log('GUIDE_REPORT',width,JSON.stringify(report));
-              assert.deepEqual(report,{images:32,overflow:false,small:0,guest:'sample',sections:5});
+              assert.deepEqual(report,{images:34,overflow:false,small:0,guest:'sample',sections:5});
+              assert.ok(await guide.evaluate(()=>{const cards=[...document.querySelectorAll('.guide-card')],coffee=cards.find(c=>c.querySelector('h3')?.textContent==='Bolshecoffee Roasters');return cards.every(c=>c.querySelector('img')?.naturalWidth>0)&&coffee.nextElementSibling?.querySelector('h3')?.textContent==='Surf Coffee'&&document.querySelector('.guide-hero img').getAttribute('src')==='assets/bridge-panorama-v5.png'}),'guide cards all have photos and the coffee pair and skyline are correct');
+              if(width===390||width===1600){await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-hero-'+width+'.png'});await guide.evaluate(()=>[...document.querySelectorAll('.guide-card')].find(c=>c.querySelector('h3')?.textContent==='Bolshecoffee Roasters').scrollIntoView({behavior:'instant',block:'start'}));await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-coffee-'+width+'.png'});await guide.evaluate(()=>[...document.querySelectorAll('.guide-card')].find(c=>c.querySelector('h3')?.textContent==='Tolstyi Fraer').scrollIntoView({behavior:'instant',block:'start'}));await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-bars-'+width+'.png'});}
               await guide.close();
             }
             for(const [name,width,height] of [['reference-scale',941,900],['desktop',1600,950],['mobile',390,844]]){
@@ -1036,7 +1044,7 @@ jobs:
               assert.ok(photoMasks.length===4&&photoMasks.every(e=>e.derived==='day-shape'&&e.contourId==='day-shape-'+e.day&&e.outer.includes('#'+e.contourId)&&e.clip.startsWith('polygon(')&&e.imageClip.startsWith('polygon(')&&e.w>80&&e.h>80),JSON.stringify(photoMasks));
               await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/'+name+'-programme-rsvp.png',fullPage:true});
               await p.$eval('.hero-cta',b=>b.click());
-              assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),2);
+              assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=event]').length),3);
               assert.equal(await p.$eval('#guest-rsvp',e=>e.querySelectorAll('input[name=attendance]').length),2);
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
               await p.evaluate(()=>weddingMvp.replacePhoto('day-18',document.querySelector('[data-photo-slot=day-20]').src));
@@ -1100,6 +1108,9 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp',e=>!!e.querySelector('input[name=name]')),false);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),false);
+              await p.$eval('#guest-rsvp input[name=event][value="19"]',e=>e.click());
+              assert.deepEqual(await p.$eval('#guest-rsvp',f=>new FormData(f).getAll('event')),['19']);
+              await p.$eval('#guest-rsvp input[name=event][value="19"]',e=>e.click());
               assert.match(await p.$eval('#guest-rsvp .guest-yes-reaction',e=>e.innerText),/Как здорово!/);
               const rsvpSpacing=await p.evaluate(()=>{const form=document.querySelector('#guest-rsvp'),extra=form.querySelector('.guest-extra'),paper=document.querySelector('.rsvp-content');return {formGap:parseFloat(getComputedStyle(form).rowGap),extraGap:parseFloat(getComputedStyle(extra).rowGap),paperPadding:parseFloat(getComputedStyle(paper).paddingLeft),overflow:form.scrollWidth>form.clientWidth+1}});
               assert.ok(rsvpSpacing.formGap>=30&&rsvpSpacing.extraGap>=30&&rsvpSpacing.paperPadding>=24&&!rsvpSpacing.overflow,JSON.stringify(rsvpSpacing));
@@ -1124,8 +1135,8 @@ jobs:
               await p.$eval('#guest-rsvp input[value=none]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
               const refusal=await p.evaluate(()=>{const form=document.querySelector('#guest-rsvp');return {delegatedHidden:form.querySelector('.guest-delegated').hidden,delegatedDisabled:form.querySelector('.guest-delegated').disabled,commentHidden:form.querySelector('.guest-comment').hidden,commentDisabled:form.querySelector('textarea[name=comment]').disabled,noteVisible:!!form.querySelector('.guest-personal-note').getClientRects().length,submitVisible:!!form.querySelector('.guest-submit').getClientRects().length,valid:form.checkValidity(),fields:[...new FormData(form).keys()]}});
-              assert.deepEqual(refusal,{delegatedHidden:true,delegatedDisabled:true,commentHidden:true,commentDisabled:true,noteVisible:true,submitVisible:true,valid:true,fields:['attendance']});
-              console.log('RSVP_REFUSAL_MINIMAL_OK',JSON.stringify(refusal));
+              assert.deepEqual(refusal,{delegatedHidden:true,delegatedDisabled:true,commentHidden:false,commentDisabled:false,noteVisible:true,submitVisible:true,valid:true,fields:['attendance','comment']});
+              console.log('RSVP_REFUSAL_COMMENT_OK',JSON.stringify(refusal));
               await p.$eval('#guest-rsvp button[type=submit]',e=>e.click());
               assert.match(await p.$eval('#guest-rsvp output',e=>e.textContent),/Не удалось отправить ответ/);
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
@@ -1250,7 +1261,7 @@ jobs:
                 assert.equal(await p.evaluate(()=>[...document.querySelectorAll('img[src*="program-right"],img[src*="birch-right"],.pd-expanded-right,.program-right,.programme-right-branch')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').length),0,'long right branch forbidden on programme page');
                 await p.evaluate(()=>window.scrollTo({top:Math.min(1200,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
                 await p.waitForFunction(()=>!document.querySelector('.programme-sticky').hidden);
-                assert.equal(await p.$eval('.programme-sticky .pd-sticky-day',e=>e.textContent),name==='mobile'?({'17':'Регистрация','18':'Белые ночи','19':'Свободный день','20':'Торжество'})[day]:day+' июня — '+({'17':'Выездная регистрация','18':'Белые ночи','19':'Свободный день','20':'Торжество'})[day]);
+                assert.equal(await p.$eval('.programme-sticky .pd-sticky-day',e=>e.textContent),name==='mobile'?({'17':'Регистрация','18':'Белые ночи','19':'Спокойный день','20':'Торжество'})[day]:day+' июня — '+({'17':'Выездная регистрация','18':'Белые ночи','19':'Спокойный день','20':'Торжество'})[day]);
                 assert.equal(await p.$eval('.pd-sticky-tabs [aria-pressed=true]',e=>e.dataset.day),day);
                 assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-sticky-tabs button,.pd-sticky-kicker,.pd-sticky-day')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=16&&e.getBoundingClientRect().right<=innerWidth)),'sticky typography minimum');
                 if(name==='mobile'){
