@@ -622,7 +622,7 @@ jobs:
             html.programme-view body .programme-sticky.programme-sticky:not([hidden])::before,
             html.programme-view body .programme-sticky.programme-sticky:not([hidden])::after{
               content:""!important;display:block!important;position:absolute!important;
-              inset:0 0 -18px!important;width:auto!important;height:auto!important;
+              inset:0 0 -28px!important;width:auto!important;height:auto!important;
               pointer-events:none!important;z-index:-1!important;opacity:1!important;
               border:0!important;border-radius:0!important;box-shadow:none!important;
               transform:none!important;
@@ -638,10 +638,10 @@ jobs:
             /* Strong frosted glass and the wedding olive tint fade together across the menu edge. */
             html body .wedding-site-header.wedding-site-header.is-scrolled::after,
             html.programme-view body .programme-sticky.programme-sticky:not([hidden])::after{
-              background:rgba(38,53,17,.38)!important;
-              -webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important;
-              -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.90) 22%,rgba(0,0,0,.68) 45%,rgba(0,0,0,.36) 68%,rgba(0,0,0,.08) 88%,transparent 100%)!important;
-              mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.90) 22%,rgba(0,0,0,.68) 45%,rgba(0,0,0,.36) 68%,rgba(0,0,0,.08) 88%,transparent 100%)!important;
+              background:linear-gradient(to bottom,rgba(38,53,17,.72) 0%,rgba(38,53,17,.68) 48%,rgba(38,53,17,.46) 72%,rgba(38,53,17,.12) 91%,transparent 100%)!important;
+              -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+              -webkit-mask-image:none!important;
+              mask-image:none!important;
             }
           }
           CSS
@@ -650,11 +650,11 @@ jobs:
           @media(max-width:700px){
             body:has(.wedding-bottom-nav){padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
             .wedding-bottom-nav{
-              position:fixed;display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));
-              align-items:center;gap:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+              position:fixed;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+              align-items:center;gap:0;bottom:calc(8px + env(safe-area-inset-bottom,0px) + var(--w-nav-viewport-offset,0px));
               left:var(--w-space-gutter,20px);right:var(--w-space-gutter,20px);width:auto;
               box-sizing:border-box;margin:0;padding:5px 0;border-radius:999px;z-index:80;
-              background:rgba(249,246,237,.76);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);isolation:isolate
+              background:rgba(249,246,237,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);isolation:isolate
             }
             .wedding-bottom-nav a{
               position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
@@ -681,13 +681,63 @@ jobs:
             @keyframes wedding-nav-select{from{opacity:0;scale:.78}to{opacity:1;scale:1}}
             @media(prefers-reduced-motion:reduce){.wedding-bottom-nav a,.wedding-bottom-nav a::before{transition:none!important;animation:none!important}}
           }
+
+          @media(max-width:700px){
+            html.programme-view body .programme-sticky.programme-sticky:not([hidden]){
+              display:block!important;min-height:0!important;padding:0!important;gap:0!important;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-green{
+              display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;gap:4px!important;
+              min-height:48px!important;padding:2px var(--w-space-gutter,20px)!important;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-green .pd-sticky-content{
+              display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-day,
+            html.programme-view body .programme-sticky .pd-sticky-kicker{
+              font-size:var(--w-type-nav,18px)!important;white-space:nowrap!important;line-height:1.2!important;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-day{min-width:0!important;min-height:44px!important}
+            html.programme-view body .hero .programme-tabs,
+            html.programme-view body .programme-sticky .pd-sticky-tabs{
+              display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+              grid-auto-flow:column!important;grid-auto-columns:auto!important;align-items:center!important;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-tabs{
+              width:auto!important;max-width:none!important;margin:0 var(--w-space-gutter,20px)!important;
+              padding:0!important;border:0!important;
+            }
+            html.programme-view body :is(.hero .programme-tabs,.programme-sticky .pd-sticky-tabs) button{
+              min-width:0!important;min-height:44px!important;padding-inline:0!important;
+              position:relative;isolation:isolate;white-space:nowrap!important;border:0!important;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-tabs button[aria-pressed=true]{
+              background:transparent!important;color:#fff9ed!important;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-tabs button[aria-pressed=true]::before{
+              content:''!important;display:block!important;position:absolute;inset:4px 2px;z-index:-1;
+              background:#788644;border-radius:49% 51% 42% 58% / 57% 43% 55% 45%;
+            }
+            html.programme-view body .programme-sticky .pd-sticky-nav:not([hidden]){position:absolute!important;top:100%;left:0;right:0;z-index:5}
+            html body .wedding-bottom-nav[data-editing=true]{visibility:hidden;pointer-events:none}
+            @layer weddingGlobalSpacing{
+              html.programme-view body :is(.hero .programme-tabs,.programme-sticky .pd-sticky-tabs){gap:2px!important}
+            }
+            @layer weddingGlobalTypography{
+              html body :is(.wedding-bottom-nav,.programme-tabs,.pd-sticky-tabs)[data-nav-fit="16"] :is(a,button),
+              html.programme-view body .pd-sticky-content[data-nav-fit="16"] :is(.pd-sticky-kicker,.pd-sticky-day){font-size:16px!important}
+            }
+          }
           CSS
           python3 - <<'PY'
           from pathlib import Path
           root=Path('_mvp')
           css=(root/'style.css').read_text().split('.wedding-bottom-nav{display:none}',1)[1]
           script=r'''<script>
-          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const home=!guide&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','Программа','Programme'],['index.html','#guest-rsvp','Анкета','RSVP'],['petersburg-guide.html','','Гид','Guide']];const links=items.map(()=>{const a=document.createElement('a');nav.append(a);return a});document.body.append(nav);const select=i=>links.forEach((a,j)=>{if(i===j){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page')}else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const en=document.documentElement.lang==='en'||(!document.documentElement.lang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;const label=en?eng:ru;if(links[i].textContent!==label)links[i].textContent=label});let active=guide?3:!home?1:0;if(home){const form=document.querySelector('#guest-rsvp')||document.querySelector('#reply')||document.querySelector('.rsvp');if(location.hash==='#guest-rsvp'||location.hash==='#reply'||(form&&form.getBoundingClientRect().top<innerHeight*.55&&form.getBoundingClientRect().bottom>innerHeight*.2))active=2;else if(!location.hash){const p=document.querySelector('.program');if(p&&p.getBoundingClientRect().top<innerHeight*.55&&p.getBoundingClientRect().bottom>innerHeight*.2)active=1}}select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
+          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const home=!guide&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','Программа','Programme'],['index.html','#guest-rsvp','Анкета','RSVP'],['petersburg-guide.html','','Гид','Guide']];const links=items.map(()=>{const a=document.createElement('a');nav.append(a);return a});document.body.append(nav);const select=i=>links.forEach((a,j)=>{if(i===j){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page')}else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const en=document.documentElement.lang==='en'||(!document.documentElement.lang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;const label=en?eng:ru;if(links[i].getAttribute('aria-label')!==label){links[i].setAttribute('aria-label',label);links[i].textContent=label;window.fitWeddingNavigation?.()}});let active=guide?3:!home?1:0;if(home){const form=document.querySelector('#guest-rsvp')||document.querySelector('#reply')||document.querySelector('.rsvp');if(location.hash==='#guest-rsvp'||location.hash==='#reply'||(form&&form.getBoundingClientRect().top<innerHeight*.55&&form.getBoundingClientRect().bottom>innerHeight*.2))active=2;else if(!location.hash){const p=document.querySelector('.program');if(p&&p.getBoundingClientRect().top<innerHeight*.55&&p.getBoundingClientRect().bottom>innerHeight*.2)active=1}}select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
+          </script>
+          <script>
+          (()=>{let frame=0;const range=document.createRange();const visible=e=>e&&e.getClientRects().length;const fits=bar=>[...bar.children].every(e=>{if(!visible(e))return true;range.selectNodeContents(e);const r=range.getBoundingClientRect(),b=e.getBoundingClientRect();const pad=bar.classList.contains('wedding-bottom-nav')?1:3;return r.left>=b.left+pad&&r.right<=b.right-pad});const fit=()=>{frame=0;if(!matchMedia('(max-width:700px)').matches)return;const en=document.documentElement.lang==='en';for(const bar of document.querySelectorAll('.wedding-bottom-nav,.programme-tabs,.pd-sticky-tabs')){if(!visible(bar))continue;delete bar.dataset.navFit;const links=bar.classList.contains('wedding-bottom-nav');for(const e of bar.children){const full=links?e.getAttribute('aria-label'):e.dataset.day+(en?' June':' июня');if(full){e.setAttribute('aria-label',full);if(e.textContent!==full)e.textContent=full}}if(fits(bar))continue;bar.dataset.navFit='16';if(fits(bar))continue;for(const e of bar.children){if(links){if(e.getAttribute('aria-label')===(en?'Programme':'Программа'))e.textContent=en?'Plan':'План'}else e.textContent=e.dataset.day+(en?' Jun':' июн.')} }const content=document.querySelector('.pd-sticky-content');if(visible(content)){delete content.dataset.navFit;if(content.scrollWidth>content.clientWidth+1)content.dataset.navFit='16'}const nav=document.querySelector('.wedding-bottom-nav'),v=window.visualViewport;if(nav){const current=parseFloat(nav.style.getPropertyValue('--w-nav-viewport-offset'))||0;const overlap=v&&v.scale===1?Math.max(0,nav.getBoundingClientRect().bottom+current-(v.offsetTop+v.height)+8):0;nav.style.setProperty('--w-nav-viewport-offset',overlap+'px');const focused=document.activeElement;nav.dataset.editing=String(!!(v&&v.height<document.documentElement.clientHeight*.75&&focused?.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]')))}};const schedule=()=>{if(!frame)frame=requestAnimationFrame(fit)};window.fitWeddingNavigation=schedule;window.addEventListener('resize',schedule,{passive:true});window.addEventListener('pageshow',schedule);window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.fonts.ready.then(schedule);schedule()})();
           </script>'''
           for name in ('index.html','program.html','day-17.html','petersburg-guide.html'):
               p=root/name
@@ -723,7 +773,7 @@ jobs:
                 const [language,hash]=lang.split('#');
                 await page.goto('http://127.0.0.1:4178/'+file+'?lang='+language+(hash?'#'+hash:''),{waitUntil:'domcontentloaded'});
                 await page.waitForSelector('.wedding-bottom-nav a[aria-current="page"]');
-                await page.evaluate(()=>document.fonts.ready);
+                await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))) });
                 const report=await page.evaluate(()=>{
                   const n=document.querySelector('.wedding-bottom-nav'),r=n.getBoundingClientRect(),cs=getComputedStyle(n),a=[...n.querySelectorAll('a')],g=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-gutter'));
                   const items=a.map(x=>{const box=x.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(x);const label=range.getBoundingClientRect();return {left:box.left,right:box.right,center:(box.left+box.right)/2,labelLeft:label.left,labelRight:label.right,labelCenter:(label.left+label.right)/2,font:parseFloat(getComputedStyle(x).fontSize),height:box.height}});
@@ -735,12 +785,22 @@ jobs:
                 assert.ok(Number.isFinite(report.g)&&Math.abs(report.left-report.g)<1&&Math.abs(report.right-report.g)<1,'nav follows shared page gutter');
                 assert.equal(report.items.length,4);assert.equal(report.current,active);
                 for(const [i,x] of report.items.entries()){
-                  assert.ok(x.font>=18&&x.height>=44,'readable, touch-sized nav');
+                  assert.ok(x.font>=16&&x.height>=44,'readable, touch-sized nav');
                   assert.ok(Math.abs(x.center-x.labelCenter)<1,'label centered');
                   assert.ok(x.labelLeft>=x.left-1&&x.labelRight<=x.right+1,'label fits allocated track');
                   if(i)assert.ok(x.labelLeft>=report.items[i-1].labelRight,'labels do not overlap');
                 }
                 shapes.add(report.shape);
+                assert.ok(report.items.every(x=>Math.abs((x.right-x.left)-(report.items[0].right-report.items[0].left))<1),'four equal-width navigation tracks');
+                if(file==='program.html'){
+                  const dateReport=()=>page.evaluate(()=>{const h=document.querySelector('.programme-sticky'),bar=h.hidden?document.querySelector('.programme-tabs'):h.querySelector('.pd-sticky-tabs'),boxes=[...bar.children].map(e=>{const b=e.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect();return {top:b.top,fit:t.left>=b.left+2&&t.right<=b.right-2,font:parseFloat(getComputedStyle(e).fontSize),height:b.height}});return {hidden:h.hidden,height:h.offsetHeight,boxes}});
+                  const initial=await dateReport();assert.equal(initial.hidden,true);assert.ok(initial.boxes.every(x=>x.top===initial.boxes[0].top&&x.fit&&x.font>=16&&x.height>=44),JSON.stringify(initial));
+                  await page.evaluate(()=>window.scrollTo(0,2));await page.waitForFunction(()=>document.querySelector('.programme-sticky').hidden);
+                  await page.evaluate(()=>window.scrollTo(0,1200));await page.waitForFunction(()=>!document.querySelector('.programme-sticky').hidden);
+                  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                  const sticky=await dateReport();assert.ok(sticky.height<=106&&sticky.boxes.every(x=>x.top===sticky.boxes[0].top&&x.fit&&x.font>=16&&x.height>=44),JSON.stringify(sticky));
+                  for(const height of [660,844]){await page.setViewport({width,height,deviceScaleFactor:1,isMobile:true,hasTouch:true});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.ok(await page.evaluate(()=>{const r=document.querySelector('.wedding-bottom-nav').getBoundingClientRect(),v=visualViewport;return r.bottom<=v.offsetTop+v.height&&r.bottom>=v.offsetTop+v.height-40}),'navigation stays adjacent to actual visible bottom')}
+                }
                 if(width===390&&(language==='ru'||active===3))await page.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/bottom-nav-'+active+'.png'});
               }
               assert.equal(shapes.size,4,'each selected section has its own silhouette');
@@ -1290,7 +1350,7 @@ jobs:
                   for(const e of document.querySelectorAll('[data-w-type]')){
                     const id=e.dataset.wType,c=getComputedStyle(e);
                     const expected=k=>root.getPropertyValue('--w-type-'+id+'-'+k).trim();
-                    const expectedSize=e.matches('.wedding-bottom-nav a')?Math.max(parseFloat(root.getPropertyValue('--w-type-nav')),parseFloat(expected('font-size'))):parseFloat(expected('font-size'));
+                    const expectedSize=e.closest('[data-nav-fit="16"]')&&e.matches('a,button')?16:e.matches('.wedding-bottom-nav a')?Math.max(parseFloat(root.getPropertyValue('--w-type-nav')),parseFloat(expected('font-size'))):parseFloat(expected('font-size'));
                     if(!roles.includes(id)||Math.abs(parseFloat(c.fontSize)-expectedSize)>.15||Math.abs(parseFloat(c.lineHeight)-parseFloat(c.fontSize)*parseFloat(expected('line-height')))>.3||c.fontWeight!==(e.matches('.welcome-before strong')?'700':e.matches('.w-editorial-italic')?'400':expected('font-weight'))||c.fontStyle!==(e.matches('.w-editorial-italic')?'italic':expected('font-style'))||!c.fontFamily.includes(expected('font-family').split(',')[0].replace(/"/g,'')))errors.push({id,text:e.textContent.trim().slice(0,70),size:c.fontSize,family:c.fontFamily,line:c.lineHeight});
                   }
                   return {errors,roleCount:document.querySelectorAll('[data-w-type]').length,headingRoles:[...document.querySelectorAll('.programme-description h3,.programme-description h4,.programme-description h5')].map(e=>[e.tagName,e.dataset.wType])}
@@ -1370,7 +1430,7 @@ jobs:
                 assert.equal(await p.$eval('.pd-main-title',e=>getComputedStyle(e,'::after').display),'none');
                 assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),m=s.querySelector('.pd-sticky-menu').getBoundingClientRect(),r=g.getBoundingClientRect(),c=s.querySelector('.pd-sticky-content').getBoundingClientRect();return innerWidth>700?c.right<=s.querySelector('.pd-sticky-tabs').getBoundingClientRect().left+1:m.left>=r.left&&m.left-r.left<=80&&c.left>=m.right-1&&c.right<=r.right}),'balanced sticky header with menu');
                 assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.programme-tabs button,.pd-sticky-tabs button')].every(e=>{const r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return [...range.getClientRects()].every(t=>t.left>=r.left+3&&t.right<=r.right-3)})),'date tabs have real text padding, not clipped');
-                assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),b=s.querySelector('.pd-sticky-tabs [aria-pressed=true]'),r=b.getBoundingClientRect();return (innerWidth>700||getComputedStyle(s).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(s).backgroundImage==='none'&&getComputedStyle(s).borderBottomWidth==='0px'&&getComputedStyle(s).boxShadow==='none'&&getComputedStyle(s).overflowY==='visible'&&getComputedStyle(s,'::before').backdropFilter==='blur(6px)'&&getComputedStyle(s,'::after').backdropFilter==='blur(22px)'&&getComputedStyle(s,'::before').maskImage.includes('linear-gradient')&&getComputedStyle(s,'::after').maskImage.includes('linear-gradient')&&getComputedStyle(s,'::after').bottom==='-18px')&&parseFloat(getComputedStyle(b).borderRadius)>20&&r.left>=0&&r.right<=innerWidth&&s.getBoundingClientRect().height<175&&[...s.querySelectorAll('img')].every(i=>i.naturalWidth>0)}),'green sticky bar, pill and local botanical art');
+                assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),b=s.querySelector('.pd-sticky-tabs [aria-pressed=true]'),r=b.getBoundingClientRect();return (innerWidth>700||getComputedStyle(s).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(s).backgroundImage==='none'&&getComputedStyle(s).borderBottomWidth==='0px'&&getComputedStyle(s).boxShadow==='none'&&getComputedStyle(s).overflowY==='visible'&&getComputedStyle(s,'::before').backdropFilter==='blur(6px)'&&getComputedStyle(s,'::after').backdropFilter==='none'&&getComputedStyle(s,'::before').maskImage.includes('linear-gradient')&&getComputedStyle(s,'::after').backgroundImage.includes('linear-gradient')&&getComputedStyle(s,'::after').bottom==='-28px')&&parseFloat(getComputedStyle(b,innerWidth<=700?'::before':null).borderRadius)>20&&r.left>=0&&r.right<=innerWidth&&s.getBoundingClientRect().height<175&&[...s.querySelectorAll('img')].every(i=>i.naturalWidth>0)}),'green sticky bar, pill and local botanical art');
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-sticky-mobile.png'});
                 const stickyTop=await p.$eval('.programme-sticky',e=>e.getBoundingClientRect().top);
                 assert.ok(Math.abs(stickyTop-(name==='mobile'?0:68))<1,'programme bar remains below persistent navigation');
