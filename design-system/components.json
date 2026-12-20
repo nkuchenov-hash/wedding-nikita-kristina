@@ -632,7 +632,8 @@
         "letter-spacing": "-0.025em"
       },
       "desktop": {
-        "font-size": "88px"
+        "font-size": "88px",
+        "font-family": "\"Great Vibes\",cursive"
       },
       "mobile": {
         "font-size": "60px"
@@ -653,7 +654,11 @@
       },
       "desktop": {
         "font-size": "82px",
-        "font-family": "\"Great Vibes\",cursive"
+        "font-family": "\"Great Vibes\",cursive",
+        "font-style": "italic",
+        "font-weight": "500",
+        "line-height": "1.12",
+        "letter-spacing": "0.015em"
       },
       "mobile": {
         "font-size": "44px"
@@ -673,7 +678,10 @@
         "letter-spacing": "-0.012em"
       },
       "desktop": {
-        "font-size": "36px"
+        "font-size": "36px",
+        "font-family": "\"Cormorant Garamond\",serif",
+        "font-style": "italic",
+        "font-weight": "400"
       },
       "mobile": {
         "font-size": "32px"
