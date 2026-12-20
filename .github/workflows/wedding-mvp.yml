@@ -579,7 +579,7 @@ jobs:
           set -euo pipefail
           cp mvp-site/petersburg-guide.html _mvp/petersburg-guide.html
           python3 mvp-site/guide-corrections.py
-          printf '\n.mvp-guide-nav-link{font-size:var(--w-type-nav,18px)!important;line-height:1.2!important;white-space:nowrap;flex:0 0 auto!important} @media(min-width:701px){html body .wedding-site-header nav.nav .mvp-guide-nav-link{padding-block:6px!important;padding-inline:0!important;align-self:center!important;font-size:clamp(16px,1.1vw,18px)!important;line-height:1.2!important}} @media(min-width:701px) and (max-width:1100px){html body .wedding-site-header nav.nav{gap:12px!important}}\n' >> _mvp/style.css
+          printf '\n.mvp-guide-nav-link{font-size:var(--w-type-nav,18px)!important;line-height:1.2!important;white-space:nowrap;flex:0 0 auto!important} @media(min-width:701px){html body .wedding-site-header nav.nav .mvp-guide-nav-link{padding-block:6px!important;padding-inline:0!important;align-self:center!important}} @media(min-width:701px) and (max-width:1100px){html body .wedding-site-header nav.nav{gap:12px!important}}\n' >> _mvp/style.css
           python3 - <<'PY'
           from pathlib import Path
           from html.parser import HTMLParser
@@ -759,8 +759,8 @@ jobs:
               if(name!=='mobile'){
                 const nav=await p.evaluate(()=>Array.from(document.querySelectorAll('.mvp-compact-nav-link')).filter(e=>e.getClientRects().length).map(e=>({label:e.textContent.trim(),size:parseFloat(getComputedStyle(e).fontSize),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
                 console.log('COMPACT_NAV',JSON.stringify(nav));
-                const navBaselines=await p.evaluate(()=>[...document.querySelectorAll('.wedding-site-header nav.nav a')].filter(e=>e.getClientRects().length).map(e=>{const range=document.createRange();range.selectNodeContents(e);const r=range.getBoundingClientRect();return {label:e.textContent.trim(),center:(r.top+r.bottom)/2}}));
-                assert.equal(navBaselines.length,4);assert.ok(Math.max(...navBaselines.map(e=>e.center))-Math.min(...navBaselines.map(e=>e.center))<=1.5,JSON.stringify(navBaselines));
+                const navBaselines=await p.evaluate(()=>[...document.querySelectorAll('.wedding-site-header nav.nav a')].filter(e=>e.getClientRects().length).map(e=>{const range=document.createRange();range.selectNodeContents(e);const r=range.getBoundingClientRect();return {label:e.textContent.trim(),center:(r.top+r.bottom)/2,font:getComputedStyle(e).fontSize,lineHeight:getComputedStyle(e).lineHeight}}));
+                assert.equal(navBaselines.length,4);assert.ok(navBaselines.every(e=>e.font===navBaselines[0].font&&e.lineHeight===navBaselines[0].lineHeight),JSON.stringify(navBaselines));assert.ok(Math.max(...navBaselines.map(e=>e.center))-Math.min(...navBaselines.map(e=>e.center))<=1.5,JSON.stringify(navBaselines));
                 assert.ok(nav.length===3 && nav.every(e=>e.size<=18 && e.size>=16));
                 assert.ok(Math.max(...nav.map(e=>e.right))-Math.min(...nav.map(e=>e.left))<=width*.66,JSON.stringify(nav));
               }
