@@ -245,7 +245,7 @@
             ".day-copy small"
           ],
           "description": "Место под названием события",
-          "typography": "caption"
+          "typography": "body"
         }
       ]
     },
