@@ -226,3 +226,6 @@ main section.program, main section.details, main section.rsvp {
 
 /* Frame the main wedding date with matching horizontal rules. */
 .welcome .welcome-main-day{border-block-end-width:1px!important;border-block-end-style:solid!important;border-block-end-color:var(--w-ui-welcome-rule-color,rgba(63,77,51,.30))!important;padding-block-end:var(--w-space-stack,24px)!important}
+
+/* Functional location marker, inherits the venue text color and scale. */
+.welcome .welcome-venue::before{content:"";display:inline-block;width:.85em;height:1em;margin-inline-end:.35em;vertical-align:-.13em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z' fill='none' stroke='black' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='10' r='2.5' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z' fill='none' stroke='black' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='10' r='2.5' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat}
