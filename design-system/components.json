@@ -732,7 +732,8 @@
         "letter-spacing": "0em"
       },
       "desktop": {
-        "font-size": "16px"
+        "font-size": "16px",
+        "font-weight": "100"
       },
       "mobile": {
         "font-size": "16px"
@@ -752,7 +753,7 @@
         "letter-spacing": "0em"
       },
       "desktop": {
-        "font-size": "18px"
+        "font-size": "24px"
       },
       "mobile": {
         "font-size": "16px"
