@@ -711,7 +711,7 @@ jobs:
               min-width:0!important;min-height:44px!important;padding-inline:0!important;
               position:relative;isolation:isolate;white-space:nowrap!important;border:0!important;
             }
-            html.programme-view body .programme-sticky .pd-sticky-tabs button[aria-pressed=true]{
+            html.programme-view body .programme-sticky.programme-sticky .pd-sticky-tabs button[aria-pressed=true]{
               background:transparent!important;color:#fff9ed!important;
             }
             html.programme-view body .programme-sticky .pd-sticky-tabs button[aria-pressed=true]::before{
@@ -858,7 +858,7 @@ jobs:
               const headerReport=await p.evaluate(async()=>{
                 const h=document.querySelector('.wedding-site-header');
                 if(!h)return null;
-                const read=()=>({top:h.getBoundingClientRect().top,position:getComputedStyle(h).position,background:getComputedStyle(h).backgroundColor,backgroundImage:getComputedStyle(h).backgroundImage,progressiveBlur:(()=>{const c=getComputedStyle(h),a=getComputedStyle(h,'::before'),b=getComputedStyle(h,'::after');return c.backgroundImage==='none'&&c.borderBottomWidth==='0px'&&c.boxShadow==='none'&&c.overflowY==='visible'&&a.backdropFilter==='blur(6px)'&&b.backdropFilter==='blur(22px)'&&a.maskImage.includes('linear-gradient')&&b.maskImage.includes('linear-gradient')&&a.bottom==='-18px'&&b.bottom==='-18px'&&a.pointerEvents==='none'&&b.pointerEvents==='none'})(),visible:!!h.getClientRects().length,brand:h.querySelector('.wedding-site-brand')?.textContent,brandLeft:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().left,brandRight:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().right,nextLeft:h.querySelector(innerWidth<=700?'.mvp-language':'nav.nav')?.getBoundingClientRect().left,heroClip:getComputedStyle(document.querySelector('.hero-approved')).clipPath});
+                const read=()=>({top:h.getBoundingClientRect().top,position:getComputedStyle(h).position,background:getComputedStyle(h).backgroundColor,backgroundImage:getComputedStyle(h).backgroundImage,progressiveBlur:(()=>{const c=getComputedStyle(h),a=getComputedStyle(h,'::before'),b=getComputedStyle(h,'::after');return c.backgroundImage==='none'&&c.borderBottomWidth==='0px'&&c.boxShadow==='none'&&c.overflowY==='visible'&&a.backdropFilter==='blur(6px)'&&b.backdropFilter==='none'&&a.maskImage.includes('linear-gradient')&&b.backgroundImage.includes('linear-gradient')&&a.bottom==='-28px'&&b.bottom==='-28px'&&a.pointerEvents==='none'&&b.pointerEvents==='none'})(),visible:!!h.getClientRects().length,brand:h.querySelector('.wedding-site-brand')?.textContent,brandLeft:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().left,brandRight:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().right,nextLeft:h.querySelector(innerWidth<=700?'.mvp-language':'nav.nav')?.getBoundingClientRect().left,heroClip:getComputedStyle(document.querySelector('.hero-approved')).clipPath});
                 window.scrollTo({top:0,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const start=read();window.scrollTo({top:500,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const scrolled=read();
                 window.scrollTo({top:0,behavior:'instant'});return {start,scrolled};
               });
