@@ -145,6 +145,42 @@ try {
  await click('desktop',query);await p.select(selector,'');
  assert.equal((await read('desktop',query)).role,'h2');
  console.log('HEADING_ROLE_ASSIGNMENT_OK');
+ // Physical pointer input catches the whole-card overlay; element.click() would bypass it.
+ const hit=async(d,q,kind)=>{
+   const point=await p.evaluate(({d,q})=>{
+     const f=document.getElementById(d),doc=f.contentDocument,w=doc.defaultView,e=doc.querySelector(q);
+     f.scrollIntoView({block:'center',behavior:'instant'});e.scrollIntoView({block:'center',behavior:'instant'});
+     const ff=f.getBoundingClientRect(),r=e.getBoundingClientRect(),scale=ff.width/f.offsetWidth;
+     const range=doc.createRange();range.selectNodeContents(e);
+     const text=e.matches('h3,p,small')?[...range.getClientRects()].find(x=>x.width>4&&x.height>4):null;
+     const v=text||r;
+     return {x:ff.left+scale*(v.left+v.width/2),y:ff.top+scale*(v.top+v.height/2)};
+   },{d,q});
+   await p.mouse.click(point.x,point.y);
+   const result=await p.evaluate(({d,q})=>{
+     const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);
+     return {selection:doc.querySelector('[data-editor-selected]')===e,title:document.querySelector('#selection h2')?.textContent};
+   },{d,q});
+   assert.ok(result.selection,JSON.stringify({d,q,point,result}));
+   assert.match(result.title,kind);
+ };
+ await p.select('#page','home');await ready('.day-card-hit');
+ for(const d of ['desktop','mobile']){
+   assert.equal(await p.evaluate(d=>{const f=document.getElementById(d),e=f.contentDocument.querySelector('.day-card-hit');return f.contentWindow.getComputedStyle(e).pointerEvents},d),'none');
+   await hit(d,'.day-shell:nth-child(2) .day-photo img',/Изображение/);
+   assert.match(await p.$eval('#fields',e=>e.textContent),/Размер на экране/);
+   await hit(d,'.day-shell:nth-child(2) .day-copy h3',/H[0-4]/);
+   await hit(d,'.day-shell:nth-child(2) .day-copy p',/H[0-4]/);
+   await p.$eval('#inspector-select-card',e=>e.click());
+   assert.equal(await p.$eval('#selection h2',e=>e.textContent),'Карточка');
+   assert.equal(await p.evaluate(d=>document.getElementById(d).contentDocument.querySelector('.day-shell:nth-child(2)').hasAttribute('data-editor-selected'),d),true);
+ }
+ await p.select('#page','petersburg-guide.html');await ready('.guide-card img');
+ await hit('desktop','.guide-card img',/Изображение/);
+ await hit('desktop','.guide-card .guide-copy h3',/H[0-4]/);
+ assert.equal(await p.$eval('#page',e=>e.value),'petersburg-guide.html');
+ console.log('INSPECTOR_CARD_CHILDREN_AND_IMAGES_OK');
+
 
 
 }finally{await b.close()}
