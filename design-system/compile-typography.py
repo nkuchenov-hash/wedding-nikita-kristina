@@ -34,6 +34,14 @@ nav=manifest['navigationMinimum']
 css+=':root{--w-type-nav:'+str(nav['value'])+'px;--w-type-nav-compact:'+str(nav['compactValue'])+'px;}\n'
 css+=nav['selector']+'{font-size:max(var(--w-type-nav),var(--w-type-button-font-size))!important;}\n'
 css+='@media(max-width:700px){'+nav['compactSelector']+'{font-size:var(--w-type-nav-compact)!important;}}\n'
+# The header has its own responsive navigation scale; content buttons do not
+# resize the fixed site header or force the wedding name under the menu.
+if nav.get('desktopHeaderSelector'):
+    mn,mx,fluid=(nav[k] for k in ('desktopHeaderMin','desktopHeaderMax','desktopHeaderFluidVw'))
+    assert 16<=mn<=mx<=24 and 0<fluid<5
+    css+=':root{--w-type-nav-header:clamp('+str(mn)+'px,'+str(fluid)+'vw,'+str(mx)+'px);}\n'
+    css+='@media(min-width:701px){'+nav['desktopHeaderSelector']+'{font-size:var(--w-type-nav-header)!important;}}\n'
+
 
 css+='[data-w-type]:is(h1,h2,h3,h4,h5,h6){text-wrap:balance;overflow-wrap:anywhere;-webkit-text-stroke:0!important;text-shadow:none!important;font-synthesis:none!important;}\n'
 css+='}\n'
