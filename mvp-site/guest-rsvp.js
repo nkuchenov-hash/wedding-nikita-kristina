@@ -48,6 +48,9 @@
   const demos=window.weddingGuestPreviews||{};
   const key=new URLSearchParams(location.search).get('guest');
   const guest=Object.hasOwn(demos,key)?demos[key]:null;
+  const draftKey='wedding-rsvp-draft:v1:'+ (key||'public');
+  const draftEnabled=!/(?:program|day-[0-9]+)\.html$/.test(location.pathname);
+  let restoringDraft=true;
   const welcome=document.querySelector('.welcome-text');
   const walker=document.createTreeWalker(welcome,NodeFilter.SHOW_TEXT);
   let greeting=null;
@@ -115,8 +118,8 @@
   else {
     const invited=registrationMode==='invited';
     registration.innerHTML=`
-      <label class="guest-schedule-row guest-reg"><span class="guest-date"><strong>17</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Официальная регистрация" data-en="Wedding registration">Официальная регистрация</strong><small data-ru="Усадьба Марьино" data-en="Maryino Estate">Усадьба Марьино</small><small class="guest-reg-note" data-ru="${invited?'Будем ждать тебя на регистрации.':'Если тебе хочется разделить с нами и этот день, отметь это в анкете. Обсудим детали отдельно.'}" data-en="${invited?'We look forward to seeing you at the registration.':'If you would like to share this day with us too, let us know in the RSVP. We’ll discuss the details separately.'}"></small></span><input type="checkbox" name="${invited?'event':'registration_interest'}" value="17"></label>
-      <a class="guest-day-link" href="program.html?day=17" data-ru="Подробнее о 17 июня и как добраться" data-en="More about 17 June and getting there">Подробнее о 17 июня и как добраться</a>`;
+      <label class="guest-schedule-row guest-reg"><span class="guest-date"><strong>17</strong><small data-ru="июня" data-en="June">июня</small></span><span class="guest-event-text"><strong data-ru="Официальная регистрация" data-en="Wedding registration">Официальная регистрация</strong><small data-ru="Усадьба Марьино" data-en="Maryino Estate">Усадьба Марьино</small><small class="guest-reg-note" data-ru="${invited?'Будем ждать тебя на регистрации.':'Этот день мы оставили необязательным. Если тебе хочется разделить это событие с нами, то отметь это тут в анкете и прочитай, пожалуйста, подробности ниже по ссылке.'}" data-en="${invited?'We look forward to seeing you at the registration.':'We’ve made this day optional. If you’d like to share this occasion with us, please mark it here in the RSVP and read the details at the link below.'}"></small></span><input type="checkbox" name="${invited?'event':'registration_interest'}" value="17"></label>
+      <a class="guest-day-link" href="program.html?day=17" data-ru="Подробнее о 17 июня и как добраться" data-en="More about 17 June and getting there">Подробнее о 17 июня и как добраться</a><small class="guest-draft-note" data-ru="Твои ответы сохранятся, когда ты вернёшься к анкете." data-en="Your answers will still be here when you return to the RSVP."></small>`;
   }
   const mainRegistration=document.querySelector('[data-photo-slot="day-17"]')?.closest('.day-shell');
   if(mainRegistration){
@@ -172,8 +175,8 @@
     picker.disabled=picker.options.length===1;
   }
   picker.addEventListener('change',()=>{addPerson.disabled=!picker.value});
-  addPerson.addEventListener('click',()=>{
-    const person=directory.find(x=>x.id===picker.value);if(!person||added.has(person.id))return;
+  function addDelegatedPerson(person){
+    if(!person||added.has(person.id))return;
     const block=document.createElement('fieldset');block.className='guest-delegated-person';block.dataset.guestId=person.id;
     const mode=person.registration||demos[person.id]?.registration||'interest';
     block.innerHTML=`<legend data-ru="${person.ru}" data-en="${person.en}"></legend><button type="button" class="guest-remove-person" data-ru="Убрать" data-en="Remove"></button>
@@ -189,9 +192,10 @@
     const days=block.querySelector('.guest-delegated-days');
     function syncDays(){const active=block.querySelector('input[type=radio][value=yes]').checked;days.hidden=!active;for(const input of days.querySelectorAll('input'))input.disabled=!active}
     block.addEventListener('change',syncDays);syncDays();
-    block.querySelector('button').onclick=()=>{added.delete(person.id);block.remove();refreshPicker()};
-    refreshPicker();syncLanguage();
-  });
+    block.querySelector('button').onclick=()=>{added.delete(person.id);block.remove();refreshPicker();saveDraft()};
+    refreshPicker();syncLanguage();saveDraft();
+  }
+  addPerson.addEventListener('click',()=>addDelegatedPerson(directory.find(x=>x.id===picker.value)));
   const syncLanguage=()=>{
     const en=document.documentElement.lang==='en';
     for(const el of form.querySelectorAll('[data-ru]'))el.textContent=en?el.dataset.en:el.dataset.ru;
@@ -242,16 +246,39 @@
     if(out.dataset.state==='delegated-missing')out.textContent=en?'Select at least one day for each guest who will attend.':'Отметь хотя бы один день для каждого гостя, который будет присутствовать.';
     if(out.dataset.state==='missing')out.textContent=en?'Please select at least one event.':'Выбери хотя бы одно мероприятие.';
   };
-  form.addEventListener('change',e=>{
-    if(e.target.name==='attendance'){
-      extra.hidden=!yes.checked;
-      finish.hidden=!(yes.checked||none.checked);
-      for(const el of extra.querySelectorAll('input,textarea'))el.disabled=!yes.checked;
+  function syncAttendance(){
+    extra.hidden=!yes.checked;
+    finish.hidden=!(yes.checked||none.checked);
+    for(const el of extra.querySelectorAll('input,textarea'))el.disabled=!yes.checked;
+    syncParty();syncResponseFields();
+  }
+  // Tab-scoped, guest-specific drafts: no network request and no RSVP submission.
+  function saveDraft(){
+    if(!draftEnabled||restoringDraft)return;
+    const fields=[...form.querySelectorAll('input[name],textarea[name]')].map(e=>({name:e.name,value:e.value,checked:e.matches('[type=checkbox],[type=radio]')?e.checked:undefined}));
+    try{sessionStorage.setItem(draftKey,JSON.stringify({fields,delegated:[...added.keys()]}))}catch{}
+  }
+  function restoreDraft(){
+    if(!draftEnabled)return;
+    let draft;try{draft=JSON.parse(sessionStorage.getItem(draftKey)||'null')}catch{return}
+    if(!draft||!Array.isArray(draft.fields)||!Array.isArray(draft.delegated))return;
+    for(const id of draft.delegated)addDelegatedPerson(directory.find(x=>x.id===id));
+    for(const e of form.querySelectorAll('input[name],textarea[name]')){
+      const choice=e.matches('[type=radio],[type=checkbox]');
+      const field=draft.fields.find(f=>f&&f.name===e.name&&(!choice||f.value===e.value));
+      if(!field)continue;
+      if(choice)e.checked=field.checked===true;else if(typeof field.value==='string')e.value=field.value.slice(0,e.maxLength>=0?e.maxLength:undefined);
     }
-    syncParty();syncResponseFields();out.textContent='';delete out.dataset.state;syncLanguage();
+    for(const block of added.values())block.dispatchEvent(new Event('change'));
+  }
+  form.addEventListener('change',e=>{
+    if(e.target.name==='attendance')syncAttendance();
+    syncParty();syncResponseFields();out.textContent='';delete out.dataset.state;syncLanguage();saveDraft();
   });
-  for(const el of extra.querySelectorAll('input,textarea'))el.disabled=true;
-  syncParty();
+  form.addEventListener('input',saveDraft);
+  restoreDraft();
+  syncAttendance();
+  restoringDraft=false;
   form.addEventListener('submit',e=>{e.preventDefault();const missingOther=yes.checked&&[...added.values()].some(b=>b.querySelector('input[type=radio][value=yes]').checked&&!b.querySelector('.guest-delegated-days input[type=checkbox]:checked'));out.dataset.state=missingOther?'delegated-missing':none.checked?'unavailable':!events.some(x=>x.checked)&&!form.querySelector('[name=registration_interest]')?.checked?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'unavailable';syncLanguage()});
   document.addEventListener('click',e=>{
     const button=e.target.closest('.hero-cta,.rsvp-cta,.mvp-compact-nav-link');
