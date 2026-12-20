@@ -81,6 +81,32 @@ try {
  assert.match(body,/WEDDING_DESIGN_UPDATE_V3/);
  assert.deepEqual(JSON.parse(body.split('\n')[1]).changes,{'type.h2':{mobile:{'line-height':'1.45'}},'space.section':{mobile:{value:newMobile+'px'}}});
  console.log('REAL_SITE_GLOBAL_TYPOGRAPHY_INSPECTOR_OK');
+ // Selecting the archived face applies real shared properties, not another font-family name.
+ await p.click('#mode-system');
+ const select='#style-h2 [data-property="font-family"]';
+ if(!await p.$(select))await p.$eval('#style-h2 .type-row button',e=>e.click());
+ await p.$eval('#style-h2 .catalog-fields .seg button',e=>e.click());
+ const baseline=await read('mobile','.guide-section-title');
+ await p.select(select,'Cormorant Garamond Italic');
+ const face=await read('desktop','.guide-section-title');
+ assert.match(face.family,/Cormorant Garamond/);
+ assert.equal(face.style,'italic');
+ assert.equal(face.weight,'400');
+ assert.deepEqual(await read('mobile','.guide-section-title'),baseline);
+ assert.equal(await p.$eval('#style-h2 [data-property="font-style"]',e=>e.value),'italic');
+ assert.equal(await p.$eval('#style-h2 [data-property="font-weight"]',e=>e.value),'400');
+ await p.click('#mode-edit');
+ await p.select('#page','19');
+ await ready('.pd-main-title');
+ const restored=await read('desktop','.pd-main-title');
+ assert.deepEqual([restored.family,restored.style,restored.weight],[face.family,face.style,face.weight]);
+ await p.click('#save');
+ const saved=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
+ assert.deepEqual(JSON.parse(saved.split('\n')[1]).changes['type.h2'].desktop,{
+   'font-family':'"Cormorant Garamond",serif','font-style':'italic','font-weight':'400'
+ });
+ console.log('SHARED_EDITORIAL_FONT_PRESET_OK');
+
 }finally{await b.close()}
 
 

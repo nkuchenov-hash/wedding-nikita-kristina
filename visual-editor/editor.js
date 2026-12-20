@@ -18,6 +18,8 @@ try{const draft=JSON.parse(localStorage.getItem(key)||'{}');if(draft&&typeof dra
 for(const [id,ds] of Object.entries(changes))if(!id.startsWith('space.'))for(const props of Object.values(ds))for(const p of Object.keys(props))if(spacingProps.test(p))delete props[p];
 const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fonts=['Great Vibes','Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','system-ui'];
+const editorialFont='Cormorant Garamond Italic';
+const editorialPreset={'font-family':'"Cormorant Garamond",serif','font-style':'italic','font-weight':'400'};
 const status=s=>$('status').textContent=s;
 const frame=d=>$(d);
 const discovered=registry.sitePages||[];
@@ -80,12 +82,22 @@ function formValue(prop,kind,c){const v=c[prop]??'';if(kind==='em')return v.ends
 function convert(kind,v){if(kind==='font')return '"'+v+'",'+(v==='Great Vibes'?'cursive':['Manrope','Arial','system-ui'].includes(v)?'sans-serif':'serif');if(kind==='em')return (+v)+'em';if(kind==='line')return String(+v/100);if(kind==='opacity')return String(+v/100);if(['px','px0','signed','spacing'].includes(kind))return (+v)+'px';if(kind==='max')return +v===0?'none':(+v)+'px';return v}
 function roleValues(role,d){const t=roleById[role];return {...t.properties,...t[d],...(changes['type.'+role]?.[d]||{})}}
 function roleControls(role,d){const c=roleValues(role,d);return {...c,'line-height':parseFloat(c['line-height'])*parseFloat(c['font-size'])+'px'}}
-function setChange(id,d,prop,value){changes[id]??={};changes[id][d]??={};changes[id][d][prop]=value;applyAll();status('Изменения не сохранены в дизайн-систему.')}
+function setChange(id,d,prop,value){changes[id]??={};changes[id][d]??={};Object.assign(changes[id][d],value===editorialFont&&prop==='font-family'?editorialPreset:{[prop]:value});applyAll();status('Изменения не сохранены в дизайн-систему.')}
 function put(prop,value){if(!selected)return;if(typeProps.includes(prop)){if(selected.role)setChange('type.'+selected.role,target,prop,value)}else if(selected.style&&!spacingProps.test(prop))setChange(selected.style.id,target,prop,value)}
 function addField(parent,desc,c,onValue=put){const [prop,label,kind]=desc;const wrap=document.createElement('label');wrap.className='field'+(kind==='font'?' wide':'');const caption=document.createElement('span');caption.textContent=label;wrap.append(caption);let input;const v=formValue(prop,kind,c);
-const options=kind==='font'?[...new Set([v,...fonts])]:kind==='weight'?['100','200','300','400','500','600','700','800','900']:kind==='style'?['normal','italic','oblique']:kind==='align'?['start','left','center','right','end','justify']:null;
-if(options){input=document.createElement('select');for(const opt of options)input.add(new Option(opt==='normal'?'Прямое':opt==='italic'?'Курсив':opt,opt));input.value=String(v)}else{input=document.createElement('input');input.type=kind==='color'?'color':'number';if(input.type==='number'){input.step=kind==='em'?'.005':kind==='spacing'||kind==='px'||kind==='line'?'.1':'1';input.min=kind==='em'?'-0.15':kind==='px'?'16':kind==='line'?'60':kind==='signed'?'-500':kind==='spacing'?'-20':'0';input.max=kind==='em'?'0.2':kind==='line'?'250':kind==='opacity'?'100':kind==='px'?'200':kind==='spacing'?'20':'2000'}input.value=String(v)}
-input.dataset.property=prop;input.addEventListener('input',()=>{if(input.value===''||!input.checkValidity())return;onValue(prop,convert(kind,input.value))});wrap.append(input);parent.append(wrap)}
+const options=kind==='font'?[...new Set([v,...fonts,editorialFont])]:kind==='weight'?['100','200','300','400','500','600','700','800','900']:kind==='style'?['normal','italic','oblique']:kind==='align'?['start','left','center','right','end','justify']:null;
+if(options){input=document.createElement('select');for(const opt of options)input.add(new Option(opt===editorialFont?'Cormorant Garamond · курсив 400':opt==='normal'?'Прямое':opt==='italic'?'Курсив':opt,opt));input.value=kind==='font'&&v==='Cormorant Garamond'&&c['font-style']==='italic'&&c['font-weight']==='400'?editorialFont:String(v)}else{input=document.createElement('input');input.type=kind==='color'?'color':'number';if(input.type==='number'){input.step=kind==='em'?'.005':kind==='spacing'||kind==='px'||kind==='line'?'.1':'1';input.min=kind==='em'?'-0.15':kind==='px'?'16':kind==='line'?'60':kind==='signed'?'-500':kind==='spacing'?'-20':'0';input.max=kind==='em'?'0.2':kind==='line'?'250':kind==='opacity'?'100':kind==='px'?'200':kind==='spacing'?'20':'2000'}input.value=String(v)}
+input.dataset.property=prop;input.addEventListener('input',()=>{if(input.value===''||!input.checkValidity())return;if(kind==='font'&&input.value===editorialFont){
+  onValue(prop,editorialFont);
+  for(const key of ['font-style','font-weight']){const field=parent.querySelector('[data-property="'+key+'"]');if(field)field.value=editorialPreset[key]}
+}else{
+  onValue(prop,convert(kind,input.value));
+  // Keep the family selector truthful when the independently editable face changes.
+  if(prop==='font-style'||prop==='font-weight'){
+    const family=parent.querySelector('[data-property="font-family"]'),style=parent.querySelector('[data-property="font-style"]'),weight=parent.querySelector('[data-property="font-weight"]');
+    if(family&&style&&weight&&['Cormorant Garamond',editorialFont].includes(family.value))family.value=style.value==='italic'&&weight.value==='400'?editorialFont:'Cormorant Garamond';
+  }
+}});wrap.append(input);parent.append(wrap)}
 // Read actual browser-computed values, never label the configured token as a measured value.
 function measuredSpacing(e,prop){return e.ownerDocument.defaultView.getComputedStyle(e).getPropertyValue(prop).trim()||'—'}
 function expectedSpacing(id,d){return changes['space.'+id]?.[d]?.value??spacingById[id][d]+'px'}
