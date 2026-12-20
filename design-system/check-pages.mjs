@@ -27,7 +27,7 @@ try {
     const probe=document.createElement('style');probe.textContent=':root{--w-space-section:93px!important}';document.head.append(probe);
     const after={token:token(),values:read()};probe.remove();
     const type=[...document.querySelectorAll('[data-w-type]')].filter(visible);
-    const errors=type.flatMap(e=>{const c=getComputedStyle(e),role=e.dataset.wType;if(!roles.includes(role))return [role];const token=parseFloat(c.getPropertyValue('--w-type-'+role+'-font-size')),scale=parseFloat(c.getPropertyValue('--w-layout-font-scale'))||1;const expected=e.matches(nav.selector)?Math.max(nav.value,parseFloat(c.getPropertyValue('--w-type-button-font-size'))*scale):token*scale;return Number.isFinite(expected)&&Math.abs(expected-parseFloat(c.fontSize))<.1?[]:[{role,selector:e.className?.toString().slice(0,100),expected,actual:c.fontSize}]});
+    const errors=type.flatMap(e=>{const c=getComputedStyle(e),role=e.dataset.wType;if(!roles.includes(role))return [role];const token=parseFloat(c.getPropertyValue('--w-type-'+role+'-font-size')),scale=parseFloat(c.getPropertyValue('--w-layout-font-scale'))||1;const expected=innerWidth<=700&&e.matches(nav.compactSelector)?nav.compactValue:e.matches(nav.selector)?Math.max(nav.value,parseFloat(c.getPropertyValue('--w-type-button-font-size'))*scale):token*scale;return Number.isFinite(expected)&&Math.abs(expected-parseFloat(c.fontSize))<.1?[]:[{role,selector:e.className?.toString().slice(0,100),expected,actual:c.fontSize}]});
     return {sections:sections.length,before,after,typed:type.length,errors,overflow:document.documentElement.scrollWidth>innerWidth+1};
    },{roles:manifest.typography.map(x=>x.id),nav:manifest.navigationMinimum});
    console.log('CANONICAL_PAGE',width,r.file,r.query,JSON.stringify(report));

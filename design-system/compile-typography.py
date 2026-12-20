@@ -29,7 +29,9 @@ for r in roles:
     css+='[data-w-type="'+rid+'"]{'+''.join(k+':'+('calc(var(--w-type-'+rid+'-'+k+') * var(--w-layout-font-scale,1))' if k=='font-size' else 'var(--w-type-'+rid+'-'+k+')')+'!important;' for k in keys)+'}\n'
 css+='.welcome-before strong[data-w-type]{font-weight:700!important;}\n'
 nav=manifest['navigationMinimum']
-css+=nav['selector']+'{font-size:max('+str(nav['value'])+'px,calc(var(--w-type-button-font-size) * var(--w-layout-font-scale,1)))!important;}\n'
+css+=':root{--w-type-nav:'+str(nav['value'])+'px;--w-type-nav-compact:'+str(nav['compactValue'])+'px;}\n'
+css+=nav['selector']+'{font-size:max(var(--w-type-nav),calc(var(--w-type-button-font-size) * var(--w-layout-font-scale,1)))!important;}\n'
+css+='@media(max-width:700px){'+nav['compactSelector']+'{font-size:var(--w-type-nav-compact)!important;}}\n'
 
 for modifier in manifest.get('typographyModifiers',[]):
     assert modifier['class'].startswith('w-')

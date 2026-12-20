@@ -713,10 +713,6 @@ jobs:
             @layer weddingGlobalSpacing{
               html.programme-view body :is(.hero .programme-tabs,.programme-sticky .pd-sticky-tabs){gap:2px!important}
             }
-            @layer weddingGlobalTypography{
-              html body :is(.wedding-bottom-nav,.programme-tabs,.pd-sticky-tabs)[data-nav-fit="16"] :is(a,button),
-              html.programme-view body .pd-sticky-content[data-nav-fit="16"] :is(.pd-sticky-kicker,.pd-sticky-day){font-size:16px!important}
-            }
           }
           CSS
           python3 - <<'PY'
