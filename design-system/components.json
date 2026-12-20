@@ -652,7 +652,8 @@
         "letter-spacing": "-0.02em"
       },
       "desktop": {
-        "font-size": "64px"
+        "font-size": "82px",
+        "font-family": "\"Great Vibes\",cursive"
       },
       "mobile": {
         "font-size": "44px"
