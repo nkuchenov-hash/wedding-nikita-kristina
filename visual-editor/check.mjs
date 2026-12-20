@@ -11,6 +11,30 @@ try {
  const click=async(d,q)=>{await p.evaluate(({d,q})=>{const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);e.scrollIntoView({block:'center',behavior:'instant'});e.click()},{d,q})};
  const read=async(d,q)=>p.evaluate(({d,q})=>{const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q),c=doc.defaultView.getComputedStyle(e);return {role:e.dataset.wType,family:c.fontFamily,weight:c.fontWeight,size:c.fontSize,style:c.fontStyle,line:c.lineHeight}},{d,q});
  await ready('.hero-text h1');
+ // The guest page gets no mouse activation when the inspector is on, even
+ // when the hit target has no design-system role or is an embedded frame.
+ for(const d of ['desktop','mobile']){
+  const result=await p.evaluate(d=>{
+   const doc=document.getElementById(d).contentDocument,w=doc.defaultView,toggle=document.getElementById('inspect');
+   const target=doc.createElement('span');target.setAttribute('role','button');doc.body.append(target);
+   const inner=doc.createElement('iframe');inner.src='about:blank';doc.body.append(inner);
+   let activated=0,pressed=0;
+   target.addEventListener('click',()=>activated++);
+   target.addEventListener('pointerdown',()=>pressed++);
+   const action=()=>{
+    target.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,cancelable:true}));
+    return target.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+   };
+   const blocked=action(), before={activated,pressed,embedded:w.getComputedStyle(inner).pointerEvents};
+   toggle.checked=false;toggle.dispatchEvent(new Event('change'));
+   const allowed=action(),after={activated,pressed,embedded:w.getComputedStyle(inner).pointerEvents};
+   toggle.checked=true;toggle.dispatchEvent(new Event('change'));
+   target.remove();inner.remove();
+   return {blocked,allowed,before,after};
+  },d);
+  assert.deepEqual(result,{blocked:false,allowed:true,before:{activated:0,pressed:0,embedded:'none'},after:{activated:1,pressed:1,embedded:'auto'}},d);
+ }
+ console.log('INSPECTOR_ISOLATES_GUEST_INTERACTIONS');
  const hero=await read('mobile','.hero-text h1');assert.equal(hero.role,'h0');assert.match(hero.family,/Great Vibes/);
  await click('mobile','.hero-text h1');assert.match(await p.$eval('#selection',e=>e.textContent),/Первый экран.*Имена пары.*H0/s);
  await click('mobile','.welcome h2');

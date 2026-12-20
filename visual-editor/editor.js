@@ -33,13 +33,39 @@ function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.
 function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),out={};for(const p of ['font-family','font-size','font-weight','font-style','line-height','letter-spacing','color','text-align','background-color','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom','gap','width','max-width','height','opacity','border-color','border-width','border-style'])out[p]=c.getPropertyValue(p);return out}
 function identify(el){if(!el?.closest)return null;const t=el.closest('[data-w-type]');if(t){const role=t.dataset.wType;if(!roleById[role])return null;const owner=t.closest('[data-w-component]'),component=owner&&byId[owner.dataset.wComponent];return {el:t,style:component?.typography===role?component:null,role}}for(let node=el;node&&node.nodeType===1&&node.tagName!=='BODY';node=node.parentElement){for(const x of styles.filter(s=>s.container))if(x.selectors.some(q=>node.matches(q)))return {el:node,style:x,role:null}}return null}
 function collect(d){}
-function bindFrame(f,d){let doc;try{doc=f.contentDocument;if(!doc?.body)return}catch{return}apply(doc,d);if(!loaded.has(doc)){loaded.add(doc);const st=doc.createElement('style');st.textContent='[data-editor-selected]{outline:2px solid #6c9854!important;outline-offset:3px!important}[data-editor-hover]:not([data-editor-selected]){outline:1px dashed #6c9854!important;outline-offset:2px!important;cursor:crosshair!important}';doc.head.append(st);let hover=null;
+function refreshInspectorMode(){
+ for(const d of devs)try{
+  const doc=frame(d).contentDocument;
+  doc?.documentElement?.toggleAttribute('data-editor-inspecting',$('inspect').checked);
+  if(!$('inspect').checked)doc?.querySelector('[data-editor-hover]')?.removeAttribute('data-editor-hover');
+ }catch{}
+}
+$('inspect').addEventListener('change',refreshInspectorMode);
+function bindFrame(f,d){let doc;try{doc=f.contentDocument;if(!doc?.body)return}catch{return}apply(doc,d);if(!loaded.has(doc)){loaded.add(doc);const st=doc.createElement('style');st.textContent='[data-editor-selected]{outline:2px solid #6c9854!important;outline-offset:3px!important}[data-editor-hover]:not([data-editor-selected]){outline:1px dashed #6c9854!important;outline-offset:2px!important;cursor:crosshair!important}[data-editor-inspecting] iframe{pointer-events:none!important}';doc.head.append(st);let hover=null;
 doc.addEventListener('pointermove',ev=>{hover?.removeAttribute('data-editor-hover');hover=null;if(!$('inspect').checked)return;hover=identify(ev.target)?.el||null;hover?.setAttribute('data-editor-hover','')});
 doc.addEventListener('pointerleave',()=>{hover?.removeAttribute('data-editor-hover');hover=null});
-doc.addEventListener('click',ev=>{if(!$('inspect').checked)return;const found=identify(ev.target);if(!found)return;ev.preventDefault();ev.stopImmediatePropagation();pick(found,d)},true);
+// Capture on Window before guest handlers on Document or individual controls.
+const win=doc.defaultView;
+function intercept(ev){
+ if(!$('inspect').checked)return;
+ if(ev.type==='keydown'||ev.type==='keyup'){
+  if(!['Enter',' '].includes(ev.key)||!ev.target.closest?.('a,button,input,select,textarea,summary,[role="button"],video,[contenteditable]'))return;
+ }
+ ev.stopImmediatePropagation();
+ // Leave touch scrolling native. Cancel activation and mouse focus, not gestures.
+ if(ev.cancelable&&!ev.type.startsWith('touch'))ev.preventDefault();
+ if(ev.type!=='click'&&!(ev.type==='keydown'&&!ev.repeat))return;
+ const found=identify(ev.target);
+ if(found){pick(found,d);status('');return}
+ selected?.el?.removeAttribute('data-editor-selected');
+ selected=null;
+ renderSelection();
+ status('У этого элемента нет настроек. Выберите текст или компонент.');
+}
+for(const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','auxclick','dblclick','keydown','keyup'])win.addEventListener(type,intercept,{capture:true,passive:false});
 doc.addEventListener('submit',ev=>{ev.preventDefault();ev.stopImmediatePropagation()},true);
 const ob=new MutationObserver(records=>{if(records.some(x=>x.type==='childList'&&x.target.closest?.('main,.programme-detail,.rsvp'))){requestAnimationFrame(()=>{apply(doc,d);collect(d)})}});ob.observe(doc.body,{childList:true,subtree:true});
-doc.documentElement.dataset.visualEditorReady='true';}collect(d);doc.fonts.ready.then(()=>{collect(d);if(mode==='system')renderCatalog()});if(page==='rsvp')setTimeout(()=>doc.querySelector('.rsvp')?.scrollIntoView(),100)}
+doc.documentElement.dataset.visualEditorReady='true';refreshInspectorMode();}collect(d);doc.fonts.ready.then(()=>{collect(d);if(mode==='system')renderCatalog()});if(page==='rsvp')setTimeout(()=>doc.querySelector('.rsvp')?.scrollIntoView(),100)}
 for(const d of devs)frame(d).onload=()=>bindFrame(frame(d),d);
 setInterval(()=>{for(const d of devs)try{const f=frame(d),doc=f.contentDocument;if(doc?.documentElement?.dataset.wTypographyReady&&!loaded.has(doc))bindFrame(f,d)}catch{}},150);
 function load(p){page=p;$('page').value=p;selected?.el?.removeAttribute('data-editor-selected');selected=null;renderSelection();for(const d of devs)frame(d).src=url(p).href}
