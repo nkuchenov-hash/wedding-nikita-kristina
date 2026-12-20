@@ -83,6 +83,11 @@ heading_roles=manifest.get('headingRoles',{})
 assert isinstance(heading_roles,dict)
 assert all(isinstance(k,str) and v in ids for k,v in heading_roles.items())
 js+='const headingRoles='+json.dumps(heading_roles,separators=(',',':'))+';\n'
+copy_file=root/'editor-copy.json'
+saved_copy=json.loads(copy_file.read_text()) if copy_file.exists() else {}
+assert isinstance(saved_copy,dict)
+js+='const savedCopy='+json.dumps(saved_copy,separators=(',',':'))+';\n'
+
 
 js+=r"""
 const excluded='svg,script,style,iframe,canvas,template,.material-symbols-rounded,.material-symbols-outlined,.material-icons,.pd-transport-icon,.pd-fact-icon,[aria-hidden="true"]';
@@ -117,6 +122,57 @@ function headingKey(e){
  }
  return file+'~'+day+'~'+path.join('.');
 }
+// Copy edits replace text nodes only. They never replace markup, links or
+// RSVP data. The original source and language must match before applying.
+const copyContext='main,.guide-hero,.hero,.program,.rsvp';
+const copyProtected='form,dialog,nav,time,iframe,[aria-hidden="true"],[role="tab"],[role="tablist"],.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.day-card-hit,.programme-sticky,.hero-cta,.guest-day-link,.programme-day-link';
+let copyDraft=Object.create(null),copyTouched=false;
+const copyApplied=new WeakMap();
+function eligibleCopy(node){
+ const e=node.parentElement;
+ return !!e&&e.closest(copyContext)&&!e.closest(copyProtected)&&!!node.data.trim();
+}
+function copyPart(node){
+ const e=node.parentElement,original=copyApplied.get(node);
+ const lang=document.documentElement.lang==='en'?'en':'ru';
+ const index=[...e.childNodes].filter(ch=>ch.nodeType===3).indexOf(node);
+ const key=headingKey(e)+'~'+lang+'~'+index;
+ const source=original&&original.value===node.data?original.source:node.data;
+ return {key,lang,source,value:node.data};
+}
+function walkText(e,visit){
+ const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode())visit(walker.currentNode);
+}
+function refreshCopy(){
+ if(!copyTouched&&!Object.keys(savedCopy).length&&!Object.keys(copyDraft).length)return;
+ walkText(document.body,node=>{
+   if(!eligibleCopy(node))return;
+   const {key,source}=copyPart(node);
+   const patch=Object.hasOwn(copyDraft,key)?copyDraft[key]:savedCopy[key];
+   const value=patch?.source===source?patch.value:source;
+   if(value===source)copyApplied.delete(node);
+   else copyApplied.set(node,{source,value});
+   if(node.data!==value)node.data=value;
+ });
+}
+window.getWeddingTextFragments=e=>{
+ const results=[];
+ if(e)walkText(e,node=>{if(eligibleCopy(node))results.push(copyPart(node))});
+ return results;
+};
+window.weddingCopySource=(e,raw=false)=>{
+ let text='';
+ const walk=node=>{
+   if(node.nodeType===3){const p=copyApplied.get(node);text+=p?.value===node.data?p.source:node.data;return;}
+   if(node.nodeType===1&&(node.matches('script,style,[hidden]')))return;
+   if(node.nodeType===1&&node.tagName==='BR')text+='\n';
+   if(node.nodeType===1&&/^(P|DIV|SECTION|H[1-6]|LI|ARTICLE)$/.test(node.tagName))text+=' ';
+   for(const child of node.childNodes||[])walk(child);
+ };
+ walk(e);return raw?text:text.replace(/\s+/g,' ').trim();
+};
+window.previewWeddingCopy=draft=>{copyTouched=true;copyDraft=draft||Object.create(null);refreshCopy()};
 function assign(e){
  if(!e.matches||e.closest(excluded))return;
  assignLayout(e);
@@ -148,12 +204,13 @@ let pending=false;
 function refresh(){
  pending=false;
  if(!document.body)return;
+ refreshCopy();
  document.body.querySelectorAll('*').forEach(assign);
  document.documentElement.dataset.wTypographyReady='true';
 }
 function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
-new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData'||(r.type==='attributes'&&(r.attributeName==='class'||r.attributeName==='style'))))schedule()}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']});
+new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData'||(r.type==='attributes'&&(r.attributeName==='class'||r.attributeName==='style'||r.attributeName==='lang'))))schedule()}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','lang']});
 window.refreshWeddingTypography=refresh;
 window.previewWeddingHeadingRoles=draft=>{headingDraft=draft||Object.create(null);refresh()};
 

@@ -9,3 +9,5 @@
    Keep it offscreen and non-interactive rather than collapsing its iframe to zero. */
 #edit-view[hidden],.screen[hidden]{display:block!important;position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}
 [data-spacing-actual]{grid-column:1/-1;font-size:16px;overflow-wrap:anywhere;color:#52644d}
+
+.field textarea{box-sizing:border-box;width:100%;font:inherit;line-height:1.45;color:inherit;padding:8px 10px;border:1px solid #d5d9cd;border-radius:6px;resize:vertical}
