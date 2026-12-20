@@ -81,7 +81,7 @@ js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
 heading_roles=manifest.get('headingRoles',{})
 assert isinstance(heading_roles,dict)
-assert all(isinstance(k,str) and v in ids[:5] for k,v in heading_roles.items())
+assert all(isinstance(k,str) and v in ids for k,v in heading_roles.items())
 js+='const headingRoles='+json.dumps(heading_roles,separators=(',',':'))+';\n'
 
 js+=r"""
@@ -96,7 +96,10 @@ function assignLayout(e){
  if(value){if(e.getAttribute('data-w-layout')!==value)e.setAttribute('data-w-layout',value)}
  else if(e.hasAttribute('data-w-layout'))e.removeAttribute('data-w-layout');
 }
-const headingIds=new Set(['h0','h1','h2','h3','h4']);
+// The legacy headingRoles map is also used for other text; keep the saved keys
+// backward-compatible. Navigation sizing and the homepage H0 stay protected.
+const selectableRoles=new Set(['h0','h1','h2','h3','h4','body','caption','button','label']);
+const fixedTypography='html:not(.programme-view) .hero .hero-text h1,.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.programme-tabs,.pd-sticky-tabs,.pd-sticky-content,.day-card-hit';
 let headingDraft=Object.create(null);
 function headingKey(e){
  const file=document.documentElement.classList.contains('programme-view')?'program.html':(location.pathname.split('/').pop()||'index.html');
@@ -125,12 +128,14 @@ function assign(e){
  if(!binding&&!e.hasAttribute('data-type')&&(/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)||(tag==='a'&&parent?.closest('h1,h2,h3,h4,h5,h6')))&&parent?.closest('[data-w-type]')){
    role=parent.closest('[data-w-type]').dataset.wType;
  }
- if(/^h[1-6]$/.test(tag)&&headingIds.has(role)&&component!=='hero.names'){
+ const heading=/^h[1-6]$/.test(tag);
+ const nestedHeading=parent?.closest('h1,h2,h3,h4,h5,h6');
+ if(selectableRoles.has(role)&&!e.closest(fixedTypography)&&(heading||!nestedHeading&&textNode(e))){
    const key=headingKey(e);
    if(e.dataset.wHeadingKey!==key)e.dataset.wHeadingKey=key;
    if(e.dataset.wHeadingDefault!==role)e.dataset.wHeadingDefault=role;
    const choice=Object.hasOwn(headingDraft,key)?headingDraft[key]:headingRoles[key];
-   if(headingIds.has(choice))role=choice;
+   if(selectableRoles.has(choice))role=choice;
  }else if(e.hasAttribute('data-w-heading-key')){e.removeAttribute('data-w-heading-key');e.removeAttribute('data-w-heading-default');}
  if(!role){if(e.hasAttribute('data-w-type'))e.removeAttribute('data-w-type');if(e.hasAttribute('data-w-component'))e.removeAttribute('data-w-component');return}
  if(e.dataset.wType!==role)e.dataset.wType=role;

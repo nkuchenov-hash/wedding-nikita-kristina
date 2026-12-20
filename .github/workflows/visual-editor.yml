@@ -44,12 +44,12 @@ jobs:
           if printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V3' '{"schema":3,"changes":{"hero.names":{"mobile":{"margin-top":"19px"}}}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py; then
             echo "Component-specific spacing was accepted incorrectly"; exit 1
           fi
-          printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V3' '{"schema":3,"changes":{},"headingRoles":{"index.html~all~main1.h21":"h3"}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py
+          printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V3' '{"schema":3,"changes":{},"headingRoles":{"index.html~all~main1.h21":"body"}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py
           python3 - "$tmp" <<'PYTEST'
           import json,sys
           from pathlib import Path
           m=json.loads((Path(sys.argv[1])/'components.json').read_text())
-          assert m['headingRoles']['index.html~all~main1.h21']=='h3'
+          assert m['headingRoles']['index.html~all~main1.h21']=='body'
           assert next(t for t in m['typography'] if t['id']=='h2')['mobile']['line-height']=='1.45'
           PYTEST
           cp "$tmp/components.json" "$tmp/before-invalid.json"
