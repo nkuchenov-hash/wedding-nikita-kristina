@@ -797,6 +797,13 @@
       "mobile": 56
     },
     {
+      "id": "hero-gap",
+      "label": "После первого экрана",
+      "description": "Внешний отступ между обложкой и первым разделом (не входит в внутренние отступы раздела)",
+      "desktop": 32,
+      "mobile": 20
+    },
+    {
       "id": "gutter",
       "label": "Поля страницы",
       "description": "Общие боковые поля страницы",
@@ -816,7 +823,9 @@
       "selector": "html:not(.programme-view) .welcome",
       "properties": {
         "padding-inline": "gutter",
-        "padding-block": "section"
+        "padding-block": "section",
+        "margin-top": "hero-gap",
+        "margin-bottom": "none"
       }
     },
     {
@@ -842,7 +851,9 @@
     {
       "selector": ".rsvp h2,html:not(.programme-view) .program>h2",
       "properties": {
-        "margin-bottom": "xl"
+        "margin-bottom": "xl",
+        "margin-top": "none",
+        "padding-top": "none"
       }
     },
     {
@@ -1066,9 +1077,32 @@
       }
     },
     {
+      "selector": "html:not(.programme-view) .welcome .welcome-grid",
+      "properties": {
+        "padding-top": "none",
+        "margin-top": "none",
+        "row-gap": "group"
+      }
+    },
+    {
+      "selector": "html:not(.programme-view) .welcome .welcome-text",
+      "properties": {
+        "padding-top": "none",
+        "margin-top": "none"
+      }
+    },
+    {
+      "selector": "html:not(.programme-view) .welcome .welcome-collage",
+      "properties": {
+        "margin-top": "none"
+      }
+    },
+    {
       "selector": ".welcome-text h2",
       "properties": {
-        "margin-bottom": "md"
+        "margin-bottom": "md",
+        "margin-top": "none",
+        "padding-top": "none"
       }
     },
     {

@@ -18,7 +18,6 @@
  .welcome .photo-frame{padding:.45cqw!important}
 }
 @media(max-width:700px){
- .welcome{padding-inline:7%!important}
  .welcome .welcome-grid{gap:20px 15px}
  .welcome .welcome-text h2{font-size:clamp(37px,10.5vw,51px);line-height:1.1}
  .welcome .welcome-text p{font-size:16px;line-height:1.55;max-width:34ch;margin-inline:auto}
@@ -46,20 +45,20 @@
  .welcome .photo-shell:has(.frame-city){left:30.1cqw;top:13.2cqw;width:24cqw;height:20.4cqw;rotate:2.6deg}
 }
 @media(max-width:700px){
- .welcome{height:auto!important;padding:0 6% 0!important}
- .welcome .welcome-grid{position:relative!important;display:grid!important;grid-template-columns:1fr 1fr!important;grid-template-rows:auto auto!important;gap:0!important;align-items:start;padding-top:4vw!important}
+ .welcome{height:auto!important}
+ .welcome .welcome-grid{position:relative!important;display:grid!important;grid-template-columns:1fr 1fr!important;grid-template-rows:auto auto!important;gap:0!important;align-items:start}
  .welcome .photo-shell:has(.frame-estate){grid-row:1;grid-column:1;position:relative!important;inset:auto!important;width:112%!important;height:auto!important;aspect-ratio:.87;rotate:-3deg;margin:0 0 0 10%!important;align-self:start}
  .welcome .photo-shell:has(.frame-city){grid-row:1;grid-column:2;position:relative!important;inset:auto!important;width:108%!important;height:auto!important;aspect-ratio:1.15;rotate:3deg;margin:19vw 0 0 -17%!important;align-self:start}
- .welcome .welcome-text{grid-row:2;grid-column:1/-1;position:relative!important;inset:auto!important;width:100%!important;margin:13vw auto 0!important}
+ .welcome .welcome-text{grid-row:2;grid-column:1/-1;position:relative!important;inset:auto!important;width:100%!important;margin-inline:auto!important}
 }
 
 
 
 /* Approved V11: preserve real MVP clip paths and movement, use a stationary hit area. */
-.welcome{height:auto!important;padding:26px 2.5% 30px 1%!important;overflow:visible;isolation:isolate}
+.welcome{height:auto!important;overflow:visible;isolation:isolate}
 .welcome .welcome-grid{display:grid!important;grid-template-columns:57% 43%!important;grid-template-rows:auto!important;gap:0!important;align-items:center!important;height:auto!important;padding:0!important;max-width:1600px;margin:auto}
 .welcome .welcome-collage{grid-column:1;grid-row:1;position:relative;aspect-ratio:1.25;isolation:isolate;overflow:visible;min-width:0}
-.welcome .welcome-text{grid-column:2;grid-row:1;position:relative!important;inset:auto!important;width:91%!important;max-width:580px;margin:0 auto!important;z-index:8}
+.welcome .welcome-text{grid-column:2;grid-row:1;position:relative!important;inset:auto!important;width:91%!important;max-width:580px;margin-inline:auto!important;z-index:8}
 .welcome .welcome-text p{max-width:none}
 .welcome .welcome-collage .welcome-card{position:absolute;cursor:zoom-in;outline:none;isolation:isolate;transform:none;transition:none;overflow:visible}
 .welcome .welcome-card-estate{left:10%;top:11%;width:51%;aspect-ratio:.88;rotate:-4.5deg;z-index:2}
@@ -80,10 +79,9 @@
  .welcome .welcome-card:hover .photo-frame img{transform:scale(1.025)}
 }
 @media(max-width:700px){
- .welcome{padding:10px 3% 24px!important}
  .welcome .welcome-grid{grid-template-columns:1fr!important;grid-template-rows:auto auto!important}
  .welcome .welcome-collage{grid-column:1;grid-row:1;width:100%;max-width:600px;margin:auto}
- .welcome .welcome-text{grid-column:1;grid-row:2;width:86%!important;margin:18px auto 0!important}
+ .welcome .welcome-text{grid-column:1;grid-row:2;width:86%!important;margin-inline:auto!important}
 }
 @media(prefers-reduced-motion:reduce){.welcome .welcome-card .photo-shell,.welcome .welcome-card .photo-frame img{transition:none!important;transform:none!important}}
 .welcome-photo-view{max-width:min(92vw,1000px);width:auto;max-height:92vh;border:0;padding:14px;background:#fbf8ef;border-radius:16px;box-shadow:0 20px 80px #151c1b55;color:#37482b}
@@ -213,20 +211,15 @@
 
 
 /* More breathing room between guest-facing sections, without changing internal layouts. */
-main > section:not(.hero),
-main section.welcome, main section.program, main section.details, main section.rsvp {
+main > section:not(.hero):not(.welcome),
+main section.program, main section.details, main section.rsvp {
   margin-block-start: clamp(100px, 8vw, 120px) !important;
   margin-block-end: 0 !important;
 }
 @media (max-width:700px) {
-  main > section:not(.hero),
-  main section.welcome, main section.program, main section.details, main section.rsvp {
+  main > section:not(.hero):not(.welcome),
+  main section.program, main section.details, main section.rsvp {
     margin-block-start: clamp(64px, 17vw, 80px) !important;
   }
 }
 
-/* Keep the hero-to-photo transition compact; other section gaps stay intact. */
-main section.welcome{margin-block-start:32px!important}
-@media(max-width:700px){
-  main section.welcome{margin-block-start:20px!important}
-}

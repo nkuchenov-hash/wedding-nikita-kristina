@@ -118,33 +118,15 @@ html:not(.programme-view) body .hero.hero-approved .hero-cta span{color:inherit!
  html:not(.programme-view) body .hero.hero-approved .hero-text h1{--w-layout-font-scale:.94}
 }
 
-/* Spacious, symmetric transition, independent of viewport height.
-   Keep the approved hero height, background crop, skyline and artwork intact.
-   A single shared spacing budget governs both sides of the visible edge. */
+/* The hero button keeps its approved inset. The following section's
+   padding and separate outer margin belong exclusively to components.json. */
 :root{--w-hero-transition:calc(var(--w-space-group,48px) + var(--w-space-md,16px))}
-@layer weddingGlobalSpacing{
- @media(min-width:701px){
-  html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
-   padding-top:calc(var(--w-hero-transition) - var(--w-space-xl,32px) - 6px)!important;
-  }
- }
- @media(max-width:700px){
-  html:not(.programme-view) body:has(.hero.hero-approved) .welcome{
-   /* Section already has a 20px outer gap; the first rotated photo contributes
-      an intrinsic inset. Count these once, not as additional spacing. */
-   padding-top:max(0px,calc(var(--w-hero-transition) - 4px - 20px - (100vw - 2 * var(--w-space-gutter,20px)) * .056))!important;
-  }
- }
-}
 @media(min-width:701px){
  html:not(.programme-view) body .hero.hero-approved .hero-cta{
   bottom:calc(var(--w-hero-transition) + 6px)!important;
  }
  html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-text{
-  align-self:start!important;margin-top:0!important;padding-top:0!important;
- }
- html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-text h2{
-  margin-top:0!important;padding-top:0!important;
+  align-self:start!important;
  }
 }
 @media(max-width:700px){
@@ -152,10 +134,5 @@ html:not(.programme-view) body .hero.hero-approved .hero-cta span{color:inherit!
  html:not(.programme-view) body .hero.hero-approved .hero-cta{
   bottom:calc(var(--w-hero-transition) + 4px)!important;
  }
- html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-grid{
-  padding-top:0!important;margin-top:0!important;
- }
- html:not(.programme-view) body:has(.hero.hero-approved) .welcome .welcome-collage{
-  margin-top:0!important;
- }
 }
+

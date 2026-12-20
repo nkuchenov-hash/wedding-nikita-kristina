@@ -342,7 +342,7 @@ html:not(.programme-view) body .program .day-shell[data-card-day] .day-copy smal
 @media(max-width:700px){
   html:not(.programme-view) body main section.program,
   html:not(.programme-view) body main section.rsvp{
-    box-sizing:border-box!important;width:100%!important;padding-inline:6%!important;
+    box-sizing:border-box!important;width:100%!important;
   }
   html:not(.programme-view) body .program .days,
   html:not(.programme-view) body .rsvp .rsvp-content{
@@ -379,7 +379,7 @@ html:not(.programme-view) body .rsvp .rsvp-content::before{
   html:not(.programme-view) body main section.welcome,
   html:not(.programme-view) body main section.program,
   html:not(.programme-view) body main section.rsvp{
-    box-sizing:border-box!important;width:100%!important;padding-inline:6%!important;
+    box-sizing:border-box!important;width:100%!important;
   }
   html:not(.programme-view) body .bridge-scene{
     box-sizing:border-box!important;width:88%!important;max-width:88%!important;padding-inline:0!important;overflow:visible!important;
@@ -532,7 +532,7 @@ html:not(.programme-view) body .welcome .welcome-text{width:91%!important;max-wi
 @media(max-width:700px){
  html:not(.programme-view) body .welcome .welcome-grid{grid-template-columns:1fr!important}
  html:not(.programme-view) body .welcome .welcome-collage{width:82%!important;max-width:440px!important}
- html:not(.programme-view) body .welcome .welcome-text{width:92%!important;margin-top:var(--w-space-group,40px)!important}
+ html:not(.programme-view) body .welcome .welcome-text{width:92%!important}
 }
 
 /* RSVP: date and its detail link are one visual group; semantic type comes from the shared manifest. */
@@ -612,3 +612,4 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
 }
 
 #guest-rsvp .guest-registration-row>.guest-draft-note{grid-column:2/4;text-align:left!important;font-size:max(16px,var(--w-type-caption,16px))!important;line-height:1.4;opacity:.85;margin-top:4px}
+

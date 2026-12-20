@@ -4,3 +4,8 @@
 
 /* Never collapse preview frames before the editor script is initialized. */
 #editor-startup{padding:10px 24px;color:#425b39;background:#e6ecdf}.screen[data-screen="desktop"]{width:min(65vw,960px)}.screen[data-screen="mobile"]{width:min(22vw,300px)}.viewport{width:100%;height:65vh;min-height:220px}.viewport iframe{transform:scale(.7)}html[data-editor-ready="true"] .viewport{min-height:0}header{position:sticky;top:0;z-index:20}
+
+/* A hidden preview must retain its real viewport for computed-style measurements.
+   Keep it offscreen and non-interactive rather than collapsing its iframe to zero. */
+#edit-view[hidden],.screen[hidden]{display:block!important;position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}
+[data-spacing-actual]{grid-column:1/-1;font-size:16px;overflow-wrap:anywhere;color:#52644d}

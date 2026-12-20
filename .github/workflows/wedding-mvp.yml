@@ -563,12 +563,11 @@ jobs:
             if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
           })();
           </script>'''
-          gap_css='<style>@media(min-width:701px){html:not(.programme-view) body:has(.hero-approved) .welcome .welcome-grid{padding-top:0!important;margin-top:0!important}html:not(.programme-view) body:has(.hero-approved) .welcome .welcome-text,html:not(.programme-view) body:has(.hero-approved) .welcome .welcome-text h2{padding-top:0!important;margin-top:0!important}}</style>'
           for p in (root/'index.html',root/'program.html',root/'day-17.html'):
               html=p.read_text()
               html=re.sub(r'(<head\b[^>]*>)',lambda m:m.group(1)+boot_head+preloads,html,count=1)
               if p.name=='index.html':
-                  html=html.replace('</head>','<link rel="preload" as="image" href="assets/approved-hero-desktop.webp" media="(min-width:701px)"><link rel="preload" as="image" href="assets/approved-hero-mobile.webp" media="(max-width:700px)">'+gap_css+'</head>',1)
+                  html=html.replace('</head>','<link rel="preload" as="image" href="assets/approved-hero-desktop.webp" media="(min-width:701px)"><link rel="preload" as="image" href="assets/approved-hero-mobile.webp" media="(max-width:700px)"></head>',1)
               html=re.sub(r'<img\b[^>]*src="assets/bridge-panorama-v5\.png[^"]*"[^>]*>',lambda m:re.sub(r'\s(?:width|height)="[^"]*"','',m.group())[:-1]+f' width="{bw}" height="{bh}">',html)
               html=html.replace('</body>',boot_end+'</body>',1)
               p.write_text(html)
@@ -854,7 +853,19 @@ jobs:
               assert.ok(Math.abs(heroPolish.aspect-heroPolish.intrinsic)<.015,JSON.stringify(heroPolish));
               assert.ok(heroPolish.citySrc.includes('approved-hero-city.webp')&&heroPolish.position==='absolute'&&heroPolish.bgMask==='none'&&heroPolish.cityMask==='none'&&heroPolish.fade==='none'&&heroPolish.overlay==='none'&&heroPolish.background==='none',JSON.stringify(heroPolish));
               console.log('WELCOME_SPACING',JSON.stringify(spacing));
-              assert.ok(Math.abs(spacing.before-(name==='mobile'?20:32))<=2 && spacing.after>=35,JSON.stringify(spacing));
+              const sectionSpacing=await p.evaluate(()=>{
+                const read=()=>{const token=getComputedStyle(document.documentElement).getPropertyValue('--w-space-section').trim(),boxes=[...document.querySelectorAll('.welcome,.program,.rsvp')].map(e=>{const c=getComputedStyle(e);return {name:e.className,top:c.paddingTop,bottom:c.paddingBottom}});return {token,boxes}};
+                const before=read(),probe=document.createElement('style');probe.textContent=':root{--w-space-section:91px!important}';document.head.append(probe);
+                const changed=read();probe.remove();
+                return {before,changed};
+              });
+              console.log('ACTUAL_SECTION_SPACING',name,JSON.stringify(sectionSpacing));
+              for(const report of [sectionSpacing.before,sectionSpacing.changed]){
+                assert.equal(report.boxes.length,3);
+                assert.ok(report.boxes.every(box=>box.top===report.token&&box.bottom===report.token),JSON.stringify(report));
+              }
+              assert.equal(sectionSpacing.changed.token,'91px');
+              assert.ok(Math.abs(spacing.before-parseFloat(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--w-space-hero-gap'))))<=2 && spacing.after>=35,JSON.stringify(spacing));
               assert.equal(spacing.branches,4);
               await p.waitForFunction(()=>document.querySelector('.welcome-program-divider')?.naturalWidth>600);
               const divider=await p.$eval('.welcome-program-divider',async img=>{
@@ -904,10 +915,10 @@ jobs:
                   const rect=s=>document.querySelector(s).getBoundingClientRect();
                   const hero=rect('.hero-approved'),cta=rect('.hero-cta'),heading=rect('.welcome-text h2');
                   const edge=hero.bottom-6;
-                  return {above:edge-cta.bottom,below:heading.top-edge,heroHeight:hero.height,expectedHeight:Math.max(640,innerHeight),textClearance:cta.top-rect('.hero-text').bottom};
+                  return {above:edge-cta.bottom,below:heading.top-edge,sectionInset:heading.top-rect('.welcome').top,sectionToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-section')),heroHeight:hero.height,expectedHeight:Math.max(640,innerHeight),textClearance:cta.top-rect('.hero-text').bottom};
                 });
                 console.log('HERO_WELCOME_TRANSITION',JSON.stringify(transition));
-                assert.ok(transition.above>=60&&transition.above<=68&&transition.below>=56&&transition.below<=72&&Math.abs(transition.above-transition.below)<=8&&transition.textClearance>=0&&Math.abs(transition.heroHeight-transition.expectedHeight)<=2,JSON.stringify(transition));
+                assert.ok(transition.above>=60&&transition.above<=68&&Math.abs(transition.sectionInset-transition.sectionToken)<=1&&transition.textClearance>=0&&Math.abs(transition.heroHeight-transition.expectedHeight)<=2,JSON.stringify(transition));
               }
               assert.ok(editorial.leftRatio>1.06&&editorial.rightRatio<.99);
               assert.ok(editorial.leftRotate!=='none'&&editorial.rightRotate!=='none');
@@ -930,10 +941,10 @@ jobs:
                     const hero=r('.hero-approved'),cta=r('.hero-cta'),photo=r('.welcome-card-estate');
                     // The raster-like curved edge rises about four pixels near the center.
                     const edge=hero.bottom-4;
-                    return {width:innerWidth,above:edge-cta.bottom,below:photo.top-edge,sectionTop:r('.welcome').top-hero.bottom,photoTop:photo.top-hero.bottom};
+                    return {width:innerWidth,above:edge-cta.bottom,below:photo.top-edge,sectionTop:r('.welcome').top-hero.bottom,photoTop:photo.top-hero.bottom,sectionInset:r('.welcome-collage').top-r('.welcome').top,sectionToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-section')),collageGap:r('.welcome-text').top-r('.welcome-collage').bottom,groupToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-group'))};
                   });
                   console.log('MOBILE_HERO_WELCOME_TRANSITION',JSON.stringify(transition));
-                  assert.ok(transition.above>=36&&transition.above<=44&&transition.below>=32&&transition.below<=48&&Math.abs(transition.above-transition.below)<=8,JSON.stringify(transition));
+                  assert.ok(transition.above>=36&&transition.above<=44&&Math.abs(transition.sectionInset-transition.sectionToken)<=1&&Math.abs(transition.collageGap-transition.groupToken)<=1,JSON.stringify(transition));
                   await p.evaluate(()=>document.fonts.ready);
                   const typography=await p.evaluate(()=>[...document.querySelectorAll('.hero-announcement,.hero-date,.hero-place,.hero-place-mobile,.hero-cta,.welcome-text p,.day-copy h3,.day-copy p,.day-copy small:not(.empty-location),.rsvp p,.rsvp-cta')].map(e=>[e.className||e.tagName,parseFloat(getComputedStyle(e).fontSize)]));
                   assert.ok(typography.every(([,size])=>size>=16),JSON.stringify(typography));
@@ -1494,3 +1505,4 @@ jobs:
             cmp "/tmp/portrait-$asset" "mvp-site/portrait-preview/$asset"
           done
           echo PORTRAIT_PREVIEW_ONLINE_VERIFIED
+
