@@ -1312,6 +1312,22 @@ jobs:
               await p.close();
               console.log('BROWSER_TEST_OK',name);
             }
+            // Exercise a real mobile RSVP round trip, including a full fresh document load.
+            const draft=await b.newPage();
+            await draft.setViewport({width:390,height:844,deviceScaleFactor:1});
+            const readyDraft=()=>draft.waitForFunction(()=>!!document.querySelector('#guest-rsvp')&&(document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style')));
+            const readDraft=()=>draft.evaluate(()=>Object.fromEntries([...new FormData(document.querySelector('#guest-rsvp')).entries()].map(([key,value])=>[key,value])));
+            await draft.goto('http://127.0.0.1:4178/?guest=plusdemo&lang=ru',{waitUntil:'domcontentloaded'});await readyDraft();
+            await draft.evaluate(()=>{const f=document.querySelector('#guest-rsvp');const click=s=>f.querySelector(s).click();const fill=(s,v)=>{const e=f.querySelector(s);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};click('[name=attendance][value=yes]');click('[name=registration_interest]');click('[name=event][value="19"]');click('[name=party][value=plus-one]');fill('[name=companion_name]','Test guest');click('[name=companion_event][value="20"]');fill('[name=diet]','Test dietary note');fill('[name=comment]','Test comment');f.querySelector('.guest-person-select').value='veronika';f.querySelector('.guest-person-select').dispatchEvent(new Event('change',{bubbles:true}));click('.guest-add-person');click('[name=delegated_veronika_attendance][value=yes]');click('[name=delegated_veronika_event][value="19"]')});
+            const expectedDraft=await readDraft();assert.equal(expectedDraft.registration_interest,'17');assert.equal(expectedDraft.companion_name,'Test guest');assert.equal(expectedDraft.delegated_veronika_event,'19');assert.equal(expectedDraft.comment,'Test comment');
+            assert.match(await draft.$eval('.guest-reg-note',e=>e.textContent),/Этот день мы оставили необязательным/);
+            const openMaryino=()=>Promise.all([draft.waitForNavigation({waitUntil:'domcontentloaded'}),draft.$eval('.guest-day-link',e=>e.click())]);
+            await openMaryino();assert.match(draft.url(),/program[.]html/);await draft.waitForSelector('.pd-draft-return');
+            await draft.goBack({waitUntil:'domcontentloaded'});await readyDraft();assert.deepEqual(await readDraft(),expectedDraft);
+            await openMaryino();await draft.waitForSelector('.pd-draft-return');await Promise.all([draft.waitForNavigation({waitUntil:'domcontentloaded'}),draft.$eval('.pd-draft-return',e=>e.click())]);await readyDraft();assert.match(draft.url(),/#guest-rsvp$/);assert.deepEqual(await readDraft(),expectedDraft);
+            await draft.reload({waitUntil:'domcontentloaded'});await readyDraft();assert.deepEqual(await readDraft(),expectedDraft);
+            await draft.goto('http://127.0.0.1:4178/?guest=veronika&lang=ru',{waitUntil:'domcontentloaded'});await readyDraft();assert.equal(await draft.$eval('#guest-rsvp [name=attendance][value=yes]',e=>e.checked),false);
+            await draft.close();console.log('RSVP_DRAFT_ROUND_TRIP_OK');
             const comparison=await b.newPage();
             await comparison.setViewport({width:1440,height:900,deviceScaleFactor:1});
             await comparison.goto('http://127.0.0.1:4178/compare.html',{waitUntil:'networkidle0'});
