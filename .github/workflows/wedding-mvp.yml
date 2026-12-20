@@ -649,10 +649,35 @@ jobs:
           .wedding-bottom-nav{display:none}
           @media(max-width:700px){
             body:has(.wedding-bottom-nav){padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
-            .wedding-bottom-nav{position:fixed;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;right:10px;padding:5px 4px;border-radius:999px;z-index:80;background:rgba(249,246,237,.76);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);isolation:isolate}
-            .wedding-bottom-nav a{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none!important;color:#34452c!important;font-family:inherit;font-size:18px!important;line-height:1.15!important;white-space:nowrap;transition:transform .18s ease,color .2s ease; -webkit-tap-highlight-color:transparent}
+            .wedding-bottom-nav{
+              position:fixed;display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));
+              align-items:center;gap:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+              left:var(--w-space-gutter,20px);right:var(--w-space-gutter,20px);width:auto;
+              box-sizing:border-box;margin:0;padding:5px 0;border-radius:999px;z-index:80;
+              background:rgba(249,246,237,.76);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);isolation:isolate
+            }
+            .wedding-bottom-nav a{
+              position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
+              width:auto;min-width:0;min-height:44px;margin:0!important;padding:0!important;
+              text-align:center;text-decoration:none!important;color:#34452c!important;
+              font-family:inherit;font-size:var(--w-type-nav,18px)!important;line-height:1.15!important;
+              white-space:nowrap;transition:transform .18s ease,color .2s ease;-webkit-tap-highlight-color:transparent
+            }
+            /* Keep the shared button font family and never shrink navigation below its design minimum. */
+            @layer weddingGlobalTypography{
+              .wedding-bottom-nav a{font-size:max(var(--w-type-nav,18px),calc(var(--w-type-button-font-size,18px) * var(--w-layout-font-scale,1)))!important}
+            }
             .wedding-bottom-nav a:active{transform:scale(.92)}
-            .wedding-bottom-nav a[aria-current="page"]::before{content:"";position:absolute;inset:3px 3px;z-index:-1;background:rgba(117,139,88,.32);border-radius:45% 55% 42% 58% / 57% 43% 56% 44%;transform:rotate(-3deg);animation:wedding-nav-select .24s ease-out both}
+            .wedding-bottom-nav a::before{
+              content:"";position:absolute;inset:3px 1px;z-index:-1;background:rgba(117,139,88,.32);
+              opacity:0;scale:.78;transition:opacity .24s ease,scale .24s ease;pointer-events:none
+            }
+            /* Four different softly asymmetric silhouettes, not a single repeated oval. */
+            .wedding-bottom-nav a:nth-child(1)::before{border-radius:68% 32% 57% 43% / 62% 48% 52% 38%;transform:rotate(-5deg)}
+            .wedding-bottom-nav a:nth-child(2)::before{border-radius:30% 70% 38% 62% / 54% 37% 63% 46%;transform:rotate(3deg)}
+            .wedding-bottom-nav a:nth-child(3)::before{border-radius:43% 57% 72% 28% / 34% 64% 36% 66%;transform:rotate(-4deg)}
+            .wedding-bottom-nav a:nth-child(4)::before{border-radius:76% 24% 40% 60% / 46% 65% 35% 54%;transform:rotate(6deg)}
+            .wedding-bottom-nav a[aria-current="page"]::before{opacity:1;scale:1;animation:wedding-nav-select .24s ease-out both}
             @keyframes wedding-nav-select{from{opacity:0;scale:.78}to{opacity:1;scale:1}}
             @media(prefers-reduced-motion:reduce){.wedding-bottom-nav a,.wedding-bottom-nav a::before{transition:none!important;animation:none!important}}
           }
@@ -662,12 +687,12 @@ jobs:
           root=Path('_mvp')
           css=(root/'style.css').read_text().split('.wedding-bottom-nav{display:none}',1)[1]
           script=r'''<script>
-          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const home=!guide&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','Программа','Programme'],['index.html','#guest-rsvp','Анкета','RSVP'],['petersburg-guide.html','','Гид','Guide']];const links=items.map(()=>{const a=document.createElement('a');nav.append(a);return a});document.body.append(nav);const select=i=>links.forEach((a,j)=>{if(i===j)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const en=document.documentElement.lang==='en'||(!document.documentElement.lang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;links[i].textContent=en?eng:ru});let active=guide?3:!home?1:0;if(home){const form=document.querySelector('#guest-rsvp')||document.querySelector('#reply')||document.querySelector('.rsvp');if(location.hash==='#guest-rsvp'||location.hash==='#reply'||(form&&form.getBoundingClientRect().top<innerHeight*.55&&form.getBoundingClientRect().bottom>innerHeight*.2))active=2;else if(!location.hash){const p=document.querySelector('.program');if(p&&p.getBoundingClientRect().top<innerHeight*.55&&p.getBoundingClientRect().bottom>innerHeight*.2)active=1}}select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
+          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const home=!guide&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','Программа','Programme'],['index.html','#guest-rsvp','Анкета','RSVP'],['petersburg-guide.html','','Гид','Guide']];const links=items.map(()=>{const a=document.createElement('a');nav.append(a);return a});document.body.append(nav);const select=i=>links.forEach((a,j)=>{if(i===j){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page')}else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const en=document.documentElement.lang==='en'||(!document.documentElement.lang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;const label=en?eng:ru;if(links[i].textContent!==label)links[i].textContent=label});let active=guide?3:!home?1:0;if(home){const form=document.querySelector('#guest-rsvp')||document.querySelector('#reply')||document.querySelector('.rsvp');if(location.hash==='#guest-rsvp'||location.hash==='#reply'||(form&&form.getBoundingClientRect().top<innerHeight*.55&&form.getBoundingClientRect().bottom>innerHeight*.2))active=2;else if(!location.hash){const p=document.querySelector('.program');if(p&&p.getBoundingClientRect().top<innerHeight*.55&&p.getBoundingClientRect().bottom>innerHeight*.2)active=1}}select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
           </script>'''
           for name in ('index.html','program.html','day-17.html','petersburg-guide.html'):
               p=root/name
               h=p.read_text()
-              if name=='petersburg-guide.html':h=h.replace('</head>','<style>.wedding-bottom-nav{display:none}'+css+'</style></head>',1)
+              if name=='petersburg-guide.html':h=h.replace('</head>','<link rel="stylesheet" href="typography-global.css"><style>@media(max-width:700px){body>main,body>header{padding-inline:var(--w-space-gutter,20px)}}.wedding-bottom-nav{display:none}'+css+'</style></head>',1)
               p.write_text(h.replace('</body>',script+'</body>',1))
           PY
       - name: Browser test desktop and mobile before deployment
@@ -689,6 +714,38 @@ jobs:
           const b=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
           mkdirSync(process.env.GITHUB_WORKSPACE+'/_mvp-qa',{recursive:true});
           try {
+            // Check the actual built navigation in both languages and all four selected states.
+            for(const width of [320,360,390,430]){
+              const page=await b.newPage();
+              await page.setViewport({width,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+              const shapes=new Set();
+              for(const [file,lang,active] of [['index.html','ru',0],['program.html','ru',1],['index.html','en',0],['program.html','en',1],['index.html','ru#guest-rsvp',2],['petersburg-guide.html','en',3]]){
+                const [language,hash]=lang.split('#');
+                await page.goto('http://127.0.0.1:4178/'+file+'?lang='+language+(hash?'#'+hash:''),{waitUntil:'domcontentloaded'});
+                await page.waitForSelector('.wedding-bottom-nav a[aria-current="page"]');
+                await page.evaluate(()=>document.fonts.ready);
+                const report=await page.evaluate(()=>{
+                  const n=document.querySelector('.wedding-bottom-nav'),r=n.getBoundingClientRect(),cs=getComputedStyle(n),a=[...n.querySelectorAll('a')],g=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-gutter'));
+                  const items=a.map(x=>{const box=x.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(x);const label=range.getBoundingClientRect();return {left:box.left,right:box.right,center:(box.left+box.right)/2,labelLeft:label.left,labelRight:label.right,labelCenter:(label.left+label.right)/2,font:parseFloat(getComputedStyle(x).fontSize),height:box.height}});
+                  const current=a.findIndex(x=>x.getAttribute('aria-current')==='page'),shape=getComputedStyle(a[current],'::before').borderRadius;
+                  return {g,left:r.left,right:innerWidth-r.right,items,current,shape,display:cs.display};
+                });
+                console.log('BOTTOM_NAV_REPORT',width,file,lang,JSON.stringify(report));
+                assert.equal(report.display,'grid');
+                assert.ok(Number.isFinite(report.g)&&Math.abs(report.left-report.g)<1&&Math.abs(report.right-report.g)<1,'nav follows shared page gutter');
+                assert.equal(report.items.length,4);assert.equal(report.current,active);
+                for(const [i,x] of report.items.entries()){
+                  assert.ok(x.font>=18&&x.height>=44,'readable, touch-sized nav');
+                  assert.ok(Math.abs(x.center-x.labelCenter)<1,'label centered');
+                  assert.ok(x.labelLeft>=x.left-1&&x.labelRight<=x.right+1,'label fits allocated track');
+                  if(i)assert.ok(x.labelLeft>=report.items[i-1].labelRight,'labels do not overlap');
+                }
+                shapes.add(report.shape);
+                if(width===390&&(language==='ru'||active===3))await page.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/bottom-nav-'+active+'.png'});
+              }
+              assert.equal(shapes.size,4,'each selected section has its own silhouette');
+              await page.close();
+            }
             for(const width of [390,941,1600]){
               console.log('GUIDE_BEGIN',width);
               const guide=await b.newPage();
