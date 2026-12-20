@@ -18,6 +18,10 @@ const headingDraftKey='wedding-visual-heading-draft-v1';
 let headingDraft={};
 try{headingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(headingDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||Object.hasOwn(roleById,v))))}catch{}
 const savedHeadings=registry.headingRoles||{};
+const copyDraftKey='wedding-visual-copy-draft-v1';
+let copyDraft={};
+try{copyDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(copyDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||typeof v?.source==='string'&&typeof v?.value==='string')))}catch{}
+
 for(const [k,v] of Object.entries(headingDraft))if(v===(savedHeadings[k]??null))delete headingDraft[k];
 
 try{const draft=JSON.parse(localStorage.getItem(key)||'{}');if(draft&&typeof draft==='object'&&!Array.isArray(draft))for(const [id,ds] of Object.entries(draft)){if(!ds||typeof ds!=='object'||Array.isArray(ds))continue;const cleaned={};for(const d of devs){if(ds[d]&&typeof ds[d]==='object'&&!Array.isArray(ds[d]))cleaned[d]=ds[d]}changes[id]=cleaned}}catch{}
@@ -30,12 +34,12 @@ const status=s=>$('status').textContent=s;
 const frame=d=>$(d);
 const discovered=registry.sitePages||[];
 for(const entry of discovered){if(['index.html','program.html','day-17.html'].includes(entry.file)||entry.redirect)continue;$('page').append(new Option(entry.file==='petersburg-guide.html'?'Гид':entry.title,entry.file))}
-function url(p){const standard=discovered.find(x=>x.file===p);const u=new URL(standard?'../'+standard.file:p==='home'||p==='rsvp'?'../index.html':'../program.html',location.href);u.searchParams.set('lang',p==='petersburg-guide.html'?'en':'ru');u.searchParams.set('typographyPreview','1');u.searchParams.set('v',revision);if(/^\d+$/.test(p))u.searchParams.set('day',p);if(p==='rsvp')u.hash='rsvp';return u}
+function url(p){const standard=discovered.find(x=>x.file===p);const u=new URL(standard?'../'+standard.file:p==='home'||p==='rsvp'?'../index.html':'../program.html',location.href);u.searchParams.set('lang',p==='petersburg-guide.html'?'en':$('copy-language').value==='en'?'en':'ru');u.searchParams.set('typographyPreview','1');u.searchParams.set('v',revision);if(/^\d+$/.test(p))u.searchParams.set('day',p);if(p==='rsvp')u.hash='rsvp';return u}
 function fit(){if(mode!=='edit')return;const canvas=$('canvas'),visible=devs.filter(d=>view==='both'||view===d),w=canvas.clientWidth;const availableHeight=Math.max(280,innerHeight-canvas.getBoundingClientRect().top-50);const factor=Math.min(1,(w-(visible.length-1)*12)/visible.reduce((a,d)=>a+sizes[d][0],0),availableHeight/Math.max(...visible.map(d=>sizes[d][1])));for(const d of devs){const f=frame(d),s=f.closest('.screen'),[fw,fh]=sizes[d];s.hidden=!visible.includes(d);s.style.width=Math.floor(fw*factor)+'px';f.parentElement.style.width=s.style.width;f.parentElement.style.height=Math.round(fh*factor)+'px';f.style.transform='scale('+factor+')';s.querySelector('.screen-label').textContent=(d==='desktop'?'Компьютер':'Телефон')+' · '+fw+' px · '+Math.round(factor*100)+'%'}}
 new ResizeObserver(fit).observe($('canvas'));addEventListener('resize',fit);
-function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft))}catch{}$('save').disabled=!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
+function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft))}catch{}$('save').disabled=!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
 function css(d){return Object.entries(changes).flatMap(([id,ds])=>{const props=ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}
-function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>ds[d]?.['font-family']);let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
+function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>ds[d]?.['font-family']);let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
 function applyAll(){for(const d of devs)try{apply(frame(d).contentDocument,d)}catch{}saveDraft()}
 function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0)}
 function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),out={};for(const p of ['font-family','font-size','font-weight','font-style','line-height','letter-spacing','color','text-align','background-color','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom','gap','width','max-width','height','opacity','border-color','border-width','border-style'])out[p]=c.getPropertyValue(p);return out}
@@ -182,6 +186,36 @@ if(media){
  else details.textContent+=' · Фон: '+css.backgroundSize;
  box.append(details);fields.append(box);
 }
+if(selected.kind==='text'){
+ const parts=e.ownerDocument.defaultView.getWeddingTextFragments?.(e)||[];
+ if(parts.length){
+   const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>Текст</legend>';
+   const hint=document.createElement('p');hint.className='usage-note';
+   hint.textContent='Изменение только для этой надписи и языка ('+(parts[0].lang==='en'?'English':'русский')+'), на обоих экранах.';
+   box.append(hint);
+   for(const [i,part] of parts.entries()){
+     const label=document.createElement('label'),caption=document.createElement('span'),field=document.createElement('textarea');
+     label.className='field wide';caption.textContent=parts.length===1?'Содержание':'Фрагмент '+(i+1);
+     field.dataset.copyField=String(i);field.rows=parts.length===1?3:2;field.maxLength=1800;field.value=part.value;
+     const update=edit=>{
+       copyDraft={...copyDraft,[part.key]:edit};
+       applyAll();const shown=host.querySelector('.selected-text');if(shown)shown.textContent=(e.innerText||e.textContent).trim().slice(0,100);
+       status('Текст изменён в предпросмотре. Сохраните изменения для публикации.');
+     };
+     field.oninput=()=>{
+       if(!field.value.trim()){field.setCustomValidity('Введите текст или восстановите исходный.');return}
+       field.setCustomValidity('');
+       const lead=part.source.match(/^\s*/)?.[0]||'',tail=part.source.match(/\s*$/)?.[0]||'';
+       const value=lead+field.value.trim()+tail;
+       update(value===part.source?null:{source:part.source,value});
+     };
+     label.append(caption,field);box.append(label);
+     const reset=document.createElement('button');reset.type='button';reset.textContent=parts.length===1?'Вернуть исходный текст':'Вернуть фрагмент '+(i+1);
+     reset.onclick=()=>{field.value=part.source;field.setCustomValidity('');update(null)};box.append(reset);
+   }
+   fields.append(box);
+ }
+}
 if(selected.headingKey){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent='Стиль элемента';select.id='heading-role-select';
@@ -225,9 +259,9 @@ const spacingSection=document.createElement('section');spacingSection.className=
 for(const t of spacingRoles){const uses=spacingBindings.filter(b=>Object.values(b.properties).includes(t.id));if(q&&!(t.label+' '+t.description+' '+t.id+' '+uses.map(b=>b.selector).join(' ')).toLowerCase().includes(q))continue;const card=document.createElement('article');card.className='type-card';card.id='space-'+t.id;const row=document.createElement('div');row.className='type-row';const desc=document.createElement('div');desc.innerHTML='<h3>'+esc(t.label)+'</h3><p>'+esc(t.description)+'</p>';row.append(desc);for(const d of devs){const field=document.createElement('label');field.className='field';field.textContent=(d==='desktop'?'Компьютер':'Телефон')+', px';const inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='240';inp.step='1';inp.value=parseFloat(changes['space.'+t.id]?.[d]?.value??t[d]);inp.disabled=t.id==='none';const actual=t.id==='section'?document.createElement('span'):null;if(actual){actual.dataset.spacingActual=d;actual.textContent=sectionActual(d)}inp.oninput=()=>{if(inp.value!==''&&inp.checkValidity()){setChange('space.'+t.id,d,'value',inp.value+'px');if(actual)actual.textContent=sectionActual(d)}};field.append(inp);if(actual)field.append(actual);row.append(field)}card.append(row);const use=document.createElement('details');use.className='usage';use.innerHTML='<summary>Где используется · '+uses.length+'</summary><p>'+esc(uses.map(b=>b.selector+' ('+Object.entries(b.properties).filter(([p,id])=>id===t.id).map(([p])=>p).join(', ')+')').join(' · '))+'</p>';card.append(use);spacingSection.append(card)}host.append(spacingSection);
 if(highlight&&catalogHighlight!==highlight){catalogHighlight=highlight;requestAnimationFrame(()=>document.getElementById('style-'+highlight)?.scrollIntoView({block:'center'}))}
 }
-$('page').onchange=e=>load(e.target.value);document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{view=b.dataset.device;document.querySelectorAll('[data-device]').forEach(x=>x.classList.toggle('active',x===b));fit()});document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{target=b.dataset.target;renderSelection()});
+$('page').onchange=e=>load(e.target.value);$('copy-language').onchange=()=>load(page);document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{view=b.dataset.device;document.querySelectorAll('[data-device]').forEach(x=>x.classList.toggle('active',x===b));fit()});document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{target=b.dataset.target;renderSelection()});
 $('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role)delete changes['type.'+selected.role]?.[target];if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
-$('save').onclick=()=>{const u=new URL('https://github.com/nkuchenov-hash/wedding-nikita-kristina/issues/new');u.searchParams.set('title','Wedding visual design update');u.searchParams.set('body','WEDDING_DESIGN_UPDATE_V3\n'+JSON.stringify({schema:3,changes,...(Object.keys(headingDraft).length?{headingRoles:headingDraft}:{})}));window.open(u.href,'_blank','noopener');status('Подтвердите создание заявки в GitHub. После записи в репозиторий изменения появятся в дизайн-системе.')};
+$('save').onclick=()=>{const u=new URL('https://github.com/nkuchenov-hash/wedding-nikita-kristina/issues/new');u.searchParams.set('title','Wedding visual design update');u.searchParams.set('body','WEDDING_DESIGN_UPDATE_V3\n'+JSON.stringify({schema:3,changes,...(Object.keys(headingDraft).length?{headingRoles:headingDraft}:{}),...(Object.keys(copyDraft).length?{textContent:copyDraft}:{})}));window.open(u.href,'_blank','noopener');status('Подтвердите создание заявки в GitHub. После записи в репозиторий изменения появятся в дизайн-системе.')};
 saveDraft();load('home');fit();document.documentElement.dataset.editorReady='true';const startup=$('editor-startup');if(startup)startup.hidden=true;
 
 

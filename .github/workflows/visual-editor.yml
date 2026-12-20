@@ -59,6 +59,10 @@ jobs:
           cmp "$tmp/components.json" "$tmp/before-invalid.json"
           printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V3' '{"schema":3,"changes":{},"headingRoles":{"index.html~all~main1.h21":null}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py
           python3 -c 'import json,sys; assert "index.html~all~main1.h21" not in json.load(open(sys.argv[1]))["headingRoles"]' "$tmp/components.json"
+          printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V3' '{"schema":3,"changes":{},"textContent":{"index.html~all~main1.h21~ru~0":{"source":"Было","value":"Текст <без HTML>"}}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["index.html~all~main1.h21~ru~0"]["value"]=="Текст <без HTML>"' "$tmp/editor-copy.json"
+          printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V3' '{"schema":3,"changes":{},"textContent":{"index.html~all~main1.h21~ru~0":null}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))=={}' "$tmp/editor-copy.json"
           python3 design-system/compile-typography.py /tmp/wedding-global-typography
           grep -q -- '--w-space-lg:' /tmp/wedding-global-typography/typography-global.css
           grep -q 'padding-block:var(--w-space-section)' /tmp/wedding-global-typography/typography-global.css

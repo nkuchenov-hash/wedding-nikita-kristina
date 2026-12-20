@@ -812,8 +812,8 @@ jobs:
               });
               console.log('GUIDE_REPORT',width,JSON.stringify(report));
               assert.deepEqual(report,{images:34,overflow:false,small:0,guest:'sample',sections:5});
-              assert.ok(await guide.evaluate(()=>{const cards=[...document.querySelectorAll('.guide-card')],coffee=cards.find(c=>c.querySelector('h3')?.textContent==='Bolshecoffee Roasters');return cards.every(c=>c.querySelector('img')?.naturalWidth>0)&&coffee.nextElementSibling?.querySelector('h3')?.textContent==='Surf Coffee'&&document.querySelector('.guide-hero img').getAttribute('src')==='assets/bridge-panorama-v5.png'}),'guide cards all have photos and the coffee pair and skyline are correct');
-              if(width===390||width===1600){await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-hero-'+width+'.png'});await guide.evaluate(()=>[...document.querySelectorAll('.guide-card')].find(c=>c.querySelector('h3')?.textContent==='Bolshecoffee Roasters').scrollIntoView({behavior:'instant',block:'start'}));await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-coffee-'+width+'.png'});await guide.evaluate(()=>[...document.querySelectorAll('.guide-card')].find(c=>c.querySelector('h3')?.textContent==='Tolstyi Fraer').scrollIntoView({behavior:'instant',block:'start'}));await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-bars-'+width+'.png'});}
+              assert.ok(await guide.evaluate(()=>{const cards=[...document.querySelectorAll('.guide-card')],coffee=cards.find(c=>c.querySelector('h3')&&window.weddingCopySource(c.querySelector('h3'))==='Bolshecoffee Roasters');return cards.every(c=>c.querySelector('img')?.naturalWidth>0)&&coffee.nextElementSibling?.querySelector('h3')&&window.weddingCopySource(coffee.nextElementSibling.querySelector('h3'))==='Surf Coffee'&&document.querySelector('.guide-hero img').getAttribute('src')==='assets/bridge-panorama-v5.png'}),'guide cards all have photos and the coffee pair and skyline are correct');
+              if(width===390||width===1600){await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-hero-'+width+'.png'});await guide.evaluate(()=>[...document.querySelectorAll('.guide-card')].find(c=>c.querySelector('h3')&&window.weddingCopySource(c.querySelector('h3'))==='Bolshecoffee Roasters').scrollIntoView({behavior:'instant',block:'start'}));await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-coffee-'+width+'.png'});await guide.evaluate(()=>[...document.querySelectorAll('.guide-card')].find(c=>c.querySelector('h3')?.textContent==='Tolstyi Fraer').scrollIntoView({behavior:'instant',block:'start'}));await guide.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/guide-bars-'+width+'.png'});}
               await guide.close();
             }
             for(const [name,width,height] of [['reference-scale',941,900],['desktop',1600,950],['mobile',390,844]]){
@@ -947,7 +947,7 @@ jobs:
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero > img.hero-couple').length),0);
               assert.equal(await p.evaluate(()=>document.querySelectorAll('.hero-approved > img.hero-scene,.hero-approved > img.hero-skyline').length),2);
               assert.ok(await p.$eval('.hero-scene',(i,mobile)=>i.src.includes(mobile?'approved-hero-mobile.webp':'approved-hero-desktop.webp')&&i.naturalWidth>1000,name==='mobile'));
-              assert.match(await p.$eval('.hero-text h1',e=>e.innerText),/Никита и\s+Кристина/);
+              assert.match(await p.$eval('.hero-text h1',e=>window.weddingCopySource(e)),/Никита и\s+Кристина/);
               const spacing=await p.evaluate(()=>{
                 const h=document.querySelector('.hero').getBoundingClientRect(),w=document.querySelector('.welcome').getBoundingClientRect(),pr=document.querySelector('.program').getBoundingClientRect();
                 return {before:w.top-h.bottom,after:pr.top-w.bottom,branches:document.querySelectorAll('.welcome .ornament,.welcome .welcome-botanical').length};
@@ -1195,20 +1195,20 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp .guest-extra',e=>e.hidden),true);
               await p.evaluate(()=>weddingMvp.replacePhoto('day-18',document.querySelector('[data-photo-slot=day-20]').src));
               assert.equal(await p.$eval('[data-photo-slot=day-18]',i=>i.src),await p.$eval('[data-photo-slot=day-20]',i=>i.src));
-              assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>e.textContent)),['17 июня','18 июня','19 июня','20 июня']);
-              assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
-              assert.equal(await p.$eval('.hero-date',e=>e.textContent),'17 — 20 июня 2027');
-              assert.match(await p.$eval('.day:last-child',e=>document.querySelectorAll('.day')[3].innerText),/Александровский парк/);
+              assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>window.weddingCopySource(e))),['17 июня','18 июня','19 июня','20 июня']);
+              assert.equal(await p.$eval('.hero-announcement',e=>window.weddingCopySource(e)),'Мы женимся!');
+              assert.equal(await p.$eval('.hero-date',e=>window.weddingCopySource(e)),'17 — 20 июня 2027');
+              assert.match(await p.$eval('.day:last-child',e=>window.weddingCopySource(document.querySelectorAll('.day')[3])),/Александровский парк/);
               await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
               await p.click('.mvp-language [data-lang=en]');
               assert.equal(await p.$eval('html',e=>e.lang),'en');
               await p.waitForFunction(()=>document.querySelector('.wedding-site-brand').textContent==='Nikita & Kristina Wedding');
               assert.ok(await p.evaluate(()=>{const h=document.querySelector('.wedding-site-header'),l=h.querySelector('.mvp-language'),[a,b]=l.querySelectorAll('button'),r=l.getBoundingClientRect(),x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.abs(x.width-y.width)<1&&Math.abs(x.height-y.height)<1&&Math.abs(x.top-y.top)<1&&Math.abs((x.top+x.bottom)/2-(r.top+r.bottom)/2)<1&&b.getAttribute('aria-pressed')==='true'&&(innerWidth>700||Math.abs((h.querySelector('button.menu').getBoundingClientRect().top+h.querySelector('button.menu').getBoundingClientRect().bottom)/2-(r.top+r.bottom)/2)<1)}),'equal language segments and vertically centered header controls');
-              assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),"We're getting married!");
-              assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>e.textContent)),['17 June','18 June','19 June','20 June']);
-              assert.equal(await p.$eval('.hero-place-mobile',e=>e.textContent),'Saint Petersburg');
-              assert.equal(await p.$eval('.hero-place-desktop',e=>e.textContent),'Saint Petersburg');
-              assert.match(await p.$eval('.hero-cta',e=>e.textContent.trim()),/^RSVP\s*→$/);
+              assert.equal(await p.$eval('.hero-announcement',e=>window.weddingCopySource(e)),"We're getting married!");
+              assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.day h3'),e=>window.weddingCopySource(e))),['17 June','18 June','19 June','20 June']);
+              assert.equal(await p.$eval('.hero-place-mobile',e=>window.weddingCopySource(e)),'Saint Petersburg');
+              assert.equal(await p.$eval('.hero-place-desktop',e=>window.weddingCopySource(e)),'Saint Petersburg');
+              assert.match(await p.$eval('.hero-cta',e=>window.weddingCopySource(e)),/^RSVP\s*→$/);
               assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
               await p.$eval('.hero-cta',b=>b.click());
               assert.equal(await p.$eval('#guest-rsvp legend',e=>e.textContent),'Will you be able to join us?');
@@ -1217,18 +1217,18 @@ jobs:
               await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
               assert.equal(await p.$eval('html',e=>e.lang),'en');
               await p.click('.mvp-language [data-lang=ru]');
-              assert.equal(await p.$eval('.hero-announcement',e=>e.textContent),'Мы женимся!');
+              assert.equal(await p.$eval('.hero-announcement',e=>window.weddingCopySource(e)),'Мы женимся!');
               assert.equal(await p.$eval('html',e=>e.lang),'ru');
               await p.waitForFunction(()=>document.querySelector('.wedding-site-brand').textContent==='Никита и Кристина Свадьба');
               await p.goto('http://127.0.0.1:4178/?guest=fredis&lang=ru',{waitUntil:'domcontentloaded'});
               await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
-              assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Дорогой Фредис!/);
-              const welcomeInvitation=await p.$eval('.welcome-invitation',e=>({call:e.querySelector('.welcome-call').textContent,period:e.querySelector('.welcome-period').textContent,date:e.querySelector('time').dateTime,venue:e.querySelector('.welcome-venue').textContent,closing:e.querySelector('.welcome-closing').textContent,overflow:e.scrollWidth>e.clientWidth+1}));
+              assert.match(await p.$eval('.welcome-text',e=>window.weddingCopySource(e)),/Дорогой Фредис!/);
+              const welcomeInvitation=await p.$eval('.welcome-invitation',e=>({call:window.weddingCopySource(e.querySelector('.welcome-call')),period:window.weddingCopySource(e.querySelector('.welcome-period')),date:e.querySelector('time').dateTime,venue:window.weddingCopySource(e.querySelector('.welcome-venue')),closing:window.weddingCopySource(e.querySelector('.welcome-closing')),overflow:e.scrollWidth>e.clientWidth+1}));
               assert.match(welcomeInvitation.call,/Приглашаем тебя на нашу свадьбу/);
               assert.match(welcomeInvitation.period,/С 17 по 20 июня/);
               assert.equal(welcomeInvitation.date,'2027-06-20');
-              assert.equal(await p.$eval('.welcome-date',e=>e.textContent),'20 июня —');
-              assert.equal(await p.$eval('.welcome-day-title',e=>e.textContent),'главный день нашей свадьбы');
+              assert.equal(await p.$eval('.welcome-date',e=>window.weddingCopySource(e)),'20 июня —');
+              assert.equal(await p.$eval('.welcome-day-title',e=>window.weddingCopySource(e)),'главный день нашей свадьбы');
               assert.equal(welcomeInvitation.venue,'Александровский парк, Санкт-Петербург');
               assert.equal(welcomeInvitation.period,'С 17 по 20 июня — несколько летних дней вместе: белые ночи, прогулки и встречи.');
               assert.equal(await p.$eval('.welcome-invitation',e=>e.querySelectorAll('.welcome-before').length),0);
@@ -1286,12 +1286,12 @@ jobs:
               await p.$eval('#guest-rsvp button[type=submit]',e=>e.click());
               assert.match(await p.$eval('#guest-rsvp output',e=>e.textContent),/Не удалось отправить ответ/);
               await p.$eval('.mvp-language [data-lang=en]',e=>e.click());
-              assert.match(await p.$eval('.welcome-text',e=>e.innerText),/Dear Fredis!/);
-              assert.match(await p.$eval('.welcome-call',e=>e.textContent),/Join us for our wedding/);
-              assert.equal(await p.$eval('.welcome-date',e=>e.textContent),'20 June —');
-              assert.equal(await p.$eval('.welcome-day-title',e=>e.textContent),'the main day of our wedding');
-              assert.equal(await p.$eval('.welcome-venue span',e=>e.textContent),'Alexandrovsky Park, Saint Petersburg');
-              assert.equal(await p.$eval('.welcome-period',e=>e.textContent),'17 to 20 June — a few summer days together: White Nights, walks and get-togethers.');
+              assert.match(await p.$eval('.welcome-text',e=>window.weddingCopySource(e)),/Dear Fredis!/);
+              assert.match(await p.$eval('.welcome-call',e=>window.weddingCopySource(e)),/Join us for our wedding/);
+              assert.equal(await p.$eval('.welcome-date',e=>window.weddingCopySource(e)),'20 June —');
+              assert.equal(await p.$eval('.welcome-day-title',e=>window.weddingCopySource(e)),'the main day of our wedding');
+              assert.equal(await p.$eval('.welcome-venue span',e=>window.weddingCopySource(e)),'Alexandrovsky Park, Saint Petersburg');
+              assert.equal(await p.$eval('.welcome-period',e=>window.weddingCopySource(e)),'17 to 20 June — a few summer days together: White Nights, walks and get-togethers.');
               assert.match(await p.$eval('#guest-rsvp .guest-personal-note',e=>e.innerText),/Fredis/);
               await p.goto('http://127.0.0.1:4178/?guest=plusdemo&lang=ru',{waitUntil:'domcontentloaded'});
               await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
@@ -1304,8 +1304,8 @@ jobs:
               assert.equal(await p.$eval('#guest-rsvp .guest-companion',e=>e.hidden),true);
               await p.goto('http://127.0.0.1:4178/?guest=lyuba&lang=ru',{waitUntil:'domcontentloaded'});
               await p.waitForFunction(()=>document.documentElement.dataset.weddingBoot==='ready'||!document.querySelector('#wedding-boot-style'));
-              assert.match(await p.$eval('.welcome-text',e=>e.innerText),/бабушка Люба/);
-              assert.match(await p.$eval('.welcome-period',e=>e.textContent),/регистрация/);
+              assert.match(await p.$eval('.welcome-text',e=>window.weddingCopySource(e)),/бабушка Люба/);
+              assert.match(await p.$eval('.welcome-period',e=>window.weddingCopySource(e)),/регистрация/);
               await p.$eval('#guest-rsvp input[value=yes]',e=>e.click());
               assert.equal(await p.$eval('#guest-rsvp input[name=event][value="17"]',e=>!e.disabled),true);
               assert.equal(await p.$eval('#guest-rsvp .guest-party',e=>e.hidden),true);
@@ -1322,7 +1322,7 @@ jobs:
                   const min=16;
                   const small=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&!e.closest('svg,script,style,iframe,canvas')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,55),size:getComputedStyle(e).fontSize}));
                   const controls=[...document.querySelectorAll('input,textarea,select,button')].filter(e=>e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<min).map(e=>({tag:e.tagName,size:getComputedStyle(e).fontSize}));
-                  return {text:document.querySelector('.programme-description').innerText.replace(/\u00a0/g,' '),transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),activityCounts:[...document.querySelectorAll('.pd-activity')].map(e=>({name:e.dataset.activity,photos:e.querySelectorAll('.pd-photo img').length})),captions:document.querySelectorAll('.pd-photo figcaption').length,credits:document.querySelectorAll('.pd-photo-credits,.mvp-overview-photo-credits').length,headings:{h3:parseFloat(getComputedStyle(document.querySelector('.programme-description h3')).fontSize),h4:parseFloat(getComputedStyle(document.querySelector('.pd-section h4')).fontSize),h5:parseFloat(getComputedStyle(document.querySelector('.pd-section .pd-item h5')).fontSize)},transportStyle:[...document.querySelectorAll('.pd-transport-card')].map(e=>({background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,iconBorder:getComputedStyle(e.querySelector('.pd-transport-icon')).borderTopWidth})),iconFont:document.fonts.check('30px "Material Symbols Rounded"'),icons:[...document.querySelectorAll('.pd-transport-icon')].map(e=>e.textContent.trim())};
+                  return {text:window.weddingCopySource(document.querySelector('.programme-description')),transport:document.querySelectorAll('.pd-transport-card').length,maps:document.querySelectorAll('.pd-map iframe[src*="yandex.ru/map-widget"]').length,overflow:document.documentElement.scrollWidth>innerWidth,small:[...small,...controls],images:[...document.querySelectorAll('.pd-photo img')].map(i=>({src:i.dataset.photoSource,activity:i.closest('[data-activity]')?.dataset.activity||null})),activityCounts:[...document.querySelectorAll('.pd-activity')].map(e=>({name:e.dataset.activity,photos:e.querySelectorAll('.pd-photo img').length})),captions:document.querySelectorAll('.pd-photo figcaption').length,credits:document.querySelectorAll('.pd-photo-credits,.mvp-overview-photo-credits').length,headings:{h3:parseFloat(getComputedStyle(document.querySelector('.programme-description h3')).fontSize),h4:parseFloat(getComputedStyle(document.querySelector('.pd-section h4')).fontSize),h5:parseFloat(getComputedStyle(document.querySelector('.pd-section .pd-item h5')).fontSize)},transportStyle:[...document.querySelectorAll('.pd-transport-card')].map(e=>({background:getComputedStyle(e).backgroundColor,radius:getComputedStyle(e).borderRadius,iconBorder:getComputedStyle(e.querySelector('.pd-transport-icon')).borderTopWidth})),iconFont:document.fonts.check('30px "Material Symbols Rounded"'),icons:[...document.querySelectorAll('.pd-transport-icon')].map(e=>e.textContent.trim())};
                 });
                 assert.match(detail.text,/Как добраться/,'day '+day+' must explain transport');
                 assert.ok(detail.transport>=3,'day '+day+' must have transport options');
@@ -1354,7 +1354,7 @@ jobs:
                 assert.ok(typeScale.headingRoles.every(([tag,role])=>role===({H3:'h1',H4:'h2',H5:'h3'})[tag]),JSON.stringify(typeScale));
                 const headingRhythm=await p.evaluate(()=>[...document.querySelectorAll('.programme-description h3,.pd-section>h4')].map(e=>{const r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);return {text:e.textContent,fits:[...range.getClientRects()].every(t=>t.left>=r.left-3&&t.right<=r.right+3)}}));
                 assert.ok(headingRhythm.every(e=>e.fits),JSON.stringify(headingRhythm));
-                if(day==='17')assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-section>h4')].some(e=>e.textContent.includes('в\u00a0Марьино'))),'Russian short preposition must stay with the next word');
+                if(day==='17')assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-section>h4')].some(e=>window.weddingCopySource(e,true).includes('в\u00a0Марьино'))),'Russian short preposition must stay with the next word');
                 assert.ok(await p.$eval('.pd-section',e=>parseFloat(getComputedStyle(e).paddingTop)>=52),'larger section spacing');
                 if(day==='17'||day==='18'||day==='19'){
                   const noteStyle=await p.$eval('.pd-note',e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,border:s.borderLeftWidth,radius:s.borderTopRightRadius,padding:s.paddingTop}});

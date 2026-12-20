@@ -210,6 +210,47 @@ try {
  assert.deepEqual(await p.evaluate(q=>{const e=document.getElementById('desktop').contentDocument.querySelector(q);return [e.tagName,e.getAttribute('href')]},oneButton),action);
  await p.select(selector,'');
  console.log('INSPECTOR_H4_AND_NON_HEADING_TEXT_ROLE_OK');
+ // Edit a public-text fragment, not markup or typography. Both viewport
+ // previews use it while the other language and neighboring text stay intact.
+ const copyField='textarea[data-copy-field="0"]',sample='.welcome-call',typedCopy='Новый текст <только текст> & проверка';
+ const getCopy=async(d,q)=>p.evaluate(({d,q})=>{
+   const f=document.getElementById(d),e=f.contentDocument.querySelector(q);
+   const part=f.contentWindow.getWeddingTextFragments(e)[0];
+   return {text:e.textContent,source:part.source,key:part.key,html:e.innerHTML,type:e.dataset.wType};
+ },{d,q});
+ await click('desktop',sample);
+ const original=await getCopy('desktop',sample),otherCopy=await getCopy('mobile','.welcome-period');
+ await p.$eval(copyField,(f,value)=>{f.value=value;f.dispatchEvent(new Event('input',{bubbles:true}))},typedCopy);
+ for(const d of ['desktop','mobile']){
+   const state=await getCopy(d,sample);
+   assert.equal(state.text.trim(),typedCopy);
+   assert.equal(state.type,original.type);
+   assert.match(state.html,/&lt;только текст&gt;/);
+   assert.equal(state.key,original.key);
+ }
+ assert.deepEqual(await getCopy('mobile','.welcome-period'),otherCopy);
+ await p.select('#copy-language','en');await ready(sample);
+ const en=await getCopy('desktop',sample);
+ assert.match(en.key,/~en~/);
+ assert.notEqual(en.text.trim(),typedCopy);
+ await p.select('#copy-language','ru');await ready(sample);
+ assert.equal((await getCopy('mobile',sample)).text.trim(),typedCopy);
+ await click('mobile','.hero-text h1');
+ assert.equal(await p.$$eval('textarea[data-copy-field]',fs=>fs.length),2,'the H0 names use separate editable text runs');
+ const heroStructure=await p.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.hero-text h1').querySelectorAll('span,br').length);
+ await p.$eval(copyField,f=>{f.value='Никита и';f.dispatchEvent(new Event('input',{bubbles:true}))});
+ assert.equal(await p.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.hero-text h1').querySelectorAll('span,br').length),heroStructure);
+ await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
+ await p.click('#save');
+ const contentRequest=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
+ assert.equal(JSON.parse(contentRequest.split('\n')[1]).textContent[original.key].value.trim(),typedCopy);
+ await p.reload({waitUntil:'domcontentloaded'});await ready(sample);
+ assert.equal((await getCopy('desktop',sample)).text.trim(),typedCopy);
+ await click('desktop',sample);
+ await p.$$eval('#fields button',buttons=>buttons.find(b=>b.textContent==='Вернуть исходный текст').click());
+ assert.equal((await getCopy('desktop',sample)).text,original.source);
+ console.log('INSPECTOR_EDIT_COPY_LOCALIZATION_AND_MARKUP_OK');
+
 
 
 
