@@ -633,10 +633,16 @@
       },
       "desktop": {
         "font-size": "88px",
-        "font-family": "\"Great Vibes\",cursive"
+        "font-family": "\"Great Vibes\",cursive",
+        "letter-spacing": "0.015em",
+        "font-weight": "500"
       },
       "mobile": {
-        "font-size": "60px"
+        "font-size": "60px",
+        "font-family": "\"Great Vibes\",cursive",
+        "letter-spacing": "0.035em",
+        "line-height": "0.953",
+        "font-weight": "800"
       },
       "name": "Главный заголовок"
     },
@@ -653,10 +659,10 @@
         "letter-spacing": "-0.02em"
       },
       "desktop": {
-        "font-size": "82px",
+        "font-size": "62px",
         "font-family": "\"Great Vibes\",cursive",
         "font-style": "italic",
-        "font-weight": "500",
+        "font-weight": "400",
         "line-height": "1.12",
         "letter-spacing": "0.015em"
       },
@@ -680,8 +686,8 @@
       "desktop": {
         "font-size": "36px",
         "font-family": "\"Cormorant Garamond\",serif",
-        "font-style": "italic",
-        "font-weight": "400"
+        "font-style": "normal",
+        "font-weight": "900"
       },
       "mobile": {
         "font-size": "32px"
@@ -701,7 +707,11 @@
         "letter-spacing": "0em"
       },
       "desktop": {
-        "font-size": "28px"
+        "font-size": "30px",
+        "font-family": "\"Literata\",serif",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "1.5"
       },
       "mobile": {
         "font-size": "24px"
@@ -1444,5 +1454,11 @@
     "header-fade-alpha-mid": ".68",
     "header-fade-alpha-low": ".46",
     "header-fade-alpha-end": ".12"
+  },
+  "headingRoles": {
+    "index.html~all~id-guest-rsvp.div1.div1.h31": "h2",
+    "index.html~all~id-locations.div2.div2.h21": "h1",
+    "index.html~all~id-guest-rsvp-heading": "h1",
+    "index.html~all~id-program.h21": "h1"
   }
 }
