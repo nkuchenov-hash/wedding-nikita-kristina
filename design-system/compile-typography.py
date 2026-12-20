@@ -79,6 +79,11 @@ css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
+heading_roles=manifest.get('headingRoles',{})
+assert isinstance(heading_roles,dict)
+assert all(isinstance(k,str) and v in ids[:5] for k,v in heading_roles.items())
+js+='const headingRoles='+json.dumps(heading_roles,separators=(',',':'))+';\n'
+
 js+=r"""
 const excluded='svg,script,style,iframe,canvas,template,.material-symbols-rounded,.material-symbols-outlined,.material-icons,.pd-transport-icon,.pd-fact-icon,[aria-hidden="true"]';
 const properties=['font','font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
@@ -91,6 +96,24 @@ function assignLayout(e){
  if(value){if(e.getAttribute('data-w-layout')!==value)e.setAttribute('data-w-layout',value)}
  else if(e.hasAttribute('data-w-layout'))e.removeAttribute('data-w-layout');
 }
+const headingIds=new Set(['h0','h1','h2','h3','h4']);
+let headingDraft=Object.create(null);
+function headingKey(e){
+ const file=document.documentElement.classList.contains('programme-view')?'program.html':(location.pathname.split('/').pop()||'index.html');
+ const panel=e.closest('#programme-panel');
+ const day=panel?.getAttribute('aria-labelledby')?.match(/^programme-tab-(17|18|19|20)$/)?.[1]||'all';
+ const path=[];
+ for(let node=e;node&&node!==document.body;node=node.parentElement){
+   if(/^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(node.id)){
+     path.unshift('id-'+node.id);
+     break;
+   }
+   let n=1;
+   for(let p=node.previousElementSibling;p;p=p.previousElementSibling)if(p.localName===node.localName)n++;
+   path.unshift(node.localName+n);
+ }
+ return file+'~'+day+'~'+path.join('.');
+}
 function assign(e){
  if(!e.matches||e.closest(excluded))return;
  assignLayout(e);
@@ -102,6 +125,13 @@ function assign(e){
  if(!binding&&!e.hasAttribute('data-type')&&(/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)||(tag==='a'&&parent?.closest('h1,h2,h3,h4,h5,h6')))&&parent?.closest('[data-w-type]')){
    role=parent.closest('[data-w-type]').dataset.wType;
  }
+ if(/^h[1-6]$/.test(tag)&&headingIds.has(role)&&component!=='hero.names'){
+   const key=headingKey(e);
+   if(e.dataset.wHeadingKey!==key)e.dataset.wHeadingKey=key;
+   if(e.dataset.wHeadingDefault!==role)e.dataset.wHeadingDefault=role;
+   const choice=Object.hasOwn(headingDraft,key)?headingDraft[key]:headingRoles[key];
+   if(headingIds.has(choice))role=choice;
+ }else if(e.hasAttribute('data-w-heading-key')){e.removeAttribute('data-w-heading-key');e.removeAttribute('data-w-heading-default');}
  if(!role){if(e.hasAttribute('data-w-type'))e.removeAttribute('data-w-type');if(e.hasAttribute('data-w-component'))e.removeAttribute('data-w-component');return}
  if(e.dataset.wType!==role)e.dataset.wType=role;
  if(component&&e.dataset.wComponent!==component)e.dataset.wComponent=component;
@@ -120,6 +150,8 @@ function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
 new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData'||(r.type==='attributes'&&(r.attributeName==='class'||r.attributeName==='style'))))schedule()}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']});
 window.refreshWeddingTypography=refresh;
+window.previewWeddingHeadingRoles=draft=>{headingDraft=draft||Object.create(null);refresh()};
+
 })();
 """
 (out/'typography-bindings.js').write_text(js)

@@ -81,7 +81,7 @@ try {
    if(r.file==='program.html'||r.file==='day-17.html')await p.waitForSelector('.programme-detail .pd-section',{visible:true,timeout:20000});
    await p.evaluate(()=>document.fonts.ready);
    await verifyPaintedFonts(p,`${width} ${r.file}?${r.query}`);
-   const report=await p.evaluate(({roles,nav})=>{
+   const report=await p.evaluate(({roles,nav,headingRoles})=>{
     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none';
     const sections=[...document.querySelectorAll('[data-w-layout~=section]')].filter(visible);
     const token=()=>getComputedStyle(document.documentElement).getPropertyValue('--w-space-section').trim();
@@ -97,15 +97,20 @@ try {
     const samples=[...document.querySelectorAll('[data-ui]')].map(e=>{
       const c=getComputedStyle(e),cs=e.dataset.ui;return [cs,c.backgroundColor,c.borderRadius,cs==='card'?null:c.minHeight];
     });
-    const dates=[...document.querySelectorAll('.day-copy h3')].filter(visible).map(e=>({role:e.dataset.wType,font:getComputedStyle(e).fontFamily}));
-    return {sections:sections.length,before,after,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,overflow:document.documentElement.scrollWidth>innerWidth+1};
-   },{roles:manifest.typography.map(x=>x.id),nav:manifest.navigationMinimum});
+    const headings=[...document.querySelectorAll('[data-w-heading-key]')];
+    const roleKeys=headings.map(e=>e.dataset.wHeadingKey);
+    const headingErrors=headings.filter(e=>e.dataset.wType!==(headingRoles[e.dataset.wHeadingKey]||e.dataset.wHeadingDefault)).map(e=>e.dataset.wHeadingKey);
+    const dates=[...document.querySelectorAll('.day-copy h3')].filter(e=>visible(e)&&!headingRoles[e.dataset.wHeadingKey]).map(e=>({role:e.dataset.wType,font:getComputedStyle(e).fontFamily}));
+    return {sections:sections.length,before,after,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
+   },{roles:manifest.typography.map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{}});
    console.log('CANONICAL_PAGE',width,r.file,r.query,JSON.stringify(report));
    assert.ok(report.sections>0&&report.typed>0,JSON.stringify(report));
    for(const a of [report.before,report.after])assert.ok(a.values.every(x=>x[0]===a.token&&x[1]===a.token),JSON.stringify(report));
    assert.equal(report.after.token,'93px');
    assert.deepEqual(report.errors,[],JSON.stringify(report));
    assert.deepEqual(report.unbound,[],JSON.stringify(report));
+   assert.deepEqual(report.headingErrors,[],JSON.stringify(report));
+   assert.equal(report.duplicateHeadingKeys,0,JSON.stringify(report));
    assert.ok(report.dates.every(x=>x.role==='h4'&&x.font.startsWith('"Cormorant Garamond"')),JSON.stringify(report.dates));
    if(r.file===fixture){
     assert.deepEqual(report.samples,[

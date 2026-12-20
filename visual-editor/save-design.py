@@ -70,6 +70,17 @@ def merge(data):
                     assert k not in type_props and not is_spacing(k),'Typography and spacing must be edited via shared roles'
                     stored.setdefault(id,{}).setdefault(d,{})[k]=validate(k,v)
                 count+=1
+    # Assign only named system roles to canonical heading identities, never arbitrary selectors/CSS.
+    heading_changes=data.get('headingRoles',{})
+    assert isinstance(heading_changes,dict) and len(heading_changes)<=160
+    if heading_changes:
+        saved=manifest.setdefault('headingRoles',{})
+        for key,role in heading_changes.items():
+            assert len(key)<=512 and re.fullmatch(r'[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+',key),key
+            assert role is None or (isinstance(role,str) and re.fullmatch(r'h[0-4]',role)),role
+            if role is None:saved.pop(key,None)
+            else:saved[key]=role
+            count+=1
     assert count>0
     # Compile before writing either file, so an invalid update cannot leave a partial result.
     def rules(d):
