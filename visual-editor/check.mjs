@@ -7,7 +7,12 @@ try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
  await p.goto(process.env.EDITOR_URL||'https://nikitakristina.ru/mvp/editor/index.html',{waitUntil:'domcontentloaded'});
- const ready=async(q)=>{await p.waitForFunction(q=>['desktop','mobile'].every(d=>{const doc=document.getElementById(d).contentDocument;return doc?.documentElement?.dataset.visualEditorReady==='true'&&doc.documentElement.dataset.wTypographyReady==='true'&&doc.querySelector(q)}),{timeout:45000},q);await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))})};
+ let defaultChecks=true;
+ const ready=async(q)=>{await p.waitForFunction(q=>['desktop','mobile'].every(d=>{const doc=document.getElementById(d).contentDocument;return doc?.documentElement?.dataset.visualEditorReady==='true'&&doc.documentElement.dataset.wTypographyReady==='true'&&doc.querySelector(q)}),{timeout:45000},q);await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))});if(defaultChecks)await p.evaluate(()=>{
+   const registry=JSON.parse(document.getElementById('wedding-registry').textContent);
+   const reset=Object.fromEntries(Object.keys(registry.headingRoles||{}).map(k=>[k,null]));
+   for(const d of ['desktop','mobile'])document.getElementById(d).contentWindow.previewWeddingHeadingRoles(reset);
+ })};
  const click=async(d,q)=>{await p.evaluate(({d,q})=>{const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);e.scrollIntoView({block:'center',behavior:'instant'});e.click()},{d,q})};
  const read=async(d,q)=>p.evaluate(({d,q})=>{const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q),c=doc.defaultView.getComputedStyle(e);return {role:e.dataset.wType,family:c.fontFamily,weight:c.fontWeight,size:c.fontSize,style:c.fontStyle,line:c.lineHeight}},{d,q});
  await ready('.hero-text h1');
@@ -106,6 +111,41 @@ try {
    'font-family':'"Cormorant Garamond",serif','font-style':'italic','font-weight':'400'
  });
  console.log('SHARED_EDITORIAL_FONT_PRESET_OK');
+ // Verify independent heading assignments without touching guest HTML or global role tokens.
+ defaultChecks=false;
+ await p.select('#page','home');await ready('.welcome h2');
+ const selector='#heading-role-select',query='.welcome h2',other='.program>h2';
+ const before=await Promise.all(['desktop','mobile'].map(d=>read(d,other)));
+ const key=await p.evaluate(q=>document.getElementById('desktop').contentDocument.querySelector(q).dataset.wHeadingKey,query);
+ assert.ok(key?.startsWith('index.html~all~'));
+ await click('desktop',query);
+ const base=await read('mobile',query),newRole=base.role==='h3'?'h4':'h3';
+ await p.select(selector,newRole);
+ for(const d of ['desktop','mobile']){
+   const state=await p.evaluate(({d,query,newRole})=>{
+     const doc=document.getElementById(d).contentDocument,e=doc.querySelector(query),css=doc.defaultView.getComputedStyle(e);
+     return {tag:e.tagName,role:e.dataset.wType,size:css.fontSize,token:css.getPropertyValue('--w-type-'+newRole+'-font-size').trim()};
+   },{d,query,newRole});
+   assert.deepEqual(state,{tag:'H2',role:newRole,size:state.token,token:state.token});
+ }
+ assert.deepEqual(await Promise.all(['desktop','mobile'].map(d=>read(d,other))),before);
+ await p.select('#page','petersburg-guide.html');await ready('.guide-section-title');
+ const siblingBefore=await read('mobile','.guide-section-title'); // one separate section
+ const guideTitle=await read('desktop','.guide-hero h1');
+ await click('desktop','.guide-hero h1');await p.select(selector,guideTitle.role==='h4'?'h3':'h4');
+ assert.deepEqual(await read('mobile','.guide-section-title'),siblingBefore);
+ await p.select('#page','home');await ready(query);
+ assert.equal((await read('mobile',query)).role,newRole);
+ assert.equal((await read('desktop','.hero-text h1')).role,'h0');
+ await p.click('#save');
+ const assignment=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
+ assert.equal(JSON.parse(assignment.split('\n')[1]).headingRoles[key],newRole);
+ await p.reload({waitUntil:'domcontentloaded'});await ready(query);
+ assert.equal((await read('desktop',query)).role,newRole);
+ await click('desktop',query);await p.select(selector,'');
+ assert.equal((await read('desktop',query)).role,'h2');
+ console.log('HEADING_ROLE_ASSIGNMENT_OK');
+
 
 }finally{await b.close()}
 
