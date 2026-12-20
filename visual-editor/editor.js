@@ -46,6 +46,17 @@ function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),
 const cardSelector='.day-shell,.guide-card,.pd-activity,.pd-transport-card,.pd-fact,.pd-item,[data-ui="card"]';
 const ownText=e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim());
 const containerStyles=styles.filter(s=>s.container);
+const photoBlocks='figure,.photo-shell,.photo-frame,.day-photo,.welcome-collage,.pd-photo,.pd-activity-photos,.guide-hero';
+function layoutParent(e){
+ let p=e.parentElement;
+ while(p&&p!==e.ownerDocument.body){
+   const display=p.ownerDocument.defaultView.getComputedStyle(p).display;
+   if(p.localName!=='picture'&&display!=='contents'&&display!=='none')return p;
+   p=p.parentElement;
+ }
+ return null;
+}
+
 function containerStyle(e){return containerStyles.find(s=>s.selectors.some(q=>e.matches(q)))||null}
 function domAddress(e){
  const parts=[];
@@ -57,6 +68,9 @@ function domAddress(e){
  return 'body>'+parts.join('>');
 }
 function selectionFor(e,kind,extra={}){return {el:e,kind,address:domAddress(e),...extra}}
+function blockSelection(e,photo=false){
+ return selectionFor(e,'container',{style:containerStyle(e),label:photo||e.matches(photoBlocks)?'Блок изображения':'Контейнер'});
+}
 function cardSelection(e){return selectionFor(e,'card',{style:containerStyle(e)||containerStyle(e.querySelector(':scope > .day')||e)})}
 function imageLabel(e){
  if(e.matches('img')){
@@ -82,11 +96,13 @@ function identify(el){
      return selectionFor(typed,'text',{style:component?.typography?component:null,role,headingKey:typed.dataset.wHeadingKey});
    }
  }
+ const photo=el.closest(photoBlocks);
+ if(photo&&(!card||card.contains(photo)))return blockSelection(photo,true);
  if(card)return cardSelection(card);
  // Real CSS background images can be inspected without treating gradients as pictures.
  if(/(?:url|image-set)\(/.test(el.ownerDocument.defaultView.getComputedStyle(el).backgroundImage))return selectionFor(el,'background');
  for(let n=el;n&&n!==el.ownerDocument.body;n=n.parentElement){
-   const style=containerStyle(n);if(style)return selectionFor(n,'container',{style});
+   const style=containerStyle(n);if(style)return blockSelection(n);
  }
  return null;
 }
@@ -130,7 +146,7 @@ function load(p){page=p;$('page').value=p;selected?.el?.removeAttribute('data-ed
 window.showWeddingPage=(path,day,hash)=>{const file=new URL(path,location.href).pathname.split('/').pop();load(discovered.some(x=>x.file===file&&!['index.html','program.html','day-17.html'].includes(file))?file:path.includes('program')?(day||'20'):hash?.includes('rsvp')?'rsvp':'home')};
 window.syncWeddingDay=(day,source)=>{if(page===day)return;if(selected?.el?.closest('#programme-panel')){selected.el.removeAttribute('data-editor-selected');selected=null;renderSelection()}page=day;$('page').value=day;for(const d of devs){const w=frame(d).contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}};
 function pick(found,d){selected?.el?.removeAttribute('data-editor-selected');selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
-function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
+function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card'||selected.kind==='container')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
 const typography=[['font-family','Шрифт','font'],['font-size','Размер, px','px'],['font-weight','Насыщенность','weight'],['font-style','Начертание','style'],['line-height','Межстрочный, %','line'],['letter-spacing','Межбуквенный, em','em']];
 const layout=[['color','Цвет текста','color'],['text-align','Выравнивание','align'],['max-width','Макс. ширина','max'],['background-color','Фон','color'],['border-radius','Скругление','px0'],['opacity','Прозрачность, %','opacity']];
 function rgbHex(v){const m=v.match(/[\d.]+/g);return m&&m.length>=3?'#'+m.slice(0,3).map(n=>Math.round(+n).toString(16).padStart(2,'0')).join(''):'#000000'}
@@ -165,14 +181,33 @@ function sectionActual(d){
  const values=els.map(e=>{const c=doc.defaultView.getComputedStyle(e);return c.paddingTop===c.paddingBottom?c.paddingTop:c.paddingTop+' / '+c.paddingBottom});
  return 'Факт: '+[...new Set(values)].join(' · ')+' · разделов: '+values.length+(values.every(v=>v===expectedSpacing('section',d))?'':' · расхождение');
 }
+function layoutMeasurements(e,fields){
+ const css=e.ownerDocument.defaultView.getComputedStyle(e),box=document.createElement('fieldset');
+ box.className='group';box.id='inspector-layout-measurements';
+ box.innerHTML='<legend>Фактические отступы</legend>';
+ const dl=document.createElement('dl');
+ const row=(name,prop)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=css.getPropertyValue(prop).trim()||'—';dd.dataset.layoutMeasure=prop;dl.append(dt,dd)};
+ for(const [group,prop] of [['Внутренний','padding'],['Внешний','margin']]){
+   for(const [side,id] of [['сверху','top'],['справа','right'],['снизу','bottom'],['слева','left']])row(group+' '+side,prop+'-'+id);
+ }
+ if(/(?:grid|flex)/.test(css.display)){row('Между рядами','row-gap');row('Между колонками','column-gap')}
+ box.append(dl);fields.append(box);
+}
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
 const s=selected.style,e=matchTarget()||selected.el,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
-const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':'Текст сайта';
-const label=media||selected.kind==='card'?kindLabel:role?role.label+' · '+role.name:s.label;
+const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
+const label=media||selected.kind==='card'||selected.kind==='container'?kindLabel:role?role.label+' · '+role.name:(s?.label||kindLabel);
 const txt=(media?imageLabel(e):(e.innerText||e.textContent||e.getAttribute('aria-label')||e.tagName)).trim().replace(/\s+/g,' ').slice(0,100);
 host.innerHTML='<div class="crumb">'+esc(s?s.component.label+' / '+s.label:kindLabel)+(role?' / '+esc(role.label):'')+'</div><h2>'+esc(label)+'</h2><p>'+esc(role?.description||s?.description||'')+'</p><div class="selected-text">'+esc(txt)+'</div>';
 $('controls').hidden=false;$('open-style').hidden=!role;$('reset-style').hidden=!role&&!s;
 document.querySelectorAll('[data-target]').forEach(b=>b.classList.toggle('active',b.dataset.target===target));
+const layoutNode=selected.kind==='background'?e:layoutParent(e);
+if(layoutNode&&(media||selected.kind==='container'||selected.kind==='card')){
+ const parentButton=document.createElement('button');parentButton.type='button';parentButton.id='inspector-select-image-block';
+ parentButton.textContent=media?'Выбрать блок изображения':'Выбрать внешний блок';
+ parentButton.onclick=()=>pick(!media&&layoutNode.matches(cardSelector)?cardSelection(layoutNode):blockSelection(layoutNode,media),target);fields.append(parentButton);
+}
+if(selected.kind==='container'||selected.kind==='card')layoutMeasurements(e,fields);
 const enclosingCard=e.closest(cardSelector);
 if(enclosingCard&&selected.kind!=='card'){
  const button=document.createElement('button');button.type='button';button.id='inspector-select-card';button.textContent='Выбрать карточку';button.onclick=()=>pick(cardSelection(enclosingCard),target);fields.append(button);
@@ -238,7 +273,10 @@ if(selected.headingKey){
  const note=document.createElement('p');note.className='usage-note';note.textContent='Только этот элемент, на обоих экранах. Размер, шрифт и интервалы берутся из общего стиля.';fields.append(note);
 }
 if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Изменения применяются ко всем элементам этого стиля на всех страницах.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const c=computed(e);detail.textContent='CSS браузера: '+c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
-const bound=spacingBindings.filter(b=>{try{return e.matches(b.selector)}catch{return false}});if(bound.length){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>Отступы · общая система</legend>';for(const b of bound)for(const [prop,id] of Object.entries(b.properties)){const t=spacingById[id];if(!t)continue;const line=document.createElement('button');line.type='button';const actual=measuredSpacing(e,prop),expected=expectedSpacing(id,target);line.textContent=prop+' · '+t.label+' · Факт: '+actual+(actual!==expected?' (задано: '+expected+')':'');line.onclick=()=>{showMode('system');requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}))};box.append(line)}fields.append(box)}
+const bound=spacingBindings.filter(b=>{try{return e.matches(b.selector)}catch{return false}});if(bound.length){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>Отступы · общая система</legend>';for(const b of bound)for(const [prop,id] of Object.entries(b.properties)){const t=spacingById[id];if(!t)continue;const line=document.createElement('button');line.type='button';line.dataset.spacingRole=id;const actual=measuredSpacing(e,prop),expected=expectedSpacing(id,target);line.textContent=prop+' · '+t.label+' · Факт: '+actual+(actual!==expected?' (задано: '+expected+')':'');line.onclick=()=>{showMode('system');requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}))};box.append(line)}fields.append(box)}
+if(!bound.length&&(selected.kind==='container'||selected.kind==='card')){
+ const note=document.createElement('p');note.className='usage-note';note.textContent='У этого блока нет отдельной привязки отступов. Выше показаны значения браузера. Настройки секции можно найти во внешнем блоке.';fields.append(note);
+}
 if(s){const detail=document.createElement('details');detail.open=!!s.container;detail.className='group';detail.innerHTML='<summary>Компонент · оформление</summary>';for(const f of layout)addField(detail,f,computed(e));fields.append(detail)}
 const visual=Object.entries(registry.visualTokens||{}).filter(([id])=>/^(page-|header-|card-|field-|action-|nav-)/.test(id));
 if(visual.length){const detail=document.createElement('details');detail.className='group';detail.innerHTML='<summary>Общие токены оформления</summary>';const list=document.createElement('dl');const css=e.ownerDocument.defaultView.getComputedStyle(e);for(const [id,value] of visual){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=id;dd.textContent=css.getPropertyValue('--w-ui-'+id).trim()||value;list.append(dt,dd)}detail.append(list);fields.append(detail)}

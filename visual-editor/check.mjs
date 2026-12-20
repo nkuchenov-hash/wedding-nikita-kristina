@@ -250,6 +250,33 @@ try {
  await p.$$eval('#fields button',buttons=>buttons.find(b=>b.textContent==='Вернуть исходный текст').click());
  assert.equal((await getCopy('desktop',sample)).text,original.source);
  console.log('INSPECTOR_EDIT_COPY_LOCALIZATION_AND_MARKUP_OK');
+ // Photo selection must reach the actual wrapper (and then its card/section),
+ // show computed box metrics, and link only genuinely bound spacing tokens.
+ await p.select('#page','home');await ready('.day-photo img');
+ for(const d of ['desktop','mobile']){
+   await hit(d,'.day-shell:nth-child(2) .day-photo img',/Изображение/);
+   await p.$eval('#inspector-select-image-block',e=>e.click());
+   assert.equal(await p.$eval('#selection h2',e=>e.textContent),'Блок изображения');
+   const actual=await p.evaluate(d=>{
+     const doc=document.getElementById(d).contentDocument,e=doc.querySelector('.day-shell:nth-child(2) .day-photo');
+     return {selected:e.hasAttribute('data-editor-selected'),padding:doc.defaultView.getComputedStyle(e).paddingTop,margin:doc.defaultView.getComputedStyle(e).marginTop};
+   },d);
+   assert.ok(actual.selected);
+   assert.equal(await p.$eval('[data-layout-measure="padding-top"]',e=>e.textContent),actual.padding);
+   assert.equal(await p.$eval('[data-layout-measure="margin-top"]',e=>e.textContent),actual.margin);
+   await p.$eval('#inspector-select-image-block',e=>e.click());
+   assert.equal(await p.evaluate(d=>document.getElementById(d).contentDocument.querySelector('.day-shell:nth-child(2) > .day').hasAttribute('data-editor-selected'),d),true);
+ }
+ await p.select('#page','petersburg-guide.html');await ready('.guide-card img');
+ await hit('desktop','.guide-card img',/Изображение/);
+ await p.$eval('#inspector-select-image-block',e=>e.click());
+ assert.equal(await p.evaluate(()=>document.getElementById('desktop').contentDocument.querySelector('.guide-card figure').hasAttribute('data-editor-selected')),true);
+ assert.match(await p.$eval('[data-spacing-role="none"]',e=>e.textContent),/Факт:/);
+ await p.$eval('[data-spacing-role="none"]',e=>e.click());
+ assert.equal(await p.$eval('#system-view',e=>e.hidden),false);
+ assert.ok(await p.$('#space-none'));
+ console.log('INSPECTOR_PHOTO_CONTAINER_AND_REAL_SPACING_OK');
+
 
 
 

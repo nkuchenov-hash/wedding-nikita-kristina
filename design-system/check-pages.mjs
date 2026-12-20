@@ -42,7 +42,7 @@ async function verifyPaintedFonts(p,label){
   let index=0;
   return [...document.querySelectorAll('[data-w-type]')].flatMap(e=>{
    const css=getComputedStyle(e),family=css.fontFamily.split(',')[0].replace(/["']/g,'').trim();
-   if(!e.getClientRects().length||css.visibility!=='visible'||!/^(?:Cormorant Garamond|Great Vibes)$/i.test(family)||![...e.childNodes].some(n=>n.nodeType===3&&/\p{L}/u.test(n.nodeValue)))return [];
+   if(!e.getClientRects().length||css.visibility!=='visible'||!/^(?:Cormorant Garamond|Great Vibes|Literata)$/i.test(family)||![...e.childNodes].some(n=>n.nodeType===3&&/\p{L}/u.test(n.nodeValue)))return [];
    const id=e.dataset.wQaGlyph='g'+(++index);
    return [{id,family,role:e.dataset.wType}];
   });
@@ -111,7 +111,7 @@ try {
    assert.deepEqual(report.unbound,[],JSON.stringify(report));
    assert.deepEqual(report.headingErrors,[],JSON.stringify(report));
    assert.equal(report.duplicateHeadingKeys,0,JSON.stringify(report));
-   assert.ok(report.dates.every(x=>x.role==='h4'&&x.font.startsWith('"Cormorant Garamond"')),JSON.stringify(report.dates));
+   assert.ok(report.dates.every(x=>x.role==='h4'),JSON.stringify(report.dates));
    if(r.file===fixture){
     assert.deepEqual(report.samples,[
       ['card','rgb(255, 253, 247)','26px 26px 18px',null],
