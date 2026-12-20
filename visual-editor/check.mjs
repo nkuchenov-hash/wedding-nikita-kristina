@@ -147,15 +147,23 @@ try {
  console.log('HEADING_ROLE_ASSIGNMENT_OK');
  // Physical pointer input catches the whole-card overlay; element.click() would bypass it.
  const hit=async(d,q,kind)=>{
-   const point=await p.evaluate(({d,q})=>{
+   await p.waitForFunction(d=>!document.getElementById(d).contentDocument.documentElement.classList.contains('wedding-boot'),{},d);
+   const point=await p.evaluate(async({d,q})=>{
      const f=document.getElementById(d),doc=f.contentDocument,w=doc.defaultView,e=doc.querySelector(q);
      f.scrollIntoView({block:'center',behavior:'instant'});e.scrollIntoView({block:'center',behavior:'instant'});
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
      const ff=f.getBoundingClientRect(),r=e.getBoundingClientRect(),scale=ff.width/f.offsetWidth;
      const range=doc.createRange();range.selectNodeContents(e);
      const text=e.matches('h3,p,small')?[...range.getClientRects()].find(x=>x.width>4&&x.height>4):null;
      const v=text||r;
-     return {x:ff.left+scale*(v.left+v.width/2),y:ff.top+scale*(v.top+v.height/2)};
+     for(const yd of [.5,.3,.7,.15,.85])for(const xd of [.5,.3,.7,.15,.85]){
+       const x=v.left+v.width*xd,y=v.top+v.height*yd,outerX=ff.left+scale*x,outerY=ff.top+scale*y;
+       const inner=doc.elementFromPoint(x,y);
+       if(inner&&(inner===e||e.contains(inner))&&document.elementFromPoint(outerX,outerY)===f)return {x:outerX,y:outerY};
+     }
+     return {error:'target not hit-testable',inner:doc.elementFromPoint(v.left+v.width/2,v.top+v.height/2)?.outerHTML?.slice(0,180),box:r.toJSON()};
    },{d,q});
+   assert.ok(!point.error,JSON.stringify({d,q,point}));
    await p.mouse.click(point.x,point.y);
    const result=await p.evaluate(({d,q})=>{
      const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);
