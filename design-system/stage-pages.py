@@ -42,6 +42,12 @@ if phase=='discover':
     (root/'site-pages.json').write_text(json.dumps(pages,ensure_ascii=False,indent=2))
 elif phase=='bind':
     pages=json.loads((root/'site-pages.json').read_text())
+    # Match the editor's revision so a warm browser cannot reuse the previous
+    # typography tokens or element bindings after an owner's approved save.
+    version=root/'version.json'
+    rev=json.loads(version.read_text()).get('revision','') if version.exists() else ''
+    assert not rev or re.fullmatch(r'[0-9a-f]{12,40}',rev), 'Invalid release revision'
+    query='?v='+rev if rev else ''
     for entry in pages:
         p=root/entry['file'];s=p.read_text()
         # A redirect is still inventoried and browser-checked at its destination.
@@ -72,7 +78,7 @@ elif phase=='bind':
         if entry['kind']=='standard':
             s=re.sub(r'<link\b(?=[^>]*\bhref=["\']navigation-shared\.css(?:\?[^"\']*)?["\'])[^>]*>','',s,flags=re.I)
             s=re.sub(r'</head>',lambda _:'<link rel="stylesheet" href="navigation-shared.css"></head>',s,count=1,flags=re.I)
-        assets='<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css"><script defer src="typography-bindings.js"></script>'
+        assets=f'<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css{query}"><script defer src="typography-bindings.js{query}"></script>'
         s,n=re.subn(r'</head>',lambda _:assets+'</head>',s,count=1,flags=re.I);assert n==1,p
         p.write_text(s)
     manifest=json.loads((root/'components.json').read_text());manifest['sitePages']=pages
