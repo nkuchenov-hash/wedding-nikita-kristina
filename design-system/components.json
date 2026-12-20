@@ -221,55 +221,28 @@
           "typography": "h2"
         },
         {
-          "id": "schedule.date.desktop",
-          "label": "Дата карточки — десктоп",
-          "selectors": [
-            "html.w-desktop-cards .day-copy h3"
-          ],
-          "description": "Дата события — вторичный акцент, меньше названия",
-          "typography": "h4"
-        },
-        {
           "id": "schedule.date",
           "label": "Дата карточки",
           "selectors": [
-            "html:not(.w-desktop-cards) .day-copy h3"
+            ".day-copy h3"
           ],
-          "description": "Дата события — вторичный акцент, меньше названия",
-          "typography": "body"
-        },
-        {
-          "id": "schedule.title.desktop",
-          "label": "Название события — десктоп",
-          "selectors": [
-            "html.w-desktop-cards .day-copy p"
-          ],
-          "description": "Регистрация, белые ночи, отдых, торжество",
-          "typography": "h3"
+          "description": "Дата карточки программы: H4 на телефоне и компьютере, один шрифт и шкала H4.",
+          "typography": "h4"
         },
         {
           "id": "schedule.title",
           "label": "Название события",
           "selectors": [
-            "html:not(.w-desktop-cards) .day-copy p"
+            ".day-copy p"
           ],
           "description": "Регистрация, белые ночи, отдых, торжество",
-          "typography": "h4"
-        },
-        {
-          "id": "schedule.place.desktop",
-          "label": "Место события — десктоп",
-          "selectors": [
-            "html.w-desktop-cards .day-copy small"
-          ],
-          "description": "Место под названием события",
-          "typography": "body"
+          "typography": "h3"
         },
         {
           "id": "schedule.place",
           "label": "Место события",
           "selectors": [
-            "html:not(.w-desktop-cards) .day-copy small"
+            ".day-copy small"
           ],
           "description": "Место под названием события",
           "typography": "caption"
@@ -908,6 +881,13 @@
       "description": "Внутренние отступы интерактивных элементов",
       "desktop": 12,
       "mobile": 12
+    },
+    {
+      "id": "tabs-compact-gap",
+      "label": "Мобильные вкладки",
+      "description": "Расстояние между соседними ячейками программы",
+      "desktop": 8,
+      "mobile": 2
     }
   ],
   "spacingBindings": [
@@ -1055,12 +1035,6 @@
       }
     },
     {
-      "selector": ".programme-detail .pd-hero",
-      "properties": {
-        "margin-bottom": "group"
-      }
-    },
-    {
       "selector": ".hero .programme-tabs",
       "properties": {
         "margin-top": "md",
@@ -1123,12 +1097,6 @@
       "properties": {
         "row-gap": "group",
         "column-gap": "xl"
-      }
-    },
-    {
-      "selector": ".programme-detail .pd-activity > p",
-      "properties": {
-        "margin-bottom": "none"
       }
     },
     {
@@ -1386,25 +1354,6 @@
       }
     }
   ],
-  "typographyModifiers": [
-    {
-      "id": "editorial-italic",
-      "class": "w-editorial-italic",
-      "description": "Редакционный курсив без отдельного размера шрифта",
-      "properties": {
-        "font-style": "italic",
-        "font-weight": "400"
-      }
-    },
-    {
-      "id": "overline",
-      "class": "w-overline",
-      "description": "Разреженная надпись над заголовком",
-      "properties": {
-        "letter-spacing": "0.22em"
-      }
-    }
-  ],
   "layoutRoles": [
     {
       "id": "section",
@@ -1436,5 +1385,50 @@
     "value": 18,
     "compactValue": 16,
     "compactSelector": "html body :is(.wedding-bottom-nav,.programme-tabs,.pd-sticky-tabs)[data-nav-fit=\"16\"] :is(a,button),html.programme-view body .pd-sticky-content[data-nav-fit=\"16\"] :is(.pd-sticky-kicker,.pd-sticky-day)"
+  },
+  "visualTokens": {
+    "page-background": "#f7f4eb",
+    "page-ink": "#304536",
+    "focus-ring": "#63855a",
+    "header-background": "#304937",
+    "header-ink": "#fffaf0",
+    "card-background": "#fffdf7",
+    "card-border": "#d5dacb",
+    "card-radius": "26px 26px 18px 26px",
+    "card-muted-background": "#e8eddf",
+    "caption-ink": "#53634d",
+    "separator": "#cbd0bd",
+    "secondary-background": "#fffdf6",
+    "secondary-border": "#aeb8a1",
+    "secondary-radius": "22px",
+    "field-background": "#fffaf0",
+    "field-border": "#879278",
+    "field-ink": "#34432b",
+    "field-radius": "8px",
+    "field-min-height": "44px",
+    "action-background": "#34482f",
+    "action-ink": "#fffaf0",
+    "action-radius": "30px",
+    "action-min-height": "54px",
+    "nav-background": "rgba(249,246,237,.88)",
+    "nav-ink": "#34452c",
+    "nav-highlight": "rgba(117,139,88,.32)",
+    "nav-radius": "999px",
+    "nav-item-min-height": "44px",
+    "nav-blur": "12px",
+    "nav-bottom": "8px",
+    "nav-mark-home": "68% 32% 57% 43% / 62% 48% 52% 38%",
+    "nav-mark-programme": "30% 70% 38% 62% / 54% 37% 63% 46%",
+    "nav-mark-rsvp": "43% 57% 72% 28% / 34% 64% 36% 66%",
+    "nav-mark-guide": "76% 24% 40% 60% / 46% 65% 35% 54%",
+    "guide-intro-max": "700px",
+    "guide-art-max": "760px",
+    "header-fade-size": "28px",
+    "header-fade-blur": "6px",
+    "header-fade-color": "38 53 17",
+    "header-fade-alpha-start": ".72",
+    "header-fade-alpha-mid": ".68",
+    "header-fade-alpha-low": ".46",
+    "header-fade-alpha-end": ".12"
   }
 }

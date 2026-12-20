@@ -22,21 +22,19 @@ def tokens(device):
     return ':root{\n'+''.join('  --w-type-'+r['id']+'-'+k+':'+values(r,device)[k]+';\n' for r in roles for k in keys)+'}\n'
 # All roles use the same six properties. Components supply only role bindings.
 css='/* Generated from design-system/components.json. Do not edit. */\n'
+visual=manifest['visualTokens']
+assert all(isinstance(v,str) and not any(ch in v for ch in ';{}\n') for v in visual.values())
+css+=':root{'+''.join('--w-ui-'+k+':'+v+';' for k,v in visual.items())+'}\n'
 css+=tokens('desktop')+'@media(max-width:700px){\n'+tokens('mobile')+'}\n'
 css+='@layer weddingGlobalTypography{\n'
 for r in roles:
     rid=r['id']
     css+='[data-w-type="'+rid+'"]{'+''.join(k+':'+('var(--w-type-'+rid+'-'+k+')')+'!important;' for k in keys)+'}\n'
-css+='.welcome-before strong[data-w-type]{font-weight:700!important;}\n'
 nav=manifest['navigationMinimum']
 css+=':root{--w-type-nav:'+str(nav['value'])+'px;--w-type-nav-compact:'+str(nav['compactValue'])+'px;}\n'
 css+=nav['selector']+'{font-size:max(var(--w-type-nav),var(--w-type-button-font-size))!important;}\n'
 css+='@media(max-width:700px){'+nav['compactSelector']+'{font-size:var(--w-type-nav-compact)!important;}}\n'
 
-for modifier in manifest.get('typographyModifiers',[]):
-    assert modifier['class'].startswith('w-')
-    assert set(modifier['properties']) <= {'font-style','font-weight','letter-spacing'}
-    css+='[data-w-type].'+modifier['class']+'{'+''.join(k+':'+v+'!important;' for k,v in modifier['properties'].items())+'}\n'
 css+='[data-w-type]:is(h1,h2,h3,h4,h5,h6){text-wrap:balance;overflow-wrap:anywhere;-webkit-text-stroke:0!important;text-shadow:none!important;font-synthesis:none!important;}\n'
 css+='}\n'
 # Shared responsive layout spacing. Components reference roles, never private values.
@@ -50,7 +48,15 @@ def spacing_tokens(device):
     return ':root{\n'+''.join('  --w-space-'+r['id']+':'+str(r[device])+'px;\n' for r in spacing)+'}\n'
 css+=spacing_tokens('desktop')+'@media(max-width:700px){\n'+spacing_tokens('mobile')+'}\n'
 css+=':root{--w-layout-content-max:'+str(manifest['layoutDimensions']['contentMax'])+'px;--w-layout-reading-max:'+str(manifest['layoutDimensions']['readingMax'])+'px;}\n'
-css+='html[data-w-page-kind="standard"] body{margin:0;background:#f7f4eb;color:#304536;font-family:var(--w-type-body-font-family);font-size:var(--w-type-body-font-size);line-height:var(--w-type-body-line-height)}\n'
+css+='html[data-w-page-kind="standard"] body{margin:0;background:var(--w-ui-page-background);color:var(--w-ui-page-ink);font-family:var(--w-type-body-font-family);font-size:var(--w-type-body-font-size);line-height:var(--w-type-body-line-height)}\n'
+css+=r'''
+html[data-w-page-kind="standard"] body>header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--w-ui-header-background);color:var(--w-ui-header-ink)}
+html[data-w-page-kind="standard"] body>header:empty{display:none}
+html[data-w-page-kind="standard"] :focus-visible{outline:2px solid var(--w-ui-focus-ring);outline-offset:var(--w-space-xs)}
+[data-ui="card"]{background:var(--w-ui-card-background);border:1px solid var(--w-ui-card-border);border-radius:var(--w-ui-card-radius);padding:var(--w-space-lg)}
+[data-ui="button"]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:var(--w-ui-action-min-height);border:0;border-radius:var(--w-ui-action-radius);padding:var(--w-space-control) var(--w-space-lg);background:var(--w-ui-action-background);color:var(--w-ui-action-ink);text-decoration:none}
+[data-ui="field"]{box-sizing:border-box;width:100%;min-height:var(--w-ui-field-min-height);background:var(--w-ui-field-background);color:var(--w-ui-field-ink);border:1px solid var(--w-ui-field-border);border-radius:var(--w-ui-field-radius);padding:var(--w-space-control)}
+'''
 css+='@layer weddingGlobalSpacing{\n[data-w-layout~="content"]{box-sizing:border-box;max-width:var(--w-layout-content-max)!important;margin-inline:auto!important}\n'
 
 for binding in manifest.get('spacingBindings',[]):
@@ -60,6 +66,7 @@ for binding in manifest.get('spacingBindings',[]):
         assert prop in ('gap','row-gap','column-gap','margin','margin-top','margin-bottom','margin-inline','margin-block','margin-inline-start','margin-inline-end','padding','padding-top','padding-bottom','padding-inline','padding-block','padding-inline-start','padding-inline-end'),prop
         css+=prop+':var(--w-space-'+role+')!important;'
     css+='}\n'
+css+='@media(max-width:700px){html.programme-view body :is(.hero .programme-tabs,.programme-sticky .pd-sticky-tabs){gap:var(--w-space-tabs-compact-gap)!important}}\n'
 css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
@@ -84,7 +91,7 @@ function assign(e){
  if(!role&&fallback[tag])role=fallback[tag];
  if(!role&&textNode(e)){role=parent?.closest('[data-w-type]')?.dataset.wType||'body';}
  // Nested inline text must keep the same role as its owning text element.
- if(!binding&&!e.hasAttribute('data-type')&&/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)&&parent?.closest('[data-w-type]')){
+ if(!binding&&!e.hasAttribute('data-type')&&(/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)||(tag==='a'&&parent?.closest('h1,h2,h3,h4,h5,h6')))&&parent?.closest('[data-w-type]')){
    role=parent.closest('[data-w-type]').dataset.wType;
  }
  if(!role){if(e.hasAttribute('data-w-type'))e.removeAttribute('data-w-type');if(e.hasAttribute('data-w-component'))e.removeAttribute('data-w-component');return}

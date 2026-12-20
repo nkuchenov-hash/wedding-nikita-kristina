@@ -16,10 +16,10 @@
 #guest-rsvp .guest-drinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
 #guest-rsvp .guest-field{display:grid;gap:5px}
 #guest-rsvp .guest-field>span{margin:0}
-#guest-rsvp input[type=text],#guest-rsvp textarea{width:100%;box-sizing:border-box;border:1px solid #879278;border-radius:8px;background:#fffaf0;color:#34432b;font:400 16px/1.45 inherit;padding:11px 12px;font-size:16px;min-height:44px}
+#guest-rsvp input[type=text],#guest-rsvp textarea{width:100%;box-sizing:border-box;border:1px solid var(--w-ui-field-border);border-radius:var(--w-ui-field-radius);background:var(--w-ui-field-background);color:var(--w-ui-field-ink);font:400 16px/1.45 inherit;padding:11px 12px;font-size:16px;min-height:44px}
 #guest-rsvp textarea{resize:vertical}
 #guest-rsvp .guest-personal-note{font:400 22px/1.4 var(--serif,serif);text-align:center;margin:8px 0 0;text-wrap:balance}
-#guest-rsvp .guest-submit{border:0;border-radius:30px;background:#34482f;color:#fffaf0;min-height:48px;font:500 16px/1.3 inherit;font-size:16px;cursor:pointer;padding:12px 24px}
+#guest-rsvp .guest-submit{border:0;border-radius:var(--w-ui-action-radius);background:var(--w-ui-action-background);color:var(--w-ui-action-ink);min-height:var(--w-ui-action-min-height);font:500 16px/1.3 inherit;font-size:16px;cursor:pointer;padding:12px 24px}
 #guest-rsvp small,#guest-rsvp output{text-align:center;font-size:16px;line-height:1.4}
 #guest-rsvp output:empty{display:none}
 @media(max-width:700px){#guest-rsvp{width:min(100%,420px);padding-inline:16px;gap:20px}#guest-rsvp label{min-height:32px}#guest-rsvp .guest-drinks{grid-template-columns:1fr}}
@@ -172,7 +172,7 @@ html.programme-view .program h2{white-space:normal!important;text-wrap:balance;f
 #guest-rsvp textarea{min-height:96px!important}
 #guest-rsvp .guest-companion{gap:22px!important;padding-top:18px!important}
 #guest-rsvp .guest-personal-note{margin:6px 0 0!important}
-#guest-rsvp .guest-submit{min-height:54px!important}
+#guest-rsvp .guest-submit{min-height:var(--w-ui-action-min-height)!important}
 @media(max-width:700px){
  .rsvp .rsvp-content{padding:40px 24px 48px!important}
  .rsvp .rsvp-content>.guest-intro{margin:20px auto 28px!important}
