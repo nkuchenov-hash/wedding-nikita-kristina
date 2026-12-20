@@ -2,11 +2,30 @@
 Preview/editor tools are separate products, not guest routes."""
 import html,json,re,shutil,sys
 from pathlib import Path
+from html.parser import HTMLParser
 root=Path(sys.argv[1])
 phase=sys.argv[2]
 diagnostics={'compare.html','welcome-compositions.html'}
 legacy={'index.html','program.html','day-17.html'}
 source=Path('mvp-site/pages')
+
+class GuestPagePolicy(HTMLParser):
+    def __init__(self,name):
+        super().__init__()
+        self.name=name
+    def handle_starttag(self,tag,attributes):
+        a=dict(attributes)
+        assert tag not in ('base','style'), f'{self.name}: <{tag}> overrides the shared design system'
+        assert 'style' not in a, f'{self.name}: inline styles are not allowed; use data-layout/data-type/data-ui'
+        if tag=='link' and 'stylesheet' in (a.get('rel') or '').lower().split():
+            assert a.get('href') in {'navigation-shared.css','fonts/fonts.css','typography-global.css'}, f'{self.name}: noncanonical stylesheet {a.get("href")}'
+        if 'data-type' in a:
+            assert a['data-type'] in {'h0','h1','h2','h3','h4','body','caption','button','label'}, f'{self.name}: unknown text role'
+        if 'data-layout' in a:
+            assert set((a['data-layout'] or '').split()) <= {'section','gutter','content','card','grid'}, f'{self.name}: unknown layout role'
+        if 'data-ui' in a:
+            assert a['data-ui'] in {'card','button','field'}, f'{self.name}: unknown component role'
+
 if phase=='discover':
     for p in sorted(source.rglob('*.html')) if source.exists() else []:
         assert p.parent==source,'Guest pages must have a flat, unique URL: '+str(p)
@@ -42,21 +61,19 @@ elif phase=='bind':
                 return '<style>'+css+'</style>'
             s=re.sub(r'<style>(.*?)</style>',migrate,s,count=1,flags=re.S)
             s=s.replace('class="guide-grid" style="margin-top:26px"','class="guide-grid w-separated"')
+        # New pages use the shared system without a parallel stylesheet.
+        if entry['kind']=='standard' and p.name!='petersburg-guide.html':
+            GuestPagePolicy(p.name).feed(s)
         # Normalize shared asset references, once, on every page, after all staging.
         shared=('fonts/fonts.css','typography-global.css','typography-bindings.js')
         for asset in shared:
             s=re.sub(r'<link\b(?=[^>]*\bhref=["\']'+re.escape(asset)+r'(?:\?[^"\']*)?["\'])[^>]*>', '',s,flags=re.I)
             s=re.sub(r'<script\b(?=[^>]*\bsrc=["\']'+re.escape(asset)+r'(?:\?[^"\']*)?["\'])[^>]*>\s*</script>', '',s,flags=re.I)
         if entry['kind']=='standard':
-            s=s.replace('</head>','<link rel="stylesheet" href="navigation-shared.css"></head>',1)
+            s=re.sub(r'<link\b(?=[^>]*\bhref=["\']navigation-shared\.css(?:\?[^"\']*)?["\'])[^>]*>','',s,flags=re.I)
+            s=re.sub(r'</head>',lambda _:'<link rel="stylesheet" href="navigation-shared.css"></head>',s,count=1,flags=re.I)
         assets='<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css"><script defer src="typography-bindings.js"></script>'
         s,n=re.subn(r'</head>',lambda _:assets+'</head>',s,count=1,flags=re.I);assert n==1,p
-        if entry['kind']=='standard' and p.name!='petersburg-guide.html':
-            # New guest pages cannot define private styles for system-owned properties.
-            for css in re.findall(r'<style[^>]*>(.*?)</style>',s,re.S|re.I)+re.findall(r'\bstyle=["\']([^"\']*)["\']',s,re.I):
-                for prop,val in re.findall(r'(?:^|[;{])\s*((?:font|padding|margin)(?:-[\w-]+)?|line-height|letter-spacing|gap|row-gap|column-gap)\s*:\s*([^;}]+)',css,re.I):
-                    assert 'var(--w-' in val or val.strip() in ('0','auto','inherit'), f'{p.name}: private {prop}: {val}; use canonical roles'
-                assert not re.search(r'@layer\s+weddingGlobal|--w-(?:space|type)-[^:;]+\s*:',css),f'{p.name}: reserved design system layer/tokens'
         p.write_text(s)
     manifest=json.loads((root/'components.json').read_text());manifest['sitePages']=pages
     (root/'components.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
