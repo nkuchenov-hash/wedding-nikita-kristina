@@ -188,6 +188,29 @@ try {
  await hit('desktop','.guide-card .guide-copy h3',/H[0-4]/);
  assert.equal(await p.$eval('#page',e=>e.value),'petersburg-guide.html');
  console.log('INSPECTOR_CARD_CHILDREN_AND_IMAGES_OK');
+ // Most H4-styled elements are not native HTML H4s. Verify an H4 paragraph.
+ await p.select('#page','home');await ready('.welcome-call');
+ const h4='.welcome-call',similar='.welcome-event',oneButton='.hero-cta';
+ await click('mobile',h4);await p.select(selector,'');
+ const beforeCall=await read('mobile',h4),beforeSimilar=await read('mobile',similar);
+ assert.equal(beforeCall.role,'h4');
+ const callTag=await p.evaluate(q=>document.getElementById('mobile').contentDocument.querySelector(q).tagName,h4);
+ assert.equal(callTag,'P');
+ const available=await p.$eval(selector,e=>[...e.options].map(x=>x.value));
+ assert.deepEqual(available,['','h0','h1','h2','h3','h4','body','caption','button','label']);
+ await p.select(selector,'body');
+ for(const d of ['desktop','mobile'])assert.equal((await read(d,h4)).role,'body');
+ assert.deepEqual(await read('mobile',similar),beforeSimilar);
+ await p.select(selector,'');
+ assert.deepEqual(await read('mobile',h4),beforeCall);
+ await click('desktop',oneButton);
+ const action=await p.evaluate(q=>{const e=document.getElementById('desktop').contentDocument.querySelector(q);return [e.tagName,e.getAttribute('href')]},oneButton);
+ await p.select(selector,'label');
+ assert.equal((await read('desktop',oneButton)).role,'label');
+ assert.deepEqual(await p.evaluate(q=>{const e=document.getElementById('desktop').contentDocument.querySelector(q);return [e.tagName,e.getAttribute('href')]},oneButton),action);
+ await p.select(selector,'');
+ console.log('INSPECTOR_H4_AND_NON_HEADING_TEXT_ROLE_OK');
+
 
 
 

@@ -16,7 +16,7 @@ let page='home',view='both',selected=null,target='desktop',changes={},mode='edit
 const key='wedding-visual-editor-draft-v2';
 const headingDraftKey='wedding-visual-heading-draft-v1';
 let headingDraft={};
-try{headingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(headingDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||/^h[0-4]$/.test(v))))}catch{}
+try{headingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(headingDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||Object.hasOwn(roleById,v))))}catch{}
 const savedHeadings=registry.headingRoles||{};
 for(const [k,v] of Object.entries(headingDraft))if(v===(savedHeadings[k]??null))delete headingDraft[k];
 
@@ -187,7 +187,7 @@ if(selected.headingKey){
  field.className='field wide';caption.textContent='Стиль элемента';select.id='heading-role-select';
  const headingKey=selected.headingKey;
  select.add(new Option('По умолчанию',''));
- for(const t of roles.filter(t=>/^h[0-4]$/.test(t.id)))select.add(new Option(t.label+' · '+t.name,t.id));
+ for(const t of roles)select.add(new Option(t.label+' · '+t.name,t.id));
  select.value=(Object.hasOwn(headingDraft,headingKey)?headingDraft[headingKey]:savedHeadings[headingKey])||'';
  select.onchange=()=>{
    const value=select.value||null;
@@ -198,10 +198,10 @@ if(selected.headingKey){
    const current=matchTarget()||selected.el;
    if(current?.dataset.wType)selected.role=current.dataset.wType;
    renderSelection();
-   status('Привязка заголовка изменена в предпросмотре. Сохраните изменения для публикации.');
+   status('Стиль элемента изменён в предпросмотре. Сохраните изменения для публикации.');
  };
  field.append(caption,select);fields.append(field);
- const note=document.createElement('p');note.className='usage-note';note.textContent='Только этот заголовок, на обоих экранах. Размер, шрифт и интервалы берутся из общего стиля.';fields.append(note);
+ const note=document.createElement('p');note.className='usage-note';note.textContent='Только этот элемент, на обоих экранах. Размер, шрифт и интервалы берутся из общего стиля.';fields.append(note);
 }
 if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Изменения применяются ко всем элементам этого стиля на всех страницах.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const c=computed(e);detail.textContent='CSS браузера: '+c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
 const bound=spacingBindings.filter(b=>{try{return e.matches(b.selector)}catch{return false}});if(bound.length){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>Отступы · общая система</legend>';for(const b of bound)for(const [prop,id] of Object.entries(b.properties)){const t=spacingById[id];if(!t)continue;const line=document.createElement('button');line.type='button';const actual=measuredSpacing(e,prop),expected=expectedSpacing(id,target);line.textContent=prop+' · '+t.label+' · Факт: '+actual+(actual!==expected?' (задано: '+expected+')':'');line.onclick=()=>{showMode('system');requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}))};box.append(line)}fields.append(box)}
