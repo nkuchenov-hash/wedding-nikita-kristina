@@ -529,6 +529,98 @@
           "typography": "h3"
         }
       ]
+    },
+    {
+      "id": "content",
+      "label": "Контент страницы",
+      "usage": "Все страницы",
+      "selectors": [
+        "[data-w-layout~=\"section\"]",
+        "[data-w-layout~=\"gutter\"]",
+        "[data-w-layout~=\"card\"]",
+        "[data-w-layout~=\"grid\"]"
+      ],
+      "styles": [
+        {
+          "id": "content.heading",
+          "label": "Заголовок раздела",
+          "selectors": [
+            ".guide-section-title"
+          ],
+          "description": "Заголовок раздела",
+          "typography": "h2"
+        },
+        {
+          "id": "content.subheading",
+          "label": "Подзаголовок",
+          "selectors": [
+            ".guide-section>h2:not(.guide-section-title)",
+            ".guide-category"
+          ],
+          "description": "Подзаголовок",
+          "typography": "h3"
+        },
+        {
+          "id": "content.smallheading",
+          "label": "Малый заголовок",
+          "selectors": [
+            ".guide-section>h3:not(.guide-category)",
+            ".guide-copy h3",
+            ".guide-extra h3"
+          ],
+          "description": "Малый заголовок",
+          "typography": "h4"
+        },
+        {
+          "id": "content.kicker",
+          "label": "Метка",
+          "selectors": [
+            ".guide-kicker"
+          ],
+          "description": "Метка",
+          "typography": "label"
+        },
+        {
+          "id": "content.link",
+          "label": "Ссылка в тексте",
+          "selectors": [
+            ".guide-copy p a",
+            ".guide-section>p a"
+          ],
+          "description": "Ссылка в тексте",
+          "typography": "body"
+        },
+        {
+          "id": "content.caption",
+          "label": "Подпись",
+          "selectors": [
+            ".guide-card figcaption a"
+          ],
+          "description": "Подпись",
+          "typography": "caption"
+        },
+        {
+          "id": "content.sign",
+          "label": "Подпись",
+          "selectors": [
+            ".guide-sign"
+          ],
+          "description": "Подпись",
+          "typography": "h4"
+        },
+        {
+          "id": "content.nav",
+          "label": "Навигация",
+          "selectors": [
+            ".guide-nav a",
+            "body>header a",
+            ".wedding-bottom-nav a",
+            ".guide-top"
+          ],
+          "description": "Навигация",
+          "typography": "button"
+        }
+      ]
     }
   ],
   "typography": [
@@ -820,32 +912,34 @@
   ],
   "spacingBindings": [
     {
-      "selector": "html:not(.programme-view) .welcome",
+      "selector": "[data-w-layout~=\"section\"]",
       "properties": {
-        "padding-inline": "gutter",
-        "padding-block": "section",
-        "margin-top": "hero-gap",
-        "margin-bottom": "none"
-      }
-    },
-    {
-      "selector": "html:not(.programme-view) .program",
-      "properties": {
-        "padding-inline": "gutter",
         "padding-block": "section"
       }
     },
     {
-      "selector": ".rsvp",
-      "properties": {
-        "padding-inline": "gutter",
-        "padding-block": "section"
-      }
-    },
-    {
-      "selector": "html.programme-view .program",
+      "selector": "[data-w-layout~=\"gutter\"]",
       "properties": {
         "padding-inline": "gutter"
+      }
+    },
+    {
+      "selector": "[data-w-layout~=\"card\"]",
+      "properties": {
+        "padding": "lg"
+      }
+    },
+    {
+      "selector": "[data-w-layout~=\"grid\"]",
+      "properties": {
+        "gap": "lg"
+      }
+    },
+    {
+      "selector": "html:not(.programme-view) .welcome",
+      "properties": {
+        "margin-top": "hero-gap",
+        "margin-bottom": "none"
       }
     },
     {
@@ -881,12 +975,6 @@
       "selector": ".day-copy p",
       "properties": {
         "margin-bottom": "xs"
-      }
-    },
-    {
-      "selector": ".programme-detail .pd-section",
-      "properties": {
-        "padding-block": "section"
       }
     },
     {
@@ -1165,6 +1253,137 @@
       "properties": {
         "margin-block": "none"
       }
+    },
+    {
+      "selector": "html[data-w-page-kind=\"standard\"] main",
+      "properties": {
+        "padding-bottom": "section"
+      }
+    },
+    {
+      "selector": "html[data-w-page-kind=\"standard\"] body>header",
+      "properties": {
+        "padding-block": "lg",
+        "gap": "md"
+      }
+    },
+    {
+      "selector": ".guide-hero",
+      "properties": {
+        "padding-top": "section",
+        "padding-bottom": "xl"
+      }
+    },
+    {
+      "selector": ".guide-hero h1",
+      "properties": {
+        "margin-block": "md"
+      }
+    },
+    {
+      "selector": ".guide-hero p",
+      "properties": {
+        "margin-block": "md"
+      }
+    },
+    {
+      "selector": ".guide-hero img",
+      "properties": {
+        "margin-block": "lg"
+      }
+    },
+    {
+      "selector": ".guide-nav",
+      "properties": {
+        "gap": "sm",
+        "margin-top": "md",
+        "margin-bottom": "group"
+      }
+    },
+    {
+      "selector": ".guide-nav a",
+      "properties": {
+        "padding-block": "control",
+        "padding-inline": "md"
+      }
+    },
+    {
+      "selector": ".guide-section-title",
+      "properties": {
+        "margin-top": "none",
+        "margin-bottom": "xl"
+      }
+    },
+    {
+      "selector": ".guide-section>h2:not(.guide-section-title),.guide-category",
+      "properties": {
+        "margin-top": "group",
+        "margin-bottom": "md"
+      }
+    },
+    {
+      "selector": ".guide-section>h3:not(.guide-category)",
+      "properties": {
+        "margin-top": "lg",
+        "margin-bottom": "sm"
+      }
+    },
+    {
+      "selector": ".guide-section>p,.guide-copy p,.guide-extra p",
+      "properties": {
+        "margin-block": "md"
+      }
+    },
+    {
+      "selector": ".guide-card figure",
+      "properties": {
+        "margin": "none"
+      }
+    },
+    {
+      "selector": ".guide-card figcaption",
+      "properties": {
+        "margin-top": "md",
+        "margin-inline": "lg"
+      }
+    },
+    {
+      "selector": ".guide-copy h3",
+      "properties": {
+        "margin-top": "none",
+        "margin-bottom": "md"
+      }
+    },
+    {
+      "selector": ".guide-extra",
+      "properties": {
+        "padding-inline": "lg"
+      }
+    },
+    {
+      "selector": ".guide-sign",
+      "properties": {
+        "padding-block": "group"
+      }
+    },
+    {
+      "selector": ".guide-grid.w-separated",
+      "properties": {
+        "margin-top": "lg"
+      }
+    },
+    {
+      "selector": "html[data-w-page-kind=\"standard\"] main section:not(.guide-section)>:is(h2,h3,h4)",
+      "properties": {
+        "margin-top": "none",
+        "margin-bottom": "lg"
+      }
+    },
+    {
+      "selector": "html[data-w-page-kind=\"standard\"] main section:not(.guide-section)>p",
+      "properties": {
+        "margin-block": "md"
+      }
     }
   ],
   "typographyModifiers": [
@@ -1185,5 +1404,35 @@
         "letter-spacing": "0.22em"
       }
     }
-  ]
+  ],
+  "layoutRoles": [
+    {
+      "id": "section",
+      "selector": "html[data-w-page-kind=\"standard\"] main>section:not(.hero),html:not(.programme-view) .welcome,html:not(.programme-view) .program,.rsvp,.programme-detail .pd-section"
+    },
+    {
+      "id": "gutter",
+      "selector": "html:not(.programme-view) .welcome,html:not(.programme-view) .program,.rsvp,html.programme-view .program,html[data-w-page-kind=\"standard\"] main,html[data-w-page-kind=\"standard\"] body>header"
+    },
+    {
+      "id": "content",
+      "selector": "html[data-w-page-kind=\"standard\"] main"
+    },
+    {
+      "id": "card",
+      "selector": ".guide-copy"
+    },
+    {
+      "id": "grid",
+      "selector": ".guide-grid"
+    }
+  ],
+  "layoutDimensions": {
+    "contentMax": 1160,
+    "readingMax": 850
+  },
+  "navigationMinimum": {
+    "selector": ".wedding-bottom-nav a,.guide-nav a,html[data-w-page-kind=\"standard\"] body>header a,.guide-top",
+    "value": 18
+  }
 }

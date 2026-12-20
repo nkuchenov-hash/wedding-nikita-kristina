@@ -515,14 +515,6 @@ jobs:
           set -euo pipefail
           python3 design-system/compile-typography.py _mvp
           bash design-system/build-fonts.sh _mvp/fonts
-          python3 visual-editor/package.py _mvp/editor _mvp/components.json "$GITHUB_SHA"
-          python3 - <<'PY'
-          from pathlib import Path
-          for p in (Path('_mvp/index.html'),Path('_mvp/program.html'),Path('_mvp/day-17.html')):
-              html=p.read_text()
-              html=html.replace('</head>','<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css"><script defer src="typography-bindings.js"></script></head>',1)
-              p.write_text(html)
-          PY
           python3 - <<'PY'
           from pathlib import Path
           import re, subprocess, shutil
@@ -601,6 +593,8 @@ jobs:
           p=Guide();p.feed(Path('_mvp/petersburg-guide.html').read_text());assert p.images==34 and p.cards==33 and p.external==102;assert {'practical','sights','favourites','taste','maps'}<=p.ids
           for file in ('index.html','program.html'):assert 'mvp-guide-nav-link' in Path('_mvp',file).read_text()
           PY
+      - name: Discover all guest pages
+        run: python3 design-system/stage-pages.py _mvp discover
       - name: Apply mobile navigation fade
         run: |
           cat >> _mvp/style.css <<'CSS'
@@ -662,10 +656,6 @@ jobs:
               text-align:center;text-decoration:none!important;color:#34452c!important;
               font-family:inherit;font-size:var(--w-type-nav,18px)!important;line-height:1.15!important;
               white-space:nowrap;transition:transform .18s ease,color .2s ease;-webkit-tap-highlight-color:transparent
-            }
-            /* Keep the shared button font family and never shrink navigation below its design minimum. */
-            @layer weddingGlobalTypography{
-              .wedding-bottom-nav a{font-size:max(var(--w-type-nav,18px),calc(var(--w-type-button-font-size,18px) * var(--w-layout-font-scale,1)))!important}
             }
             .wedding-bottom-nav a:active{transform:scale(.92)}
             .wedding-bottom-nav a::before{
@@ -732,19 +722,24 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           root=Path('_mvp')
+          import json
           css=(root/'style.css').read_text().split('.wedding-bottom-nav{display:none}',1)[1]
+          (root/'navigation-shared.css').write_text('.wedding-bottom-nav{display:none}'+css)
           script=r'''<script>
           (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const home=!guide&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','Программа','Programme'],['index.html','#guest-rsvp','Анкета','RSVP'],['petersburg-guide.html','','Гид','Guide']];const links=items.map(()=>{const a=document.createElement('a');nav.append(a);return a});document.body.append(nav);const select=i=>links.forEach((a,j)=>{if(i===j){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page')}else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const en=document.documentElement.lang==='en'||(!document.documentElement.lang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;const label=en?eng:ru;if(links[i].getAttribute('aria-label')!==label){links[i].setAttribute('aria-label',label);links[i].textContent=label;window.fitWeddingNavigation?.()}});let active=guide?3:!home?1:0;if(home){const form=document.querySelector('#guest-rsvp')||document.querySelector('#reply')||document.querySelector('.rsvp');if(location.hash==='#guest-rsvp'||location.hash==='#reply'||(form&&form.getBoundingClientRect().top<innerHeight*.55&&form.getBoundingClientRect().bottom>innerHeight*.2))active=2;else if(!location.hash){const p=document.querySelector('.program');if(p&&p.getBoundingClientRect().top<innerHeight*.55&&p.getBoundingClientRect().bottom>innerHeight*.2)active=1}}select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
           </script>
           <script>
           (()=>{let frame=0;const range=document.createRange();const visible=e=>e&&e.getClientRects().length;const fits=bar=>[...bar.children].every(e=>{if(!visible(e))return true;range.selectNodeContents(e);const r=range.getBoundingClientRect(),b=e.getBoundingClientRect();const pad=bar.classList.contains('wedding-bottom-nav')?1:3;return r.left>=b.left+pad&&r.right<=b.right-pad});const fit=()=>{frame=0;if(!matchMedia('(max-width:700px)').matches)return;const en=document.documentElement.lang==='en';for(const bar of document.querySelectorAll('.wedding-bottom-nav,.programme-tabs,.pd-sticky-tabs')){if(!visible(bar))continue;delete bar.dataset.navFit;const links=bar.classList.contains('wedding-bottom-nav');for(const e of bar.children){const full=links?e.getAttribute('aria-label'):e.dataset.day+(en?' June':' июня');if(full){e.setAttribute('aria-label',full);if(e.textContent!==full)e.textContent=full}}if(fits(bar))continue;bar.dataset.navFit='16';if(fits(bar))continue;for(const e of bar.children){if(links){if(e.getAttribute('aria-label')===(en?'Programme':'Программа'))e.textContent=en?'Plan':'План'}else e.textContent=e.dataset.day+(en?' Jun':' июн.')} }const content=document.querySelector('.pd-sticky-content');if(visible(content)){delete content.dataset.navFit;if(content.scrollWidth>content.clientWidth+1)content.dataset.navFit='16'}const nav=document.querySelector('.wedding-bottom-nav'),v=window.visualViewport;if(nav){const current=parseFloat(nav.style.getPropertyValue('--w-nav-viewport-offset'))||0;const overlap=v&&v.scale===1?Math.max(0,nav.getBoundingClientRect().bottom+current-(v.offsetTop+v.height)+8):0;nav.style.setProperty('--w-nav-viewport-offset',overlap+'px');const focused=document.activeElement;nav.dataset.editing=String(!!(v&&v.height<document.documentElement.clientHeight*.75&&focused?.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]')))}};const schedule=()=>{if(!frame)frame=requestAnimationFrame(fit)};window.fitWeddingNavigation=schedule;window.addEventListener('resize',schedule,{passive:true});window.addEventListener('pageshow',schedule);window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.fonts.ready.then(schedule);schedule()})();
           </script>'''
-          for name in ('index.html','program.html','day-17.html','petersburg-guide.html'):
-              p=root/name
+          for page in json.loads((root/'site-pages.json').read_text()):
+              p=root/page['file']
               h=p.read_text()
-              if name=='petersburg-guide.html':h=h.replace('</head>','<link rel="stylesheet" href="typography-global.css"><style>@media(max-width:700px){body>main,body>header{padding-inline:var(--w-space-gutter,20px)}}.wedding-bottom-nav{display:none}'+css+'</style></head>',1)
               p.write_text(h.replace('</body>',script+'</body>',1))
           PY
+      - name: Bind and package the canonical system on every discovered page
+        run: |
+          python3 design-system/stage-pages.py _mvp bind
+          python3 visual-editor/package.py _mvp/editor _mvp/components.json "$GITHUB_SHA"
       - name: Browser test desktop and mobile before deployment
         shell: bash
         run: |
@@ -1490,6 +1485,8 @@ jobs:
           }finally{await b.close()}
           JS
           node check.mjs
+          cp "$GITHUB_WORKSPACE/design-system/check-pages.mjs" ./check-all-pages.mjs
+          PAGE_ROOT="$GITHUB_WORKSPACE/_mvp" BASE_URL=http://127.0.0.1:4178 node check-all-pages.mjs
           cp "$GITHUB_WORKSPACE/visual-editor/check.mjs" ./visual-check.mjs
           EDITOR_URL=http://127.0.0.1:4178/editor/index.html node visual-check.mjs
       - uses: actions/upload-artifact@v4
@@ -1552,7 +1549,7 @@ jobs:
           done
           curl -fsSL --retry 3 --max-time 20 "$BASE/style.css?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-live.css
           cmp /tmp/mvp-live.css _mvp/style.css
-          for file in components.json typography-global.css typography-bindings.js editor/index.html editor/editor.js editor/editor.css editor/version.txt; do
+          for file in site-pages.json navigation-shared.css components.json typography-global.css typography-bindings.js editor/index.html editor/editor.js editor/editor.css editor/version.txt; do
             curl -fsSL --retry 3 --max-time 20 "$BASE/$file?v=${GITHUB_SHA:0:12}" -o /tmp/mvp-shared-check
             cmp /tmp/mvp-shared-check "_mvp/$file"
           done
@@ -1587,6 +1584,14 @@ jobs:
             curl -fsSL --retry 3 --max-time 20 "$BASE/assets/$asset?v=${GITHUB_SHA:0:12}" -o "/tmp/mvp-live-$asset"
             cmp "/tmp/mvp-live-$asset" "_mvp/assets/$asset"
           done
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          for page in json.loads(Path('_mvp/site-pages.json').read_text()):
+              name=page['file']
+              subprocess.run(['curl','-fsSL','--retry','3','--max-time','20','https://nikitakristina.ru/mvp/'+name,'-o','/tmp/wedding-page-live'],check=True)
+              assert Path('/tmp/wedding-page-live').read_bytes()==Path('_mvp',name).read_bytes(),name
+          PY
           cd /tmp/wedding-mvp-qa
           EDITOR_URL="$BASE/editor/index.html?v=${GITHUB_SHA:0:12}" node visual-check.mjs
           echo ONLINE_MVP_VERIFIED
@@ -1623,4 +1628,5 @@ jobs:
             cmp "/tmp/portrait-$asset" "mvp-site/portrait-preview/$asset"
           done
           echo PORTRAIT_PREVIEW_ONLINE_VERIFIED
+
 

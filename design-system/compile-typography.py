@@ -28,6 +28,9 @@ for r in roles:
     rid=r['id']
     css+='[data-w-type="'+rid+'"]{'+''.join(k+':'+('calc(var(--w-type-'+rid+'-'+k+') * var(--w-layout-font-scale,1))' if k=='font-size' else 'var(--w-type-'+rid+'-'+k+')')+'!important;' for k in keys)+'}\n'
 css+='.welcome-before strong[data-w-type]{font-weight:700!important;}\n'
+nav=manifest['navigationMinimum']
+css+=nav['selector']+'{font-size:max('+str(nav['value'])+'px,calc(var(--w-type-button-font-size) * var(--w-layout-font-scale,1)))!important;}\n'
+
 for modifier in manifest.get('typographyModifiers',[]):
     assert modifier['class'].startswith('w-')
     assert set(modifier['properties']) <= {'font-style','font-weight','letter-spacing'}
@@ -44,7 +47,10 @@ for r in spacing:
 def spacing_tokens(device):
     return ':root{\n'+''.join('  --w-space-'+r['id']+':'+str(r[device])+'px;\n' for r in spacing)+'}\n'
 css+=spacing_tokens('desktop')+'@media(max-width:700px){\n'+spacing_tokens('mobile')+'}\n'
-css+='@layer weddingGlobalSpacing{\n'
+css+=':root{--w-layout-content-max:'+str(manifest['layoutDimensions']['contentMax'])+'px;--w-layout-reading-max:'+str(manifest['layoutDimensions']['readingMax'])+'px;}\n'
+css+='html[data-w-page-kind="standard"] body{margin:0;background:#f7f4eb;color:#304536;font-family:var(--w-type-body-font-family);font-size:var(--w-type-body-font-size);line-height:var(--w-type-body-line-height)}\n'
+css+='@layer weddingGlobalSpacing{\n[data-w-layout~="content"]{box-sizing:border-box;max-width:var(--w-layout-content-max)!important;margin-inline:auto!important}\n'
+
 for binding in manifest.get('spacingBindings',[]):
     css+=binding['selector']+'{'
     for prop,role in binding['properties'].items():
@@ -55,19 +61,28 @@ for binding in manifest.get('spacingBindings',[]):
 css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
+js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
 js+=r"""
 const excluded='svg,script,style,iframe,canvas,template,.material-symbols-rounded,.material-symbols-outlined,.material-icons,.pd-transport-icon,.pd-fact-icon,[aria-hidden="true"]';
 const properties=['font','font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
 const textNode=e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim());
 function explicit(e){for(const [id,role,selectors] of bindings)if(selectors.some(s=>e.matches(s)))return [id,role];return null}
+function assignLayout(e){
+ const roles=new Set((e.getAttribute('data-layout')||'').split(/\s+/).filter(Boolean));
+ for(const layout of layouts)if(e.matches(layout.selector))roles.add(layout.id);
+ const value=[...roles].join(' ');
+ if(value){if(e.getAttribute('data-w-layout')!==value)e.setAttribute('data-w-layout',value)}
+ else if(e.hasAttribute('data-w-layout'))e.removeAttribute('data-w-layout');
+}
 function assign(e){
  if(!e.matches||e.closest(excluded))return;
- let binding=explicit(e),role=binding?.[1],component=binding?.[0];
+ assignLayout(e);
+ let binding=explicit(e),role=binding?.[1]||e.getAttribute('data-type'),component=binding?.[0];
  const tag=e.tagName.toLowerCase(),parent=e.parentElement;
  if(!role&&fallback[tag])role=fallback[tag];
  if(!role&&textNode(e)){role=parent?.closest('[data-w-type]')?.dataset.wType||'body';}
  // Nested inline text must keep the same role as its owning text element.
- if(!binding&&/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)&&parent?.closest('[data-w-type]')){
+ if(!binding&&!e.hasAttribute('data-type')&&/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)&&parent?.closest('[data-w-type]')){
    role=parent.closest('[data-w-type]').dataset.wType;
  }
  if(!role){if(e.hasAttribute('data-w-type'))e.removeAttribute('data-w-type');if(e.hasAttribute('data-w-component'))e.removeAttribute('data-w-component');return}
@@ -93,3 +108,4 @@ window.refreshWeddingTypography=refresh;
 (out/'typography-bindings.js').write_text(js)
 (out/'components.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 print('GLOBAL_TYPOGRAPHY_COMPILED',len(roles),'roles',len(bindings),'component bindings')
+

@@ -44,6 +44,13 @@ try {
  await ready('.programme-description h3');
  const sameRole=await read('mobile','.pd-main-title');assert.equal(sameRole.line,updated.line,'H2 change must persist across pages');
  await click('desktop','.programme-description h3');assert.match(await p.$eval('#selection',e=>e.textContent),/Название дня.*H1/s);
+ await p.$eval('#page',e=>{e.value='petersburg-guide.html';e.dispatchEvent(new Event('change',{bubbles:true}))});
+ await ready('.guide-section-title');
+ const guide=await read('mobile','.guide-section-title');assert.equal(guide.role,'h2');assert.equal(guide.line,updated.line);
+ const guidePads=await p.evaluate(()=>['desktop','mobile'].map(id=>{const doc=document.getElementById(id).contentDocument;return [...doc.querySelectorAll('.guide-section')].map(e=>doc.defaultView.getComputedStyle(e).paddingTop)}));
+ assert.equal(guidePads[0].length,5);assert.equal(guidePads[1].length,5);
+ assert.ok(guidePads[0].every(x=>x===baseDesktop.token));assert.ok(guidePads[1].every(x=>x===newMobile+'px'));
+ console.log('GUIDE_SHARED_EDITOR_OK',JSON.stringify(guidePads));
  await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
  await p.click('#save');
  const body=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
@@ -51,4 +58,5 @@ try {
  assert.deepEqual(JSON.parse(body.split('\n')[1]).changes,{'type.h2':{mobile:{'line-height':'1.45'}},'space.section':{mobile:{value:newMobile+'px'}}});
  console.log('REAL_SITE_GLOBAL_TYPOGRAPHY_INSPECTOR_OK');
 }finally{await b.close()}
+
 
