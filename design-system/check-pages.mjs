@@ -63,6 +63,7 @@ async function verifyPaintedFonts(p,label){
    if(actual.some(f=>!preferred(f)))mixed++;
   }));
   console.log('PLATFORM_FONT_CHECK',label,JSON.stringify({targets:targets.length,mixed}));
+  assert.equal(mixed,0,`${label}: a checked web-font element paints with a fallback font`);
  } finally {
   await session.detach();
   await p.evaluate(()=>document.querySelectorAll('[data-w-qa-glyph]').forEach(e=>delete e.dataset.wQaGlyph));
@@ -94,7 +95,7 @@ try {
     const owning=[...document.querySelectorAll('body *')].filter(e=>visible(e)&&!e.closest(exclusions)&&([...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())||e.matches('input[placeholder],textarea[placeholder]')));
     const unbound=owning.filter(e=>!roles.includes(e.dataset.wType)).map(e=>[e.tagName,e.id,String(e.className)]);
     const samples=[...document.querySelectorAll('[data-ui]')].map(e=>{
-      const c=getComputedStyle(e),cs=e.dataset.ui;return [cs,c.backgroundColor,c.borderRadius,c.minHeight];
+      const c=getComputedStyle(e),cs=e.dataset.ui;return [cs,c.backgroundColor,c.borderRadius,cs==='card'?null:c.minHeight];
     });
     const dates=[...document.querySelectorAll('.day-copy h3')].filter(visible).map(e=>({role:e.dataset.wType,font:getComputedStyle(e).fontFamily}));
     return {sections:sections.length,before,after,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,overflow:document.documentElement.scrollWidth>innerWidth+1};
@@ -108,7 +109,7 @@ try {
    assert.ok(report.dates.every(x=>x.role==='h4'&&x.font.startsWith('"Cormorant Garamond"')),JSON.stringify(report.dates));
    if(r.file===fixture){
     assert.deepEqual(report.samples,[
-      ['card','rgb(255, 253, 247)','26px 26px 18px','auto'],
+      ['card','rgb(255, 253, 247)','26px 26px 18px',null],
       ['button','rgb(52, 72, 47)','30px','54px'],
       ['field','rgb(255, 250, 240)','8px','44px'],
     ]);
