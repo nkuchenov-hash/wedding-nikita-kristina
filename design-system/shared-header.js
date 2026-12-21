@@ -233,6 +233,9 @@ function bindSharedMobileMenu(root,trigger,links,language,getLanguage){
    html body .wedding-site-header .wedding-site-brand{overflow-wrap:normal;line-height:1.15!important}
  }
  `;document.head.append(controls);
+ // The complete header is ready in this same frame; don't leave it briefly
+ // untyped when the base page's initial typography pass ran before mounting.
+ window.refreshWeddingTypography?.();
  };
  if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
