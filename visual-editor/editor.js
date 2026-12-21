@@ -487,11 +487,13 @@ if(selected.kind==='text'){
  }
 }else if(selected.kind==='card'||selected.kind==='container'){
  const readParts=e.ownerDocument.defaultView.getWeddingTextFragments;
- const candidates=readParts?[...e.querySelectorAll('h1,h2,h3,h4,h5,h6,p,summary,a,li,[data-w-type]')].filter(n=>{
-   if(!visible(n)||!readParts(n).length)return false;
+ const candidates=[];
+ if(readParts)for(const n of e.querySelectorAll('h1,h2,h3,h4,h5,h6,p,summary,a,li,[data-w-type]')){
+   if(n.parentElement.closest('h1,h2,h3,h4,h5,h6,p')||n.closest('form,nav')||!visible(n))continue;
    const identified=identify(n);
-   return identified?.kind==='text'&&identified.el===n&&!n.closest('form,nav');
- }).filter(n=>!n.parentElement.closest('h1,h2,h3,h4,h5,h6,p')).slice(0,6):[];
+   if(identified?.kind==='text'&&identified.el===n&&readParts(n).length)candidates.push(n);
+   if(candidates.length===6)break;
+ }
  const box=document.createElement('fieldset');box.className='group selected-copy-editor';box.innerHTML='<legend>Текст блока</legend>';
  const hint=document.createElement('p');hint.className='usage-note';hint.textContent=candidates.length?'Выберите нужную надпись, чтобы изменить её отдельно.':'Нажмите на нужную надпись в предпросмотре, чтобы редактировать её отдельно.';box.append(hint);
  for(const n of candidates){
