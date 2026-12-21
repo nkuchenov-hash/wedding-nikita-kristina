@@ -70,9 +70,9 @@ JS-идентификатор (маршрут, день и DOM-ключ) и пр
 назначения сервер не принимает. API редактора сообщает готовность через
 `spacingScope: "component"`.
 
-### Shared font families
+### Shared font faces
 
-Use one `properties.font-family` for each typography role. The `desktop` and `mobile` blocks may override only responsive metrics and face properties (size, weight, style, line-height and letter-spacing). The editor exposes the same family in both tabs; tapping or swiping on the device selector changes which responsive values are edited. Legacy saved font values resolve to the desktop choice when both exist, otherwise to the only saved choice. The schema-3 `desktop.font-family` slot is canonical storage for that shared value and is emitted outside media queries. Other saved values are unaffected.
+Define one font family, face (italic/normal), letter spacing and default weight per semantic typography role in `properties`. The `desktop` and `mobile` blocks may override only font size and line height. One explicit per-role editor toggle permits responsive weight as an exception. Tapping or swiping the device switch changes the responsive settings being edited, not the shared ones. Legacy saved shared values resolve to an authored desktop override when present, otherwise the only authored mobile value; adaptive values are preserved. Schema 3 stores the normalized shared values in the desktop wire slot and emits them outside media queries. Tracking in `em` is one shared proportion; its pixel measurement can scale with font size.
 
 ### Дата и время
 

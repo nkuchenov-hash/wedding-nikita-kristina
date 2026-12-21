@@ -274,7 +274,7 @@ function appendWeightException(parent,role,rerender){
    if(toggle.checked)(draft.mobile??={})['font-weight']=mobileWeight;
    else if(draft.mobile)delete draft.mobile['font-weight'];
    applyAll();rerender();status('Изменения не сохранены в дизайн-систему.');
-   parent.closest('#system-view')?.querySelector('[data-weight-exception="'+role+'"]')?.focus();
+   document.querySelector((mode==='system'?'#system-view ':'#fields ')+'[data-weight-exception="'+role+'"]')?.focus();
  });
  label.append(toggle,document.createTextNode(' Раздельная насыщенность для ПК и телефона (исключение)'));parent.append(label);
 }

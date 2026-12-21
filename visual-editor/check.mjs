@@ -191,6 +191,10 @@ try {
  await p.click(phoneType);
  await p.select(catalog4+' [data-property="font-style"]','normal');
  const normal4=await pair4();assert.ok(normal4.every(x=>x.style==='normal'));
+ const tracking=catalog4+' [data-property="letter-spacing"]';
+ await p.$eval(tracking,e=>{e.value=.035;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ const sharedTracking=await p.evaluate(()=>['desktop','mobile'].map(id=>document.getElementById(id).contentDocument.defaultView.getComputedStyle(document.getElementById(id).contentDocument.documentElement).getPropertyValue('--w-type-h4-letter-spacing').trim()));
+ assert.deepEqual(sharedTracking,['0.035em','0.035em']);
  const mobileLine=catalog4+' [data-property="line-height"]';
  await p.$eval(mobileLine,e=>{e.value=135;e.dispatchEvent(new Event('input',{bubbles:true}))});
  const adaptive4=await pair4();assert.equal(adaptive4[0].line,normal4[0].line);assert.notEqual(adaptive4[1].line,normal4[1].line);
