@@ -98,7 +98,7 @@ function setPreviewZoom(d,value){
 }
 for(const d of devs){
  const input=$('zoom-'+d);
- const restore=()=>{const f=frame(d);input.value=String(Math.round((Number(f.style.transform.match(/^scale\(([^)]+)\)$/)?.[1])||1)*100))};
+ const restore=()=>{const f=frame(d);input.value=String(Math.round(new DOMMatrixReadOnly(getComputedStyle(f).transform).a*100))};
  input.addEventListener('change',()=>{
   if(validZoom(input.valueAsNumber))setPreviewZoom(d,input.valueAsNumber);else restore();
  });
