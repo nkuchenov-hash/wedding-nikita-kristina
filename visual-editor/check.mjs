@@ -7,7 +7,7 @@ const b=await puppeteer.launch({executablePath,headless:true,args:['--no-sandbox
 try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
- const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',css:''};await p.setRequestInterception(true);
+ const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',typeFaceScope:'shared',weightExceptions:{},css:''};await p.setRequestInterception(true);
  // PR acceptance can load the exact candidate editor/binding assets over
  // the real public guest markup without publishing or writing the site.
  const qaRoot=process.env.QA_WEDDING_ASSETS;
@@ -125,7 +125,7 @@ try {
  assert.match(face.family,/Cormorant Garamond/);
  assert.equal(face.style,'italic');
  assert.equal(face.weight,'400');
- assert.deepEqual(await read('mobile','.guide-hero h1'),{...baseline,family:face.family});
+ assert.deepEqual(await read('mobile','.guide-hero h1'),{...baseline,family:face.family,style:face.style,weight:face.weight});
  assert.equal(await p.$eval('#style-h1 [data-property="font-style"]',e=>e.value),'italic');
  assert.equal(await p.$eval('#style-h1 [data-property="font-weight"]',e=>e.value),'400');
  await p.click('#mode-edit');
@@ -148,6 +148,7 @@ try {
  assert.equal(initialH4[0].role,'h4');assert.equal(initialH4[1].role,'h4');
  assert.equal(initialH4[0].family,initialH4[1].family);
  assert.match(initialH4[0].family,/PT Serif/);assert.notEqual(initialH4[0].size,initialH4[1].size);
+ assert.equal(initialH4[0].style,'italic');assert.equal(initialH4[1].style,'italic');assert.equal(initialH4[0].weight,initialH4[1].weight);
  assert.equal(await p.$eval(inspectorFont,e=>e.value),'PT Serif');
  const cdp=await p.createCDPSession();await cdp.send('DOM.enable');await cdp.send('CSS.enable');
  const actual4=async()=>{
@@ -160,7 +161,7 @@ try {
     assert.ok(id,d+' document visible to Chromium DevTools');
     const chosen=await cdp.send('DOM.querySelector',{nodeId:id,selector:h4Target});
     const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',chosen);
-    assert.ok(fonts.some(f=>f.glyphCount>0)&&fonts.filter(f=>f.glyphCount>0).every(f=>/^PT Serif/i.test(f.familyName)),JSON.stringify(fonts));
+    assert.ok(fonts.some(f=>f.glyphCount>0)&&fonts.filter(f=>f.glyphCount>0).every(f=>/^PT Serif/i.test(f.familyName)&&/italic/i.test(f.postScriptName)),JSON.stringify(fonts));
    }
  };
  // Chromium reports actual glyph rendering, not the CSS family preference alone.
@@ -186,7 +187,22 @@ try {
  await touchSwipe(catalog4+' .seg',90,0);
  assert.equal(await p.$eval(catalog4+' [aria-pressed=true]',e=>e.textContent),'Компьютер');
  assert.equal(await p.$eval(catalog4+' [data-property=font-family]',e=>e.value),'Literata');
- const shared4=(await saveRequest()).changes['type.h4'];
+ const phoneType=catalog4+' .seg button:nth-child(2)';
+ await p.click(phoneType);
+ await p.select(catalog4+' [data-property="font-style"]','normal');
+ const normal4=await pair4();assert.ok(normal4.every(x=>x.style==='normal'));
+ const mobileLine=catalog4+' [data-property="line-height"]';
+ await p.$eval(mobileLine,e=>{e.value=135;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ const adaptive4=await pair4();assert.equal(adaptive4[0].line,normal4[0].line);assert.notEqual(adaptive4[1].line,normal4[1].line);
+ const weightBox=catalog4+' [data-weight-exception=h4]';
+ await p.click(weightBox);
+ await p.select(catalog4+' [data-property="font-weight"]','700');
+ const differentWeight=await pair4();assert.equal(differentWeight[0].weight,normal4[0].weight);assert.equal(differentWeight[1].weight,'700');
+ const oldException=await saveRequest();assert.equal(oldException.weightExceptions.h4,true);assert.equal(oldException.changes['type.h4'].mobile['font-weight'],'700');
+ await p.click(weightBox);
+ const unified=await pair4();assert.equal(unified[1].weight,unified[0].weight);assert.equal(unified[1].line,adaptive4[1].line);
+ const sharedPayload=await saveRequest();assert.equal(sharedPayload.weightExceptions.h4,false);
+ const shared4=sharedPayload.changes['type.h4'];
  assert.equal(shared4.desktop['font-family'],'"Literata",serif');assert.ok(!shared4.mobile?.['font-family']);
  await p.click('#mode-edit');
  await p.click('#reset-style');

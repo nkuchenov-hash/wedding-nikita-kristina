@@ -17,7 +17,14 @@ if($one['typeFamilyScope']!=='shared'||$one['changes']['type.h4']['desktop']['fo
 $legacyFamily=\Wedding\designSharedFamilies($fallback['changes']);
 if($legacyFamily!=$one['changes'])throw new Exception('Read migration differs from save');
 $latest=designMerge($one,['schema'=>3,'changes'=>['type.h4'=>['mobile'=>['font-family'=>'"Lora",serif','font-weight'=>'700']]]],$m);
-if($latest['changes']['type.h4']!==['desktop'=>['font-size'=>'30px','font-family'=>'"Lora",serif'],'mobile'=>['font-size'=>'24px','font-weight'=>'700']])throw new Exception('Changing shared family from mobile lost a responsive value');
+if($latest['changes']['type.h4']!==['desktop'=>['font-size'=>'30px','font-family'=>'"Lora",serif','font-weight'=>'700'],'mobile'=>['font-size'=>'24px']])throw new Exception('Changing shared properties from mobile lost a responsive value');
+$legacyFace=\Wedding\designSharedFace(['type.h4'=>['desktop'=>['font-style'=>'italic','font-weight'=>'500'],'mobile'=>['font-style'=>'normal','font-weight'=>'600','letter-spacing'=>'0.02em','line-height'=>'1.2']]]);
+if($legacyFace['type.h4']['desktop']!==['font-style'=>'italic','font-weight'=>'500','letter-spacing'=>'0.02em']||$legacyFace['type.h4']['mobile']!==['line-height'=>'1.2'])throw new Exception('Legacy face canonicalization failed');
+$exception=designMerge($latest,['schema'=>3,'changes'=>['type.h4'=>['mobile'=>['font-weight'=>'600']]],'weightExceptions'=>['h4'=>true]],$m);
+if(!$exception['weightExceptions']['h4']||$exception['changes']['type.h4']['mobile']['font-weight']!=='600')throw new Exception('Explicit exception was lost');
+$unified=designMerge($exception,['schema'=>3,'changes'=>[],'weightExceptions'=>['h4'=>false]],$m);
+if(isset($unified['weightExceptions']['h4'])||isset($unified['changes']['type.h4']['mobile']['font-weight'])||$unified['changes']['type.h4']['desktop']['font-weight']!=='700')throw new Exception('Shared weight was not restored');
+
 $legacy='one.html~all~id-card-a';
 $scope='component.schedule.layout.1';
 $generic='component.generic.ui.card';
