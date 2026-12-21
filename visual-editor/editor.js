@@ -61,7 +61,50 @@ const frame=d=>$(d);
 const discovered=registry.sitePages||[];
 for(const entry of discovered){if(['index.html','program.html','day-17.html'].includes(entry.file)||entry.redirect)continue;$('page').append(new Option(entry.file==='petersburg-guide.html'?'Гид':entry.title,entry.file))}
 function url(p){const standard=discovered.find(x=>x.file===p);const u=new URL(standard?'../'+standard.file:p==='home'||p==='rsvp'?'../index.html':'../program.html',location.href);u.searchParams.set('lang',p==='petersburg-guide.html'?'en':$('copy-language').value==='en'?'en':'ru');u.searchParams.set('typographyPreview','1');u.searchParams.set('v',revision);if(/^\d+$/.test(p))u.searchParams.set('day',p);if(p==='rsvp')u.hash='rsvp';return u}
-function fit(){if(mode!=='edit')return;const canvas=$('canvas'),visible=devs.filter(d=>view==='both'||view===d),w=canvas.clientWidth;const availableHeight=Math.max(280,innerHeight-canvas.getBoundingClientRect().top-50);const factor=Math.min(1,(w-(visible.length-1)*12)/visible.reduce((a,d)=>a+sizes[d][0],0),availableHeight/Math.max(...visible.map(d=>sizes[d][1])));for(const d of devs){const f=frame(d),s=f.closest('.screen'),[fw,fh]=sizes[d];s.hidden=!visible.includes(d);s.style.width=Math.floor(fw*factor)+'px';f.parentElement.style.width=s.style.width;f.parentElement.style.height=Math.round(fh*factor)+'px';f.style.transform='scale('+factor+')';s.querySelector('.screen-label').textContent=(d==='desktop'?'Компьютер':'Телефон')+' · '+fw+' px · '+Math.round(factor*100)+'%'}}
+const zoomKey='wedding-preview-zoom-v1';
+const previewZoom={desktop:null,mobile:null};
+const validZoom=n=>Number.isInteger(n)&&n>=10&&n<=200;
+try{
+ const saved=JSON.parse(localStorage.getItem(zoomKey)||'{}');
+ for(const d of devs)if(validZoom(saved?.[d]))previewZoom[d]=saved[d];
+}catch{}
+function fit(){
+ if(mode!=='edit')return;
+ const canvas=$('canvas'),visible=devs.filter(d=>view==='both'||view===d);
+ const gap=parseFloat(getComputedStyle(canvas).columnGap)||0;
+ const space=canvas.clientWidth-gap*(visible.length-1)-2*visible.length;
+ const availableHeight=Math.max(280,innerHeight-canvas.getBoundingClientRect().top-50)-2;
+ const auto=visible.filter(d=>previewZoom[d]===null);
+ const reserved=visible.filter(d=>previewZoom[d]!==null).reduce((sum,d)=>sum+sizes[d][0]*previewZoom[d]/100,0);
+ const total=auto.reduce((sum,d)=>sum+sizes[d][0],0);
+ const autoFactor=auto.length?Math.max(.10,Math.min(1,(space-reserved)/total,availableHeight/Math.max(...auto.map(d=>sizes[d][1])))):1;
+ for(const d of devs){
+  const f=frame(d),s=f.closest('.screen'),[fw,fh]=sizes[d],input=$('zoom-'+d),autoButton=$('zoom-auto-'+d);
+  const automatic=previewZoom[d]===null,shown=visible.includes(d);
+  const factor=automatic?autoFactor:previewZoom[d]/100,percent=Math.round(factor*100);
+  s.hidden=!shown;
+  s.style.width=Math.ceil(fw*factor+2)+'px';f.parentElement.style.width=s.style.width;
+  f.parentElement.style.height=Math.ceil(fh*factor+2)+'px';
+  f.style.transform='scale('+factor+')';
+  s.querySelector('.screen-label').textContent=(d==='desktop'?'Компьютер':'Телефон')+' · '+fw+' px · '+percent+'%';
+  if(document.activeElement!==input)input.value=String(percent);
+  autoButton.setAttribute('aria-pressed',String(automatic));
+ }
+}
+function setPreviewZoom(d,value){
+ previewZoom[d]=value;
+ try{localStorage.setItem(zoomKey,JSON.stringify(previewZoom))}catch{}
+ fit();
+}
+for(const d of devs){
+ const input=$('zoom-'+d);
+ const restore=()=>{const f=frame(d);input.value=String(Math.round(new DOMMatrixReadOnly(getComputedStyle(f).transform).a*100))};
+ input.addEventListener('change',()=>{
+  if(validZoom(input.valueAsNumber))setPreviewZoom(d,input.valueAsNumber);else restore();
+ });
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur()}});
+ $('zoom-auto-'+d).addEventListener('click',()=>setPreviewZoom(d,null));
+}
 new ResizeObserver(fit).observe($('canvas'));addEventListener('resize',fit);
 function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft))}catch{}$('save').disabled=!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
 function css(d){const newTokens=Object.entries(tokenDraft).map(([id,t])=>'--w-space-'+id+':'+(changes['space.'+id]?.[d]?.value??t[d]+'px')+'!important;').join('');return (newTokens?':root{'+newTokens+'}\n':'')+Object.entries(changes).flatMap(([id,ds])=>{const props=ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}

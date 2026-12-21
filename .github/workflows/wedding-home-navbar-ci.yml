@@ -1,0 +1,68 @@
+name: Verify wedding homepage navigation without publishing
+on:
+  push:
+    branches: [dot/wedding-home-navbar]
+  pull_request:
+    paths:
+      - '.github/workflows/wedding-mvp.yml'
+      - '.github/workflows/wedding-home-navbar-ci.yml'
+      - 'design-system/check-home-navbar.mjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Stage actual approved guest pages with publish steps excluded
+        shell: bash
+        run: |
+          set -euo pipefail
+          STORE="$RUNNER_TEMP/wedding-photo-store"
+          git fetch --depth 1 origin refs/heads/wedding-photo-store
+          git worktree add --detach "$STORE" FETCH_HEAD
+          export WEDDING_PHOTO_STORE="$STORE"
+          python3 - <<'PY'
+          import re, subprocess, textwrap
+          from pathlib import Path
+          source=Path('.github/workflows/wedding-mvp.yml').read_text()
+          tasks=(
+              'Verify and unpack the exact approved HTML package',
+              'Install approved photographic hero into homepage',
+              'Compile shared typography and bind every page to the same nine styles',
+              'Stage illustrated Saint Petersburg guide',
+              'Discover all guest pages',
+              'Apply mobile navigation fade',
+              'Bind and package the canonical system on every discovered page',
+          )
+          for step in tasks:
+              match=re.search(r'^      - name: '+re.escape(step)+r'\n((?:[^\n]*\n)*?)(?=^      - |^  \S)',source,re.M)
+              assert match,step
+              run=re.search(r'^        run: ([^\n]*)\n(.*)',match.group(1),re.M|re.S)
+              assert run,step
+              cmd=textwrap.dedent(run[2]) if run[1]=='|' else run[1]
+              # Do not execute anything that needs deploy settings or can push.
+              assert 'secrets.' not in cmd and not re.search(r'\b(?:ssh|scp|rsync|git push)\b',cmd),step
+              print('STAGING',step,flush=True)
+              subprocess.run(['bash','-eo','pipefail','-c',cmd],check=True)
+          PY
+      - name: Drive the actual staged homepage and the other mobile routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wedding-home-nav"
+          cd "$RUNNER_TEMP/wedding-home-nav"
+          npm install --no-save --no-package-lock puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/design-system/check-home-navbar.mjs" .
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE/_mvp" >/tmp/wedding-nav-http.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          BASE_URL=http://127.0.0.1:4178 QA_SCREENSHOTS="$RUNNER_TEMP/wedding-home-nav-screens" node check-home-navbar.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wedding-home-mobile-browser
+          path: ${{ runner.temp }}/wedding-home-nav-screens
+          if-no-files-found: ignore
