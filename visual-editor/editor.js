@@ -386,7 +386,6 @@ if(selected.kind==='text'){
    fields.append(box);
  }
 }
-layoutMeasurements(e,fields);
 if(selected.headingKey){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent='Стиль элемента';select.id='heading-role-select';
@@ -411,6 +410,7 @@ if(selected.headingKey){
 }
 if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Изменения применяются ко всем элементам этого стиля на всех страницах.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);detail.replaceChildren();for(const d of devs){const node=nodeForDevice(e,d,key);const c=node?computed(node):null;const line=document.createElement('span');line.className='computed-type-line';line.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(c?c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']:'—');detail.append(line)}};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
 if(s){const detail=document.createElement('details');detail.open=!!s.container;detail.className='group';detail.innerHTML='<summary>Компонент · оформление</summary>';for(const f of layout)addField(detail,f,computed(e));fields.append(detail)}
+layoutMeasurements(e,fields);
 const visual=Object.entries(registry.visualTokens||{}).filter(([id])=>/^(page-|header-|card-|field-|action-|nav-)/.test(id));
 if(visual.length){const detail=document.createElement('details');detail.className='group';detail.innerHTML='<summary>Общие токены оформления</summary>';const list=document.createElement('dl');const css=e.ownerDocument.defaultView.getComputedStyle(e);for(const [id,value] of visual){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=id;dd.textContent=css.getPropertyValue('--w-ui-'+id).trim()||value;list.append(dt,dd)}detail.append(list);fields.append(detail)}
 }
