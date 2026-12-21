@@ -113,12 +113,38 @@ try{
         order:boxes[0].right<=boxes[1].left+1&&boxes[1].right<=boxes[2].left+1,menuWidth:m.width,menuHeight:m.height,
         languages:[...language.querySelectorAll('button')].map(b=>b.dataset.lang)};
     });
+    const checkMobileMenu=async(lang,switchLanguage=false)=>{
+      const trigger='.wedding-site-header button.menu',popup='#mobile-wedding-menu';
+      await p.waitForFunction(()=>document.querySelector('.wedding-site-header button.menu')?.getAttribute('aria-controls')==='mobile-wedding-menu');
+      await p.click(trigger);
+      await p.waitForSelector(popup+'[open]',{visible:true});
+      await p.waitForFunction(()=>document.querySelector('#mobile-wedding-menu').getBoundingClientRect().right<=innerWidth+1);
+      const labels=['Главная','Программа','Ответить','Гид (EN)'], english=['Home','Schedule','RSVP','City guide'];
+      const read=()=>p.$eval(popup,d=>({
+        text:[...d.querySelectorAll('.mwm-link')].map(e=>e.firstElementChild.textContent.trim()),
+        selected:d.querySelector('[data-menu-lang][aria-pressed=true]')?.dataset.menuLang,
+        focus:d.contains(document.activeElement)
+      }));
+      assert.deepEqual(await read(),{text:lang==='en'?english:labels,selected:lang,focus:true});
+      if(switchLanguage){
+        const next=lang==='ru'?'en':'ru',contentLanguage=await p.evaluate(()=>document.documentElement.lang);
+        await p.click(popup+' [data-menu-lang='+next+']');
+        assert.deepEqual(await read(),{text:next==='en'?english:labels,selected:next,focus:true});
+        assert.equal(await p.$eval('.wedding-site-header',h=>h.lang),next);
+        assert.equal(await p.evaluate(()=>document.documentElement.lang),contentLanguage,'switch navigation language, not the existing article language');
+        await p.click(popup+' [data-menu-lang='+lang+']');
+      }
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(()=>!document.querySelector('#mobile-wedding-menu').open);
+      assert.ok(await p.$eval(trigger,b=>b===document.activeElement&&b.getAttribute('aria-expanded')==='false'));
+    };
     let sharedTopBar;
     await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});
     await p.waitForSelector('.wedding-site-header button.menu',{visible:true});
     sharedTopBar=await topBar();
     assert.ok(sharedTopBar.shown&&sharedTopBar.order);
     assert.deepEqual(sharedTopBar.languages,['ru','en']);
+    if(width<=390)await checkMobileMenu('ru');
     for(const [route,active] of other){
       await p.goto(base+route,{waitUntil:'domcontentloaded'});
       await p.waitForSelector('.wedding-bottom-nav a[aria-current="page"]',{visible:true,timeout:30000});
@@ -142,6 +168,7 @@ try{
         await p.evaluate(()=>{const e=document.querySelector('.hero');window.scrollTo({top:e.getBoundingClientRect().bottom+scrollY+180,behavior:'instant'})});
         await p.waitForSelector('.programme-sticky .pd-sticky-tabs',{visible:true});
         assert.deepEqual(await topBar(),before,'top menu and RU/EN stay interactive after sticky programmes');
+        if(width<=390)await checkMobileMenu(route.includes('lang=en')?'en':'ru');
         const row=await p.evaluate(()=>{
           const h=document.querySelector('.wedding-site-header'),s=document.querySelector('.programme-sticky'),a=s.querySelector('[aria-pressed=true]');
           return {offset:s.getBoundingClientRect().top-h.getBoundingClientRect().bottom,height:s.offsetHeight,count:s.querySelectorAll('.pd-sticky-tabs button').length,
@@ -152,7 +179,7 @@ try{
         if(screenshots&&width===390&&route==='/program.html?day=19&lang=en')await p.screenshot({path:join(screenshots,'programme-sticky-shared-header.png')});
         await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
         await p.waitForFunction(()=>document.querySelector('.programme-sticky').hidden&&!document.querySelector('.hero .programme-tabs').inert);
-      }
+      }else if(width<=390)await checkMobileMenu(route.includes('lang=en')?'en':'ru',true);
     }
     console.log('HOME_DOCK_AFTER_COVER_AND_OTHER_ROUTES_RETAINED',width,height);
   }
