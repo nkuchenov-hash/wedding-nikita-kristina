@@ -7,17 +7,18 @@ on:
       - '.github/workflows/wedding-mvp.yml'
       - '.github/workflows/wedding-home-navbar-ci.yml'
       - 'design-system/check-home-navbar.mjs'
+      - 'design-system/components.json'
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 17
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Stage actual approved guest pages with publish steps excluded
+      - name: Stage actual guest pages and run the complete browser preflight without publishing
         shell: bash
         run: |
           set -euo pipefail
@@ -25,6 +26,7 @@ jobs:
           git fetch --depth 1 origin refs/heads/wedding-photo-store
           git worktree add --detach "$STORE" FETCH_HEAD
           export WEDDING_PHOTO_STORE="$STORE"
+          export QA_SCREENSHOTS="$RUNNER_TEMP/wedding-home-nav-screens"
           python3 - <<'PY'
           import re, subprocess, textwrap
           from pathlib import Path
@@ -37,6 +39,7 @@ jobs:
               'Discover all guest pages',
               'Apply mobile navigation fade',
               'Bind and package the canonical system on every discovered page',
+              'Browser test desktop and mobile before deployment',
           )
           for step in tasks:
               match=re.search(r'^      - name: '+re.escape(step)+r'\n((?:[^\n]*\n)*?)(?=^      - |^  \S)',source,re.M)
@@ -49,17 +52,6 @@ jobs:
               print('STAGING',step,flush=True)
               subprocess.run(['bash','-eo','pipefail','-c',cmd],check=True)
           PY
-      - name: Drive the actual staged homepage and the other mobile routes
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/wedding-home-nav"
-          cd "$RUNNER_TEMP/wedding-home-nav"
-          npm install --no-save --no-package-lock puppeteer-core@24
-          cp "$GITHUB_WORKSPACE/design-system/check-home-navbar.mjs" .
-          python3 -m http.server 4178 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE/_mvp" >/tmp/wedding-nav-http.log 2>&1 &
-          trap 'kill $! || true' EXIT
-          BASE_URL=http://127.0.0.1:4178 QA_SCREENSHOTS="$RUNNER_TEMP/wedding-home-nav-screens" node check-home-navbar.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
