@@ -48,6 +48,9 @@ elif phase=='bind':
     rev=json.loads(version.read_text()).get('revision','') if version.exists() else ''
     assert not rev or re.fullmatch(r'[0-9a-f]{12,40}',rev), 'Invalid release revision'
     query='?v='+rev if rev else ''
+    home=(root/'index.html').read_text()
+    header=re.search(r'<header\b[^>]*class=["\'][^"\']*wedding-site-header[^"\']*["\'][^>]*>.*?</header>',home,re.S|re.I)
+    assert header, 'Canonical wedding header missing'
     for entry in pages:
         p=root/entry['file'];s=p.read_text()
         # A redirect is still inventoried and browser-checked at its destination.
@@ -70,6 +73,10 @@ elif phase=='bind':
         # New pages use the shared system without a parallel stylesheet.
         if entry['kind']=='standard' and p.name!='petersburg-guide.html':
             GuestPagePolicy(p.name).feed(s)
+        if entry['kind']=='standard':
+            s=re.sub(r'<header\b[^>]*>.*?</header>','',s,count=1,flags=re.S|re.I)
+            s=re.sub(r'<body\b[^>]*>',lambda m:m.group(0)+header.group(0),s,count=1,flags=re.I)
+            s=re.sub(r'</head>',lambda _:'<link rel="stylesheet" href="style.css'+query+'"></head>',s,count=1,flags=re.I)
         # Normalize shared asset references, once, on every page, after all staging.
         shared=('fonts/fonts.css','typography-global.css','typography-bindings.js')
         for asset in shared:
