@@ -1,14 +1,27 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
 const executablePath=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
 const b=await puppeteer.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
- const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},css:''};await p.setRequestInterception(true);
+ const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',css:''};await p.setRequestInterception(true);
+ // PR acceptance can load the exact candidate editor/binding assets over
+ // the real public guest markup without publishing or writing the site.
+ const qaRoot=process.env.QA_WEDDING_ASSETS;
+ const qaRevision=qaRoot?readFileSync(join(qaRoot,'editor/version.txt'),'utf8').trim():null;
+ const qaAssets=qaRoot?Object.fromEntries([
+   ['/editor/index.html','text/html'],
+   ['/editor/editor.'+qaRevision+'.css','text/css'],
+   ['/editor/editor.'+qaRevision+'.js','application/javascript'],
+   ['/typography-bindings.js','application/javascript'],
+   ['/typography-global.css','text/css'],
+ ].map(([route,contentType])=>[route,{contentType,body:readFileSync(join(qaRoot,route.slice(1)))}])):{};
  p.on('request',req=>{
   const u=new URL(req.url()),api=u.searchParams.get('api');
+  if(qaRoot&&u.origin==='https://nikitakristina.ru'&&Object.hasOwn(qaAssets,u.pathname))return req.respond({status:200,...qaAssets[u.pathname]});
   if(u.pathname.endsWith('/design-state.php'))return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,state:published})});
   if(api==='auth/session')return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,csrf:'test-only'})});
   if(api==='admin/design-system'){submissions.push(JSON.parse(req.postData()));return req.respond({status:422,contentType:'application/json',body:JSON.stringify({ok:false,message:'QA: no live write'})})}
@@ -307,14 +320,14 @@ try {
  assert.deepEqual(await measure('.program>h2','padding-top'),unrelated);
  assert.match(await p.$eval('[data-layout-measure="padding-top"]',e=>e.textContent),/ПК: 29px · Телефон: 17px/);
  const post=await saveRequest();assert.equal(Object.keys(post.spacingAssignments).length,1);
- const id=Object.keys(post.spacingAssignments)[0];assert.deepEqual(post.spacingAssignments[id],{'padding-top':custom});
+ const id=Object.keys(post.spacingAssignments)[0];assert.ok(id.startsWith('component.')&&!id.includes('~'));assert.deepEqual(post.spacingAssignments[id],{'padding-top':custom});
  assert.equal(post.spacingTokens[custom].desktop,29);assert.equal(post.spacingTokens[custom].mobile,17);
  await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome h2');
  assert.deepEqual(await measure('.welcome h2','padding-top'),['29px','17px']);
  await click('desktop','.welcome h2');await p.click('[data-spacing-side="padding-top"]');await p.select(input,'');
  assert.deepEqual(await measure('.welcome h2','padding-top'),standard);
  // Verify fresh browsers consume a saved revision without relying on editor localStorage.
- published={revision:2,changes:{},headingRoles:{},textContent:{},spacingTokens:post.spacingTokens,spacingAssignments:post.spacingAssignments,css:'@layer weddingLiveDesign{@media(min-width:701px){:root{--w-space-'+custom+':29px!important}}@media(max-width:700px){:root{--w-space-'+custom+':17px!important}}}'};
+ published={revision:2,changes:{},headingRoles:{},textContent:{},spacingTokens:post.spacingTokens,spacingAssignments:post.spacingAssignments,spacingScope:'component',css:'@layer weddingLiveDesign{@media(min-width:701px){:root{--w-space-'+custom+':29px!important}}@media(max-width:700px){:root{--w-space-'+custom+':17px!important}}}'};
  if(new URL(process.env.EDITOR_URL||'https://nikitakristina.ru/editor/index.html').hostname==='nikitakristina.ru'){
   await p.evaluate(()=>localStorage.clear());await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome h2');
   await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument.documentElement.dataset.wDesignRevision==='2'));
@@ -325,6 +338,28 @@ try {
   const reset=await saveRequest();assert.equal(reset.spacingAssignments[id]['padding-top'],null);
  }
  console.log('EDITOR_ADAPTIVE_SPACING_ASSIGNMENT_TOKEN_RESET_AND_RELOAD_OK');
+ await p.select('#page','home');await ready('.day-shell:nth-child(2) .day-copy h3');
+ const readDayMargins=()=>p.evaluate(()=>['desktop','mobile'].map(id=>{
+   const doc=document.getElementById(id).contentDocument,w=doc.defaultView;
+   const selector='.day-shell';const rootCss=w.getComputedStyle(doc.documentElement);
+   return {cards:[...doc.querySelectorAll(selector)].map(e=>w.getComputedStyle(e).marginTop),
+     text:[...doc.querySelectorAll(selector+' .day-copy h3')].map(e=>w.getComputedStyle(e).marginTop),
+     unrelated:w.getComputedStyle(doc.querySelector('.rsvp')).marginTop,token:rootCss.getPropertyValue('--w-space-xl').trim()};
+ }));
+ const baselineCards=await readDayMargins();
+ await hit('desktop','.day-shell:nth-child(2) .day-copy h3',/H[0-4]/);await p.$eval('#inspector-select-card',b=>b.click());
+ assert.equal(await p.$eval('#selection h2',e=>e.textContent),'Карточка');
+ await p.click('[data-spacing-side="margin-top"]');await p.select('[data-spacing-property="margin-top"]','xl');
+ const margins=await readDayMargins();
+ for(const [i,result] of margins.entries()){
+   assert.deepEqual(result.cards,Array(4).fill(result.token));
+   assert.deepEqual(result.text,baselineCards[i].text);
+   assert.equal(result.unrelated,baselineCards[i].unrelated);
+ }
+ const draft=await saveRequest();
+ assert.equal(draft.spacingAssignments['component.schedule.layout.1']['margin-top'],'xl');
+ assert.ok(Object.keys(draft.spacingAssignments).every(key=>key.startsWith('component.')&&!key.includes('~')));
+ console.log('EDITOR_DAY_CARD_SHARED_SCOPE_ALL_FOUR_ON_BOTH_SCREENS_OK');
 
 
 

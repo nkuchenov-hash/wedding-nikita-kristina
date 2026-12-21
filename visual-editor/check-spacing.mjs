@@ -5,9 +5,9 @@ import {existsSync, readFileSync} from 'node:fs';
 const directory=process.env.QA_SITE;
 const canonical='https://nikitakristina.ru';
 const browser=await puppeteer.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--disable-dev-shm-usage']});
-const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 data-type=h1>Другой раздел</h2></section></main></body></html>';
+const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 id=second-heading data-type=h1>Другой раздел</h2><section id=fixture-card data-ui=card>Карточка для проверки</section></section></main></body></html>';
 const mime={html:'text/html',css:'text/css',js:'application/javascript',txt:'text/plain'};
-let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},css:''};
+let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',css:''};
 let captured=null;
 try{
  const page=await browser.newPage();
@@ -23,20 +23,20 @@ try{
     const all={...saved.spacingAssignments};
     for(const [key,props] of Object.entries(captured.spacingAssignments)){
       all[key]={...all[key]};
-      for(const [p,id] of Object.entries(props))if(id===null)delete all[key][p];else all[key][p]=id;
+      for(const [p,id] of Object.entries(props))all[key][p]=id;
     }
     const tokens={...saved.spacingTokens,...captured.spacingTokens};
     const css='@layer weddingLiveDesign{'+['desktop','mobile'].map((d,i)=>'@media('+(i?'max-width:700':'min-width:701')+'px){:root{'+Object.entries(tokens).map(([id,t])=>'--w-space-'+id+':'+t[d]+'px!important;').join('')+'}}').join('')+'}';
     saved={...saved,revision:saved.revision+1,css,spacingTokens:tokens,spacingAssignments:all};
     return json({ok:true,state:saved});
   }
-  if(u.pathname==='/'||u.pathname==='/index.html')return req.respond({status:200,contentType:'text/html',body:fixture});
+  if(['/', '/index.html','/program.html'].includes(u.pathname))return req.respond({status:200,contentType:'text/html',body:fixture});
   const relative=u.pathname.slice(1);
   if(!/^[a-zA-Z0-9._/-]+$/.test(relative)||relative.includes('..')||!existsSync(directory+'/'+relative))return req.respond({status:404});
   return req.respond({status:200,contentType:mime[relative.split('.').pop()],body:readFileSync(directory+'/'+relative)});
  });
  async function ready(){
-  await page.waitForFunction(()=>['desktop','mobile'].every(d=>{const doc=document.getElementById(d).contentDocument;return doc?.documentElement?.dataset.visualEditorReady==='true'&&doc.documentElement.dataset.wDesignRevision!==undefined&&doc.querySelector('#heading')}));
+  await page.waitForFunction(()=>['desktop','mobile'].every(d=>{const f=document.getElementById(d),doc=f.contentDocument;if(!doc?.querySelector('#heading')||!f.src)return false;const expected=new URL(f.src),actual=new URL(doc.URL);return expected.pathname===actual.pathname&&expected.searchParams.get('day')===actual.searchParams.get('day')&&doc.documentElement.dataset.visualEditorReady==='true'&&doc.documentElement.dataset.wDesignRevision!==undefined}));
  }
  const pair=(q,p)=>page.evaluate(({q,p})=>['desktop','mobile'].map(d=>{const f=document.getElementById(d);return f.contentWindow.getComputedStyle(f.contentDocument.querySelector(q)).getPropertyValue(p)}),{q,p});
  await page.goto(canonical+'/editor/index.html',{waitUntil:'domcontentloaded'});await ready();
@@ -63,7 +63,7 @@ try{
      fields,placeholder:/по умолчанию/i.test(document.getElementById('fields').innerText)};
  });
  assert.deepEqual([geometry.contains,geometry.outside,geometry.inside,geometry.placeholder],[true,4,4,false]);
- assert.ok(geometry.fields.indexOf('Текст')<geometry.fields.indexOf('Отступы элемента')&&geometry.fields.includes('Текст'));
+ assert.ok(geometry.fields.indexOf('Текст')<geometry.fields.findIndex(t=>t.startsWith('Отступы ·'))&&geometry.fields.includes('Текст'));
  const mobileActual=standard[1],desktopActual=standard[0];
  assert.equal(await page.$eval(side,e=>e.querySelector('span').textContent),mobileActual);
  await page.click('[data-target="desktop"]');
@@ -74,28 +74,49 @@ try{
  await page.select(select,custom);
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
  assert.deepEqual(await pair('#second','padding-top'),other);
+ assert.deepEqual(await pair('#second-heading','padding-top'),['29px','17px']);
  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='1');
- assert.deepEqual(Object.values(captured.spacingAssignments),[{'padding-top':custom}]);
+ assert.deepEqual(captured.spacingAssignments,{'component.generic.text.h1':{'padding-top':custom}});
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
  await pick();await openSide();
  assert.ok((await page.$eval(select,e=>e.options[0].textContent)).includes('ПК: '+standard[0]+' · Телефон: '+standard[1]));
  await page.select(select,'');
  assert.deepEqual(await pair('#heading','padding-top'),standard);
  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='2');
- assert.deepEqual(Object.values(captured.spacingAssignments),[{'padding-top':null}]);
+ assert.deepEqual(captured.spacingAssignments,{'component.generic.text.h1':{'padding-top':null}});
  assert.deepEqual(await pair('#heading','padding-top'),standard);
- // Two elements share one token, so changing only the phone value must update
- // both phone elements, neither desktop element, and no unrelated selector.
- const pickSecond=()=>page.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('#second').click());
+ // A single shared role assignment is enough for other headings of that role.
  await pick();await openSide();await page.select(select,custom);
- await pickSecond();await openSide();await page.select(select,custom);
- for(const gap of ['row-gap','column-gap'])assert.equal(await page.$eval('.box-model-gaps [data-spacing-side="'+gap+'"]',b=>b.disabled),false);
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
- assert.deepEqual(await pair('#second','padding-top'),['29px','17px']);
+ assert.deepEqual(await pair('#second-heading','padding-top'),['29px','17px']);
  await page.click('#mode-system');
  await page.$eval('#space-'+custom,card=>{const phone=card.querySelectorAll('input[type=number]')[1];phone.value='23';phone.dispatchEvent(new Event('input',{bubbles:true}))});
  assert.deepEqual(await pair('#heading','padding-top'),['29px','23px']);
- assert.deepEqual(await pair('#second','padding-top'),['29px','23px']);
+ assert.deepEqual(await pair('#second-heading','padding-top'),['29px','23px']);
  assert.deepEqual(await pair('#first','padding-top'),other);
- console.log('SPACING_BOX_PHYSICAL_KEYBOARD_COMPUTED_VALUES_AFTER_TEXT_AND_ADAPTIVE_PERSISTENCE_PASS');
+ // The generic Card role follows shared rules on a separate route; the
+ // card's margin and the heading token are independent.
+ await page.click('#mode-edit');
+ await page.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('#fixture-card').click());
+ await page.click('[data-spacing-side="margin-top"]');
+ await page.select('[data-spacing-property="margin-top"]',custom);
+ assert.deepEqual(await pair('#fixture-card','margin-top'),['29px','23px']);
+ await page.select('#page','19');await ready();
+ assert.deepEqual(await pair('#fixture-card','margin-top'),['29px','23px']);
+ assert.deepEqual(await pair('#heading','padding-top'),['29px','23px']);
+ const sectionPick=()=>page.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('#second').click());
+ await sectionPick();
+ for(const gap of ['row-gap','column-gap'])assert.equal(await page.$eval('.box-model-gaps [data-spacing-side="'+gap+'"]',b=>b.disabled),false);
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();
+ assert.equal(captured.spacingAssignments['component.generic.ui.card']['margin-top'],custom);
+ assert.ok(Object.keys(captured.spacingAssignments).every(key=>key.startsWith('component.')&&!key.includes('~')));
+ await page.setViewport({width:390,height:900});await pick();
+ const widthCheck=await page.$eval('#inspector-layout-measurements',box=>{
+  const outer=box.querySelector('.box-model-frame.outside'),inner=box.querySelector('.box-model-frame.inside');
+  const a=outer.getBoundingClientRect(),b=inner.getBoundingClientRect(),c=box.getBoundingClientRect();
+  return {contained:a.left>=c.left&&a.right<=c.right&&b.left>a.left&&b.right<a.right,
+    visibleSide:outer.querySelector('button').getBoundingClientRect().height};
+ });
+ assert.ok(widthCheck.contained&&widthCheck.visibleSide>=44,JSON.stringify(widthCheck));
+ console.log('SPACING_BOX_PHYSICAL_KEYBOARD_COMPUTED_VALUES_AFTER_TEXT_SHARED_ROLES_AND_PERSISTENCE_PASS');
 }finally{await browser.close()}

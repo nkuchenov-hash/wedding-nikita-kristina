@@ -1,0 +1,57 @@
+name: Verify shared component spacing
+on:
+  pull_request:
+    paths:
+      - 'design-system/**'
+      - 'backend/src/live-design.php'
+      - 'backend/bin/test-live-design.php'
+      - '.github/workflows/wedding-component-spacing.yml'
+  push:
+    branches: [dot/wedding-component-spacing]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          php -l backend/src/live-design.php
+          php backend/bin/test-live-design.php
+          php backend/bin/test-live-design.php --spacing-fixture > /tmp/wedding-spacing-states.json
+          python3 design-system/compile-typography.py /tmp/wedding-spacing-site
+          node --check /tmp/wedding-spacing-site/typography-bindings.js
+          mkdir -p /tmp/wedding-spacing-test
+          cd /tmp/wedding-spacing-test
+          npm install --no-save --no-package-lock puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/design-system/check-shared-spacing.mjs" .
+          QA_SITE=/tmp/wedding-spacing-site QA_STATE_FILE=/tmp/wedding-spacing-states.json node check-shared-spacing.mjs
+  actual-markup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package exact PR assets for read-only public markup verification
+        run: |
+          set -euo pipefail
+          site=/tmp/wedding-pr-editor
+          python3 design-system/compile-typography.py "$site"
+          curl -fsSL --retry 2 --max-time 25 https://nikitakristina.ru/site-pages.json -o "$site/site-pages.json"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          site=Path('/tmp/wedding-pr-editor')
+          p=site/'components.json'
+          data=json.loads(p.read_text())
+          data['sitePages']=json.loads((site/'site-pages.json').read_text())
+          p.write_text(json.dumps(data,ensure_ascii=False))
+          PY
+          python3 visual-editor/package.py "$site/editor" "$site/components.json" "$GITHUB_SHA"
+      - name: Test real guest layouts with candidate assets and no writes
+        run: |
+          install -d /tmp/wedding-pr-browser
+          cd /tmp/wedding-pr-browser
+          npm install --no-package-lock --no-save puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/visual-editor/check.mjs" .
+          QA_WEDDING_ASSETS=/tmp/wedding-pr-editor EDITOR_URL=https://nikitakristina.ru/editor/index.html node check.mjs

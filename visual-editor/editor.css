@@ -30,6 +30,7 @@
 
 /* CSS box model: the diagram shows the active viewport; the side field shows both. */
 #inspector-layout-measurements{min-width:0}
+#inspector-layout-measurements .usage-note{font-size:16px!important}
 .box-model-key{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px;font-size:16px}
 .box-model-key span{display:inline-flex;align-items:center;gap:5px}
 .box-model-key span::before{content:"";width:12px;height:12px;border:1px solid currentColor}

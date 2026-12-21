@@ -4,10 +4,21 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'css'=>''];}
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','css'=>''];}
 function designRead(\PDO $db): array {
     $row=one($db,'SELECT value_json FROM event_settings WHERE key=?',[DESIGN_KEY]);
     return $row?(json_decode($row['value_json'],true,32,JSON_THROW_ON_ERROR)+designEmpty()):designEmpty();
+}
+function designSpacingScopes(array $manifest): array {
+    $scopes=[];
+    foreach($manifest['components']??[] as $component){
+        foreach($component['styles'] as $style)$scopes['component.'.$style['id']]=true;
+        if($component['id']!=='content')
+            foreach($component['selectors'] as $i=>$q)$scopes['component.'.$component['id'].'.layout.'.$i]=true;
+    }
+    foreach(['named','layouts','text'] as $group)
+        foreach($manifest['spacingScopes'][$group]??[] as $scope)$scopes[$scope['id']]=true;
+    return $scopes;
 }
 function designValidate(string $property,mixed $v): string {
     if(!is_string($v)||strlen($v)>100)throw new \InvalidArgumentException('Invalid value');
@@ -32,7 +43,7 @@ function designMerge(array $state,array $patch,array $manifest): array {
     $types=array_column($manifest['typography'],'id');$spaces=array_column($manifest['spacing'],'id');$selectors=[];
     foreach($manifest['components'] as $c){foreach($c['selectors'] as $i=>$q)$selectors[$c['id'].'.layout.'.$i]=[$q];foreach($c['styles'] as $s)$selectors[$s['id']]=$s['selectors'];}
     $typeProps=['font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
-    $count=0;$state['spacingTokens']??=[];$state['spacingAssignments']??=[];
+    $count=0;$state['spacingTokens']??=[];$state['spacingAssignments']??=[];$state['spacingScope']='component';
     if(!is_array($patch['spacingTokens']??[])||count($patch['spacingTokens']??[])>32)throw new \InvalidArgumentException('Invalid spacing tokens');
     foreach(($patch['spacingTokens']??[]) as $id=>$token){
         if(!is_string($id)||!preg_match('/^custom-[a-z0-9][a-z0-9-]{0,39}$/D',$id)||isset($state['spacingTokens'][$id])||
@@ -50,12 +61,19 @@ function designMerge(array $state,array $patch,array $manifest): array {
     $spacingProps=['margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','row-gap','column-gap'];
     $assignments=$patch['spacingAssignments']??[];
     if(!is_array($assignments)||count($assignments)>160)throw new \InvalidArgumentException('Invalid spacing assignments');
+    $sharedScopes=designSpacingScopes($manifest);
     foreach($assignments as $key=>$props){
-        if(!is_string($key)||strlen($key)>540||!preg_match('/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+$/D',$key)||!is_array($props)||count($props)>10)
-            throw new \InvalidArgumentException('Invalid spacing element');
+        if(!is_string($key)||strlen($key)>540||!is_array($props)||count($props)>10)
+            throw new \InvalidArgumentException('Invalid spacing scope');
+        $shared=isset($sharedScopes[$key]);
+        // Existing per-element rows remain readable, but new non-null writes
+        // must target a registered component. Null may clean up an old row.
+        $legacy=!$shared&&isset($state['spacingAssignments'][$key])&&preg_match('/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+$/D',$key);
+        if(!$shared&&!$legacy)throw new \InvalidArgumentException('Unknown spacing scope');
         foreach($props as $prop=>$id){
-            if(!in_array($prop,$spacingProps,true)||($id!==null&&!in_array($id,$spaces,true)))throw new \InvalidArgumentException('Invalid spacing mapping');
-            if($id===null)unset($state['spacingAssignments'][$key][$prop]);else $state['spacingAssignments'][$key][$prop]=$id;
+            if(!in_array($prop,$spacingProps,true)||($id!==null&&(!$shared||!in_array($id,$spaces,true))))throw new \InvalidArgumentException('Invalid spacing mapping');
+            if($shared)$state['spacingAssignments'][$key][$prop]=$id; // null masks a legacy value, rather than resurrecting it
+            else unset($state['spacingAssignments'][$key][$prop]);
             $count++;
         }
         if(empty($state['spacingAssignments'][$key]))unset($state['spacingAssignments'][$key]);
