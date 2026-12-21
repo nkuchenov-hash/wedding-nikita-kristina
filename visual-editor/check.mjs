@@ -360,7 +360,7 @@ try {
  const cardCaption='.day-shell:nth-child(2) .day-copy h3';
  await click('mobile',cardCaption);
  await p.click('#inspector-select-card');
- let cardEdit=await p.$eval('[data-copy-target]',els=>els.map(e=>e.textContent));
+ let cardEdit=await p.$$eval('[data-copy-target]',els=>els.map(e=>e.textContent));
  assert.ok(cardEdit.length>0&&cardEdit.some(x=>x.trim().length>4));
  await p.$eval('[data-copy-target]',e=>e.click());
  assert.equal(await p.$eval('#fields',e=>e.firstElementChild.querySelector('legend')?.textContent),'Редактировать текст');
