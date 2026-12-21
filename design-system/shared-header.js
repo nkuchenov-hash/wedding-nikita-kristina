@@ -90,8 +90,8 @@ function bindSharedMobileMenu(root,trigger,links,language,getLanguage){
  }
  html body .wedding-site-header{
    position:fixed!important;inset:0 0 auto!important;z-index:100!important;box-sizing:border-box;
-   height:var(--w-header-height);display:flex;align-items:center;justify-content:center;
-   padding-inline:var(--w-space-gutter,56px);isolation:isolate;
+   height:var(--w-header-height);display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;
+   padding-block:0;padding-inline:var(--w-space-gutter,56px);isolation:isolate;
  }
  html body .wedding-site-header nav.nav{
    position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;
