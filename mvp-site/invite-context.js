@@ -1,6 +1,6 @@
 ;(()=>{
   if(window.weddingLiveSite!==undefined)return;
-  const live=['nikitakristina.ru','www.nikitakristina.ru'].includes(location.hostname);
+  const live=['nikitakristina.ru','www.nikitakristina.ru'].includes(location.hostname)&&!new URLSearchParams(location.search).has('typographyPreview');
   window.weddingLiveSite=live;
   if(!live)return;
   const endpoint='/mvp/invite-api.php';
