@@ -21,7 +21,7 @@ def values(role,device):
 def tokens(device):
     return ':root{\n'+''.join('  --w-type-'+r['id']+'-'+k+':'+values(r,device)[k]+';\n' for r in roles for k in keys)+'}\n'
 # All roles use the same six properties. Components supply only role bindings.
-css='/* Generated from design-system/components.json. Do not edit. */\n'
+css='/* Generated from design-system/components.json. Do not edit. */\n@layer weddingVisualDraft,weddingLiveDesign,weddingElementSpacing,weddingGlobalTypography,weddingGlobalSpacing;\n'
 visual=manifest['visualTokens']
 assert all(isinstance(v,str) and not any(ch in v for ch in ';{}\n') for v in visual.values())
 css+=':root{'+''.join('--w-ui-'+k+':'+v+';' for k,v in visual.items())+'}\n'
@@ -274,7 +274,7 @@ async function syncLiveDesign(){
   const {state}=await response.json();if(!state||!Number.isInteger(state.revision)||state.revision===liveRevision)return;
   liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};
   let style=document.getElementById('wedding-live-design');
-  if(!style){style=document.createElement('style');style.id='wedding-live-design';document.head.prepend(style)}
+  if(!style){style=document.createElement('style');style.id='wedding-live-design';document.head.append(style)}
   style.textContent=state.css||'';refresh();
   document.documentElement.dataset.wDesignRevision=String(liveRevision);
  }catch(e){console.warn('Live design unavailable',e)}finally{livePending=false}
