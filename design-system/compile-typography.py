@@ -228,8 +228,11 @@ function assign(e){
  if(!binding&&!e.hasAttribute('data-type')&&(/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)||(tag==='a'&&parent?.closest('h1,h2,h3,h4,h5,h6')))&&parent?.closest('[data-w-type]')){
    role=parent.closest('[data-w-type]').dataset.wType;
  }
- const heroTitle=e.matches('html:not(.programme-view) .hero .hero-text h1');
- if(role==='h0'&&!heroTitle&&!e.closest('html:not(.programme-view) .hero .hero-text h1'))role='h1';
+ if(role==='h0'){
+  const canonicalHome=/(?:^|\/)(?:index\.html)?$/.test(location.pathname);
+  const heroOwner=canonicalHome?document.querySelector('html:not(.programme-view) .hero .hero-text h1'):null;
+  if(!(heroOwner&&heroOwner.contains(e)))role='h1';
+ }
  const heading=/^h[1-6]$/.test(tag);
  const nestedHeading=parent?.closest('h1,h2,h3,h4,h5,h6');
  if(selectableRoles.has(role)&&!e.closest(fixedTypography)&&(heading||!nestedHeading&&textNode(e))){

@@ -22,3 +22,5 @@
 .spacing-token-form h3{grid-column:1/-1;margin:0}
 .spacing-token-form input{width:100%;min-width:0}
 @media(max-width:470px){.spacing-field{grid-template-columns:minmax(0,1fr)}}
+
+.computed-type-line{display:block;overflow-wrap:anywhere}

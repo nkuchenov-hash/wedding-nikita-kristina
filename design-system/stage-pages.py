@@ -21,7 +21,7 @@ class GuestPagePolicy(HTMLParser):
         if tag=='link' and 'stylesheet' in (a.get('rel') or '').lower().split():
             assert a.get('href') in {'navigation-shared.css','fonts/fonts.css','typography-global.css'}, f'{self.name}: noncanonical stylesheet {a.get("href")}'
         if 'data-type' in a:
-            assert a['data-type'] in {'h0','h1','h2','h3','h4','body','caption','button','label'}, f'{self.name}: unknown text role'
+            assert a['data-type'] in {'h1','h2','h3','h4','body','caption','button','label'}, f'{self.name}: unknown text role or H0 outside the canonical hero'
         if 'data-layout' in a:
             assert set((a['data-layout'] or '').split()) <= {'section','gutter','content','card','grid'}, f'{self.name}: unknown layout role'
         if 'data-ui' in a:
