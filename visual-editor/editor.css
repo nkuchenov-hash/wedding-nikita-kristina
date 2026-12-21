@@ -13,3 +13,18 @@
 .field textarea{box-sizing:border-box;width:100%;font:inherit;line-height:1.45;color:inherit;padding:8px 10px;border:1px solid #d5d9cd;border-radius:6px;resize:vertical}
 
 #inspector-layout-measurements dl{display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:4px;margin:0}#inspector-layout-measurements dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Element assignments are always shared; only token values are adaptive. */
+.spacing-field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-block:8px}
+.spacing-field select{min-width:0;width:100%}
+.spacing-field .field{grid-template-columns:minmax(0,1fr);margin:0;gap:3px}
+.spacing-field .field>span:last-child{white-space:normal;overflow-wrap:anywhere}
+.spacing-field button{min-width:0;overflow-wrap:anywhere;align-self:center;white-space:normal}
+.spacing-token-form .field{grid-template-columns:minmax(0,1fr)}
+.screen-label,.crumb,.usage-note{font-size:16px}
+.spacing-token-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));align-items:end;gap:12px;margin-block:12px;padding:12px;border:1px solid currentColor;border-radius:8px}
+.spacing-token-form h3{grid-column:1/-1;margin:0}
+.spacing-token-form input{width:100%;min-width:0}
+@media(max-width:470px){.spacing-field{grid-template-columns:minmax(0,1fr)}}
+
+.computed-type-line{display:block;overflow-wrap:anywhere}

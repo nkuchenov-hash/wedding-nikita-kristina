@@ -6,12 +6,15 @@ const production=['nikitakristina.ru','www.nikitakristina.ru'].includes(location
 let liveState={revision:0,changes:{},headingRoles:{},textContent:{}};
 let liveAvailable=false;
 try{
- const response=await fetch('/mvp/design-state.php',{cache:'no-store',credentials:'omit'});
+ const response=await fetch(new URL('../design-state.php',location.href),{cache:'no-store',credentials:'omit'});
  if(!response.ok)throw Error('Live design unavailable');
  const data=await response.json();if(!data.ok)throw Error('Live design unavailable');
  liveState=data.state;liveAvailable=true;
  for(const role of registry.typography)for(const d of ['desktop','mobile'])Object.assign(role[d],liveState.changes?.['type.'+role.id]?.[d]||{});
- for(const space of registry.spacing||[])for(const d of ['desktop','mobile']){const v=liveState.changes?.['space.'+space.id]?.[d]?.value;if(v!==undefined)space[d]=parseInt(v,10)}
+ registry.spacing=[...(registry.spacing||[]), ...Object.entries(liveState.spacingTokens||{}).map(([id,t])=>({id,...t}))];
+ for(const space of registry.spacing)for(const d of ['desktop','mobile']){
+  const v=liveState.changes?.['space.'+space.id]?.[d]?.value;if(v!==undefined)space[d]=parseInt(v,10);
+ }
  registry.headingRoles={...(registry.headingRoles||{}),...(liveState.headingRoles||{})};
 }catch(e){console.warn(e)}
 
@@ -24,6 +27,15 @@ const spacingRoles=registry.spacing||[],spacingById=Object.fromEntries(spacingRo
 const spacingProps=/^(margin|padding)(-|$)|^(gap|row-gap|column-gap)$/;
 const spacingBindings=registry.spacingBindings||[];
 const devs=['desktop','mobile'];
+const spacingDraftKey='wedding-spacing-assignment-draft-v1',tokenDraftKey='wedding-spacing-token-draft-v1';
+const savedSpacing=liveState.spacingAssignments||{};
+const spacingFields=[...['margin','padding'].flatMap((category)=>[['top','Верх'],['right','Право'],['bottom','Низ'],['left','Лево']].map(([side,label])=>[category+'-'+side,(category==='margin'?'Снаружи · ':'Внутри · ')+label])),['row-gap','Между рядами'],['column-gap','Между колонками']];
+let spacingDraft={},tokenDraft={};
+try{
+ tokenDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(tokenDraftKey)||'{}')).filter(([id,t])=>/^custom-[a-z0-9][a-z0-9-]{0,39}$/.test(id)&&!Object.hasOwn(spacingById,id)&&t&&typeof t.label==='string'&&typeof t.description==='string'&&devs.every(d=>Number.isInteger(t[d])&&t[d]>=0&&t[d]<=240)));
+ for(const [id,t] of Object.entries(tokenDraft)){const token={id,...t};spacingById[id]=token;spacingRoles.push(token)}
+ spacingDraft=JSON.parse(localStorage.getItem(spacingDraftKey)||'{}')||{};
+}catch{}
 const sizes={desktop:[1366,860],mobile:[390,844]};
 const loaded=new WeakSet(), selectedSamples={}, unmatchedSamples={};
 let page='home',view='both',selected=null,target='desktop',changes={},mode='edit',catalogHighlight=null;
@@ -51,9 +63,9 @@ for(const entry of discovered){if(['index.html','program.html','day-17.html'].in
 function url(p){const standard=discovered.find(x=>x.file===p);const u=new URL(standard?'../'+standard.file:p==='home'||p==='rsvp'?'../index.html':'../program.html',location.href);u.searchParams.set('lang',p==='petersburg-guide.html'?'en':$('copy-language').value==='en'?'en':'ru');u.searchParams.set('typographyPreview','1');u.searchParams.set('v',revision);if(/^\d+$/.test(p))u.searchParams.set('day',p);if(p==='rsvp')u.hash='rsvp';return u}
 function fit(){if(mode!=='edit')return;const canvas=$('canvas'),visible=devs.filter(d=>view==='both'||view===d),w=canvas.clientWidth;const availableHeight=Math.max(280,innerHeight-canvas.getBoundingClientRect().top-50);const factor=Math.min(1,(w-(visible.length-1)*12)/visible.reduce((a,d)=>a+sizes[d][0],0),availableHeight/Math.max(...visible.map(d=>sizes[d][1])));for(const d of devs){const f=frame(d),s=f.closest('.screen'),[fw,fh]=sizes[d];s.hidden=!visible.includes(d);s.style.width=Math.floor(fw*factor)+'px';f.parentElement.style.width=s.style.width;f.parentElement.style.height=Math.round(fh*factor)+'px';f.style.transform='scale('+factor+')';s.querySelector('.screen-label').textContent=(d==='desktop'?'Компьютер':'Телефон')+' · '+fw+' px · '+Math.round(factor*100)+'%'}}
 new ResizeObserver(fit).observe($('canvas'));addEventListener('resize',fit);
-function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft))}catch{}$('save').disabled=!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
-function css(d){return Object.entries(changes).flatMap(([id,ds])=>{const props=ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}
-function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>ds[d]?.['font-family']);let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
+function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft))}catch{}$('save').disabled=!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
+function css(d){const newTokens=Object.entries(tokenDraft).map(([id,t])=>'--w-space-'+id+':'+(changes['space.'+id]?.[d]?.value??t[d]+'px')+'!important;').join('');return (newTokens?':root{'+newTokens+'}\n':'')+Object.entries(changes).flatMap(([id,ds])=>{const props=ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}
+function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingSpacing&&doc._wSpacingDraft!==spacingDraft){doc._wSpacingDraft=spacingDraft;doc.defaultView.previewWeddingSpacing(spacingDraft)}if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>ds[d]?.['font-family']);let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
 function applyAll(){for(const d of devs)try{apply(frame(d).contentDocument,d)}catch{}saveDraft()}
 function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0)}
 function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),out={};for(const p of ['font-family','font-size','font-weight','font-style','line-height','letter-spacing','color','text-align','background-color','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom','gap','width','max-width','height','opacity','border-color','border-width','border-style'])out[p]=c.getPropertyValue(p);return out}
@@ -116,9 +128,9 @@ function identify(el){
  // Real CSS background images can be inspected without treating gradients as pictures.
  if(/(?:url|image-set)\(/.test(el.ownerDocument.defaultView.getComputedStyle(el).backgroundImage))return selectionFor(el,'background');
  for(let n=el;n&&n!==el.ownerDocument.body;n=n.parentElement){
-   const style=containerStyle(n);if(style)return blockSelection(n);
+   const style=containerStyle(n);if(style||n.hasAttribute('data-w-layout')||n.hasAttribute('data-ui'))return blockSelection(n);
  }
- return null;
+ return el.closest('main')?blockSelection(el):null;
 }
 function collect(d){}
 function refreshInspectorMode(){
@@ -195,17 +207,56 @@ function sectionActual(d){
  const values=els.map(e=>{const c=doc.defaultView.getComputedStyle(e);return c.paddingTop===c.paddingBottom?c.paddingTop:c.paddingTop+' / '+c.paddingBottom});
  return 'Факт: '+[...new Set(values)].join(' · ')+' · разделов: '+values.length+(values.every(v=>v===expectedSpacing('section',d))?'':' · расхождение');
 }
+function nodeForDevice(e,d,key){
+ const doc=frame(d).contentDocument;
+ if(!doc||!doc.defaultView.weddingElementIdentity)return null;
+ if(doc===e.ownerDocument)return e;
+ const path=domAddress(e);
+ let matching=null;
+ try{matching=path?doc.querySelector(path):null}catch{}
+ if(matching&&doc.defaultView.weddingElementIdentity(matching)===key)return matching;
+ return [...doc.body.querySelectorAll(e.localName)].find(node=>doc.defaultView.weddingElementIdentity(node)===key)||null;
+}
+function currentSpace(id,prop){return Object.hasOwn(spacingDraft[id]||{},prop)?spacingDraft[id][prop]:savedSpacing[id]?.[prop]}
+function editSpaceAssignment(id,prop,value){
+ const draft={...spacingDraft[id]};
+ if((savedSpacing[id]?.[prop]??null)===value)delete draft[prop];else draft[prop]=value;
+ spacingDraft={...spacingDraft};
+ if(Object.keys(draft).length)spacingDraft[id]=draft;else delete spacingDraft[id];
+ applyAll();renderSelection();status('Назначение меняется только у этого элемента, на обоих экранах.');
+}
+function editSpacingToken(id){
+ catalogHighlight=null;showMode('system');
+ requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}));
+}
 function layoutMeasurements(e,fields){
- const css=e.ownerDocument.defaultView.getComputedStyle(e),box=document.createElement('fieldset');
- box.className='group';box.id='inspector-layout-measurements';
- box.innerHTML='<legend>Фактические отступы</legend>';
- const dl=document.createElement('dl');
- const row=(name,prop)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=css.getPropertyValue(prop).trim()||'—';dd.dataset.layoutMeasure=prop;dl.append(dt,dd)};
- for(const [group,prop] of [['Внутренний','padding'],['Внешний','margin']]){
-   for(const [side,id] of [['сверху','top'],['справа','right'],['снизу','bottom'],['слева','left']])row(group+' '+side,prop+'-'+id);
+
+ const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);
+ const box=document.createElement('fieldset');box.className='group';box.id='inspector-layout-measurements';
+ box.innerHTML='<legend>Отступы элемента</legend><p class="usage-note">Назначение общее для двух экранов. Ниже — фактические значения браузера, без учёта масштаба предпросмотра.</p>';
+ const nodes=Object.fromEntries(devs.map(d=>[d,nodeForDevice(e,d,key)]));
+ const css=e.ownerDocument.defaultView.getComputedStyle(e);
+ for(const [prop,label] of spacingFields){
+  const gap=prop.endsWith('gap');
+  if(gap&&!/(grid|flex)/.test(css.display)&&!devs.some(d=>nodes[d]&&/(grid|flex)/.test(nodes[d].ownerDocument.defaultView.getComputedStyle(nodes[d]).display)))continue;
+  const row=document.createElement('div');row.className='spacing-field';
+  const field=document.createElement('label');field.className='field';
+  const caption=document.createElement('span');caption.textContent=label;
+  const select=document.createElement('select');select.dataset.spacingProperty=prop;
+  const standard=css.getPropertyValue('--w-bound-'+prop).trim();
+  select.add(new Option(standard&&spacingById[standard]?'По системе · '+spacingById[standard].label:'По умолчанию',''));
+  for(const t of spacingRoles)select.add(new Option(t.label+' · '+expectedSpacing(t.id,'desktop')+' / '+expectedSpacing(t.id,'mobile'),t.id));
+  const assigned=key?currentSpace(key,prop):null;
+  select.value=assigned||'';select.disabled=!key;
+  select.onchange=()=>editSpaceAssignment(key,prop,select.value||null);
+  const measured=document.createElement('span');measured.className='usage-note';measured.dataset.layoutMeasure=prop;
+  measured.textContent=devs.map(d=>(d==='desktop'?'ПК: ':'Телефон: ')+(nodes[d]?measuredSpacing(nodes[d],prop):'—')).join(' · ');
+  field.append(caption,select,measured);row.append(field);
+  const token=assigned||standard;
+  if(spacingById[token]){const link=document.createElement('button');link.type='button';link.textContent='Общий токен';link.dataset.spacingRole=token;link.onclick=()=>editSpacingToken(token);row.append(link)}
+  box.append(row);
  }
- if(/(?:grid|flex)/.test(css.display)){row('Между рядами','row-gap');row('Между колонками','column-gap')}
- box.append(dl);fields.append(box);
+ fields.append(box);
 }
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
 const s=selected.style,e=matchTarget()||selected.el,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
@@ -216,12 +267,13 @@ host.innerHTML='<div class="crumb">'+esc(s?s.component.label+' / '+s.label:kindL
 $('controls').hidden=false;$('open-style').hidden=!role;$('reset-style').hidden=!role&&!s;
 document.querySelectorAll('[data-target]').forEach(b=>b.classList.toggle('active',b.dataset.target===target));
 const layoutNode=selected.kind==='background'?e:layoutParent(e);
+if(layoutNode){const note=document.createElement('p');note.className='usage-note';note.textContent='Родитель: '+(containerStyle(layoutNode)?.component?.label||layoutNode.getAttribute('aria-label')||layoutNode.localName+(layoutNode.id?' #'+layoutNode.id:''));fields.append(note)}
 if(layoutNode&&(media||selected.kind==='container'||selected.kind==='card')){
  const parentButton=document.createElement('button');parentButton.type='button';parentButton.id='inspector-select-image-block';
  parentButton.textContent=media?'Выбрать блок изображения':'Выбрать внешний блок';
  parentButton.onclick=()=>pick(!media&&layoutNode.matches(cardSelector)?cardSelection(layoutNode):blockSelection(layoutNode,media),target);fields.append(parentButton);
 }
-if(selected.kind==='container'||selected.kind==='card')layoutMeasurements(e,fields);
+layoutMeasurements(e,fields);
 const enclosingCard=e.closest(cardSelector);
 if(enclosingCard&&selected.kind!=='card'){
  const button=document.createElement('button');button.type='button';button.id='inspector-select-card';button.textContent='Выбрать карточку';button.onclick=()=>pick(cardSelection(enclosingCard),target);fields.append(button);
@@ -286,11 +338,7 @@ if(selected.headingKey){
  field.append(caption,select);fields.append(field);
  const note=document.createElement('p');note.className='usage-note';note.textContent='Только этот элемент, на обоих экранах. Размер, шрифт и интервалы берутся из общего стиля.';fields.append(note);
 }
-if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Изменения применяются ко всем элементам этого стиля на всех страницах.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const c=computed(e);detail.textContent='CSS браузера: '+c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
-const bound=spacingBindings.filter(b=>{try{return e.matches(b.selector)}catch{return false}});if(bound.length){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>Отступы · общая система</legend>';for(const b of bound)for(const [prop,id] of Object.entries(b.properties)){const t=spacingById[id];if(!t)continue;const line=document.createElement('button');line.type='button';line.dataset.spacingRole=id;const actual=measuredSpacing(e,prop),expected=expectedSpacing(id,target);line.textContent=prop+' · '+t.label+' · Факт: '+actual+(actual!==expected?' (задано: '+expected+')':'');line.onclick=()=>{showMode('system');requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}))};box.append(line)}fields.append(box)}
-if(!bound.length&&(selected.kind==='container'||selected.kind==='card')){
- const note=document.createElement('p');note.className='usage-note';note.textContent='У этого блока нет отдельной привязки отступов. Выше показаны значения браузера. Настройки секции можно найти во внешнем блоке.';fields.append(note);
-}
+if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Изменения применяются ко всем элементам этого стиля на всех страницах.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);detail.replaceChildren();for(const d of devs){const node=nodeForDevice(e,d,key);const c=node?computed(node):null;const line=document.createElement('span');line.className='computed-type-line';line.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(c?c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']:'—');detail.append(line)}};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
 if(s){const detail=document.createElement('details');detail.open=!!s.container;detail.className='group';detail.innerHTML='<summary>Компонент · оформление</summary>';for(const f of layout)addField(detail,f,computed(e));fields.append(detail)}
 const visual=Object.entries(registry.visualTokens||{}).filter(([id])=>/^(page-|header-|card-|field-|action-|nav-)/.test(id));
 if(visual.length){const detail=document.createElement('details');detail.className='group';detail.innerHTML='<summary>Общие токены оформления</summary>';const list=document.createElement('dl');const css=e.ownerDocument.defaultView.getComputedStyle(e);for(const [id,value] of visual){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=id;dd.textContent=css.getPropertyValue('--w-ui-'+id).trim()||value;list.append(dt,dd)}detail.append(list);fields.append(detail)}
@@ -308,13 +356,34 @@ const use=document.createElement('details');use.className='usage';use.innerHTML=
 if(catalogExpanded===t.id){const box=document.createElement('div');box.className='catalog-fields';const devices=document.createElement('div');devices.className='seg';for(const d of devs){const b=document.createElement('button');b.textContent=d==='desktop'?'Компьютер':'Телефон';b.classList.toggle('active',catalogDevice===d);b.onclick=()=>{catalogDevice=d;renderCatalog(t.id)};devices.append(b)}box.append(devices);for(const f of typography)addField(box,f,roleControls(t.id,catalogDevice),(prop,value)=>{setChange('type.'+t.id,catalogDevice,prop,value);catalogSample(sample,t,catalogDevice);info()});card.append(box)}
 section.append(card)}host.append(section);
 const spacingSection=document.createElement('section');spacingSection.className='component';spacingSection.innerHTML='<h2>Отступы</h2><p>Единая шкала для всех страниц. Изменение значения применяется ко всем связанным компонентам.</p>';
-for(const t of spacingRoles){const uses=spacingBindings.filter(b=>Object.values(b.properties).includes(t.id));if(q&&!(t.label+' '+t.description+' '+t.id+' '+uses.map(b=>b.selector).join(' ')).toLowerCase().includes(q))continue;const card=document.createElement('article');card.className='type-card';card.id='space-'+t.id;const row=document.createElement('div');row.className='type-row';const desc=document.createElement('div');desc.innerHTML='<h3>'+esc(t.label)+'</h3><p>'+esc(t.description)+'</p>';row.append(desc);for(const d of devs){const field=document.createElement('label');field.className='field';field.textContent=(d==='desktop'?'Компьютер':'Телефон')+', px';const inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='240';inp.step='1';inp.value=parseFloat(changes['space.'+t.id]?.[d]?.value??t[d]);inp.disabled=t.id==='none';const actual=t.id==='section'?document.createElement('span'):null;if(actual){actual.dataset.spacingActual=d;actual.textContent=sectionActual(d)}inp.oninput=()=>{if(inp.value!==''&&inp.checkValidity()){setChange('space.'+t.id,d,'value',inp.value+'px');if(actual)actual.textContent=sectionActual(d)}};field.append(inp);if(actual)field.append(actual);row.append(field)}card.append(row);const use=document.createElement('details');use.className='usage';use.innerHTML='<summary>Где используется · '+uses.length+'</summary><p>'+esc(uses.map(b=>b.selector+' ('+Object.entries(b.properties).filter(([p,id])=>id===t.id).map(([p])=>p).join(', ')+')').join(' · '))+'</p>';card.append(use);spacingSection.append(card)}host.append(spacingSection);
+const create=document.createElement('form');create.className='spacing-token-form';
+const heading=document.createElement('h3');heading.textContent='Новый общий отступ';create.append(heading);
+for(const [name,label,kind] of [['label','Название','text'],['description','Назначение','text'],['desktop','Компьютер, px','number'],['mobile','Телефон, px','number']]){
+ const field=document.createElement('label');field.className='field';field.textContent=label;
+ const inp=document.createElement('input');inp.name=name;inp.required=true;inp.type=kind;
+ if(kind==='number'){inp.min='0';inp.max='240';inp.step='1'}else inp.maxLength=name==='label'?42:170;
+ field.append(inp);create.append(field);
+}
+const add=document.createElement('button');add.type='submit';add.textContent='Добавить отступ';create.append(add);
+create.onsubmit=ev=>{
+ ev.preventDefault();const f=new FormData(create),label=String(f.get('label')).trim(),description=String(f.get('description')).trim();
+ if(!label||!description)return;
+ if(spacingRoles.some(t=>t.label.toLocaleLowerCase()===label.toLocaleLowerCase())){status('Отступ с таким названием уже есть.');return}
+ if(Object.keys(tokenDraft).length>=32||spacingRoles.filter(t=>t.id.startsWith('custom-')).length>=80){status('Достигнут лимит новых отступов.');return}
+ const id='custom-'+crypto.randomUUID().replace(/-/g,'');
+ const token={label,description,desktop:Number(f.get('desktop')),mobile:Number(f.get('mobile'))};
+ tokenDraft={...tokenDraft,[id]:token};const entry={id,...token};spacingById[id]=entry;spacingRoles.push(entry);
+ applyAll();renderCatalog();requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}));status('Новый общий отступ добавлен в черновик.');
+};
+spacingSection.append(create);
+for(const t of spacingRoles){const mapped=Object.entries({...savedSpacing,...spacingDraft}).flatMap(([key])=>spacingFields.filter(([prop])=>currentSpace(key,prop)===t.id).map(([prop])=>key+' ('+prop+')'));const uses=spacingBindings.filter(b=>Object.values(b.properties).includes(t.id));if(q&&!(t.label+' '+t.description+' '+t.id+' '+uses.map(b=>b.selector).join(' ')).toLowerCase().includes(q))continue;const card=document.createElement('article');card.className='type-card';card.id='space-'+t.id;const row=document.createElement('div');row.className='type-row';const desc=document.createElement('div');desc.innerHTML='<h3>'+esc(t.label)+'</h3><p>'+esc(t.description)+'</p>';row.append(desc);for(const d of devs){const field=document.createElement('label');field.className='field';field.textContent=(d==='desktop'?'Компьютер':'Телефон')+', px';const inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='240';inp.step='1';inp.value=parseFloat(changes['space.'+t.id]?.[d]?.value??t[d]);inp.disabled=t.id==='none';const actual=t.id==='section'?document.createElement('span'):null;if(actual){actual.dataset.spacingActual=d;actual.textContent=sectionActual(d)}inp.oninput=()=>{if(inp.value!==''&&inp.checkValidity()){setChange('space.'+t.id,d,'value',inp.value+'px');if(actual)actual.textContent=sectionActual(d)}};field.append(inp);if(actual)field.append(actual);row.append(field)}card.append(row);const use=document.createElement('details');use.className='usage';use.innerHTML='<summary>Где используется · '+(uses.length+mapped.length)+'</summary><p>'+esc([...uses.map(b=>b.selector+' ('+Object.entries(b.properties).filter(([p,id])=>id===t.id).map(([p])=>p).join(', ')+')'),...mapped].join(' · '))+'</p>';card.append(use);spacingSection.append(card)}host.append(spacingSection);
 if(highlight&&catalogHighlight!==highlight){catalogHighlight=highlight;requestAnimationFrame(()=>document.getElementById('style-'+highlight)?.scrollIntoView({block:'center'}))}
 }
 $('page').onchange=e=>load(e.target.value);$('copy-language').onchange=()=>load(page);document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{view=b.dataset.device;document.querySelectorAll('[data-device]').forEach(x=>x.classList.toggle('active',x===b));fit()});document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{target=b.dataset.target;renderSelection()});
 $('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role)delete changes['type.'+selected.role]?.[target];if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
 $('save').onclick=async()=>{
  if(!liveAvailable){status('Сохранение на сайте недоступно. Обновите редактор.');return}
+ if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens'))){status('Сохранение отступов ещё недоступно на сервере. Черновик сохранён; обновите редактор позже.');return}
  const btn=$('save');btn.disabled=true;
  try{
   let session=null;
@@ -324,9 +393,9 @@ $('save').onclick=async()=>{
    if(auth.ok&&auth.headers.get('content-type')?.includes('application/json')){session=await auth.json();break}
   }
   if(!session?.csrf){window.open('/admin/','_blank','noopener');throw Error('Войдите в админку и повторите сохранение.')}
-  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,headingRoles:headingDraft,textContent:copyDraft})});
+  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft})});
   const data=await result.json();if(!result.ok||!data.ok)throw Error(data.message||'Не удалось сохранить изменения');
-  changes={};headingDraft={};copyDraft={};saveDraft();
+  changes={};headingDraft={};copyDraft={};tokenDraft={};spacingDraft={};saveDraft();
   status('Изменения опубликованы на всём сайте.');
   location.reload();
  }catch(e){status(e.message);btn.disabled=false}

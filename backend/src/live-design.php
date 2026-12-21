@@ -4,10 +4,10 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'css'=>''];}
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'css'=>''];}
 function designRead(\PDO $db): array {
     $row=one($db,'SELECT value_json FROM event_settings WHERE key=?',[DESIGN_KEY]);
-    return $row?json_decode($row['value_json'],true,32,JSON_THROW_ON_ERROR):designEmpty();
+    return $row?(json_decode($row['value_json'],true,32,JSON_THROW_ON_ERROR)+designEmpty()):designEmpty();
 }
 function designValidate(string $property,mixed $v): string {
     if(!is_string($v)||strlen($v)>100)throw new \InvalidArgumentException('Invalid value');
@@ -32,7 +32,35 @@ function designMerge(array $state,array $patch,array $manifest): array {
     $types=array_column($manifest['typography'],'id');$spaces=array_column($manifest['spacing'],'id');$selectors=[];
     foreach($manifest['components'] as $c){foreach($c['selectors'] as $i=>$q)$selectors[$c['id'].'.layout.'.$i]=[$q];foreach($c['styles'] as $s)$selectors[$s['id']]=$s['selectors'];}
     $typeProps=['font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
-    $count=0;
+    $count=0;$state['spacingTokens']??=[];$state['spacingAssignments']??=[];
+    if(!is_array($patch['spacingTokens']??[])||count($patch['spacingTokens']??[])>32)throw new \InvalidArgumentException('Invalid spacing tokens');
+    foreach(($patch['spacingTokens']??[]) as $id=>$token){
+        if(!is_string($id)||!preg_match('/^custom-[a-z0-9][a-z0-9-]{0,39}$/D',$id)||isset($state['spacingTokens'][$id])||
+           !is_array($token)||array_diff(array_keys($token),['label','description','desktop','mobile']))
+            throw new \InvalidArgumentException('Invalid custom token');
+        foreach(['label'=>128,'description'=>512] as $k=>$max){
+            if(!is_string($token[$k]??null)||trim($token[$k])===''||strlen($token[$k])>$max||preg_match('/[\x00-\x1f]/',$token[$k]))
+                throw new \InvalidArgumentException('Invalid spacing text');
+        }
+        foreach(['desktop','mobile'] as $d)if(!is_int($token[$d]??null)||$token[$d]<0||$token[$d]>240)throw new \InvalidArgumentException('Invalid spacing size');
+        $state['spacingTokens'][$id]=$token;$count++;
+    }
+    if(count($state['spacingTokens'])>80)throw new \InvalidArgumentException('Too many custom tokens');
+    $spaces=array_merge($spaces,array_keys($state['spacingTokens']));
+    $spacingProps=['margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','row-gap','column-gap'];
+    $assignments=$patch['spacingAssignments']??[];
+    if(!is_array($assignments)||count($assignments)>160)throw new \InvalidArgumentException('Invalid spacing assignments');
+    foreach($assignments as $key=>$props){
+        if(!is_string($key)||strlen($key)>540||!preg_match('/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+$/D',$key)||!is_array($props)||count($props)>10)
+            throw new \InvalidArgumentException('Invalid spacing element');
+        foreach($props as $prop=>$id){
+            if(!in_array($prop,$spacingProps,true)||($id!==null&&!in_array($id,$spaces,true)))throw new \InvalidArgumentException('Invalid spacing mapping');
+            if($id===null)unset($state['spacingAssignments'][$key][$prop]);else $state['spacingAssignments'][$key][$prop]=$id;
+            $count++;
+        }
+        if(empty($state['spacingAssignments'][$key]))unset($state['spacingAssignments'][$key]);
+    }
+    if(count($state['spacingAssignments'])>1200)throw new \InvalidArgumentException('Too many spacing assignments');
     foreach($patch['changes'] as $id=>$devices){
         $role=str_starts_with($id,'type.')&&in_array(substr($id,5),$types,true);
         $space=str_starts_with($id,'space.')&&in_array(substr($id,6),$spaces,true);
@@ -60,7 +88,12 @@ function designMerge(array $state,array $patch,array $manifest): array {
     $css='@layer weddingLiveDesign{';
     foreach(['desktop','mobile'] as $d){
         $css.=$d==='desktop'?'@media(min-width:701px){':'@media(max-width:700px){';
+        foreach($state['spacingTokens'] as $id=>$token){
+            $size=$state['changes']['space.'.$id][$d]['value']??($token[$d].'px');
+            $css.=':root{--w-space-'.$id.':'.$size.'!important;}';
+        }
         foreach($state['changes'] as $id=>$devices){
+            if(str_starts_with($id,'space.')&&isset($state['spacingTokens'][substr($id,6)]))continue;
             $props=$devices[$d]??[];if(!$props)continue;
             if(str_starts_with($id,'type.')){$css.=':root{';foreach($props as $k=>$v)$css.='--w-type-'.substr($id,5).'-'.$k.':'.$v.'!important;';}
             elseif(str_starts_with($id,'space.')){$css.=':root{--w-space-'.substr($id,6).':'.$props['value'].'!important;';}
@@ -75,7 +108,8 @@ function designMerge(array $state,array $patch,array $manifest): array {
 function designAdmin(\PDO $db,string $method): never {
     if($method==='GET')json(['ok'=>true,'state'=>designRead($db)]);
     $patch=payload(250000);
-    $manifestPath=rtrim((string)$_SERVER['DOCUMENT_ROOT'],'/').'/mvp/components.json';
+    $root=rtrim((string)$_SERVER['DOCUMENT_ROOT'],'/');
+    $manifestPath=is_file($root.'/components.json')?$root.'/components.json':$root.'/mvp/components.json';
     $manifest=json_decode((string)file_get_contents($manifestPath),true,64,JSON_THROW_ON_ERROR);
     $db->exec('BEGIN IMMEDIATE');
     try{

@@ -6,17 +6,17 @@ const b=await puppeteer.launch({executablePath,headless:true,args:['--no-sandbox
 try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
- const submissions=[];await p.setRequestInterception(true);
+ const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},css:''};await p.setRequestInterception(true);
  p.on('request',req=>{
   const u=new URL(req.url()),api=u.searchParams.get('api');
-  if(u.pathname.endsWith('/design-state.php'))return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,state:{revision:0,changes:{},headingRoles:{},textContent:{},css:''}})});
+  if(u.pathname.endsWith('/design-state.php'))return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,state:published})});
   if(api==='auth/session')return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,csrf:'test-only'})});
   if(api==='admin/design-system'){submissions.push(JSON.parse(req.postData()));return req.respond({status:422,contentType:'application/json',body:JSON.stringify({ok:false,message:'QA: no live write'})})}
   return req.continue();
  });
  const saveRequest=async()=>{const before=submissions.length;await p.click('#save');for(let i=0;i<100&&submissions.length===before;i++)await new Promise(r=>setTimeout(r,50));assert.equal(submissions.length,before+1);await p.waitForFunction(()=>!document.getElementById('save').disabled);return submissions.at(-1)};
 
- await p.goto(process.env.EDITOR_URL||'https://nikitakristina.ru/mvp/editor/index.html',{waitUntil:'domcontentloaded'});
+ await p.goto(process.env.EDITOR_URL||'https://nikitakristina.ru/editor/index.html',{waitUntil:'domcontentloaded'});
  let defaultChecks=true;
  const ready=async(q)=>{await p.waitForFunction(q=>['desktop','mobile'].every(d=>{const frame=document.getElementById(d),doc=frame.contentDocument;if(!doc?.documentElement||!frame.src)return false;const expected=new URL(frame.src),actual=new URL(doc.URL);return actual.pathname.split('/').pop()===expected.pathname.split('/').pop()&&actual.searchParams.get('lang')===expected.searchParams.get('lang')&&actual.searchParams.get('day')===expected.searchParams.get('day')&&doc.documentElement.lang===expected.searchParams.get('lang')&&doc.documentElement.dataset.visualEditorReady==='true'&&doc.documentElement.dataset.wTypographyReady==='true'&&doc.querySelector(q)}),{timeout:45000},q);await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))});if(defaultChecks)await p.evaluate(()=>{
    const registry=JSON.parse(document.getElementById('wedding-registry').textContent);
@@ -267,8 +267,8 @@ try {
      return {selected:e.hasAttribute('data-editor-selected'),padding:doc.defaultView.getComputedStyle(e).paddingTop,margin:doc.defaultView.getComputedStyle(e).marginTop};
    },d);
    assert.ok(actual.selected);
-   assert.equal(await p.$eval('[data-layout-measure="padding-top"]',e=>e.textContent),actual.padding);
-   assert.equal(await p.$eval('[data-layout-measure="margin-top"]',e=>e.textContent),actual.margin);
+   assert.ok((await p.$eval('[data-layout-measure="padding-top"]',e=>e.textContent)).includes((d==='desktop'?'ПК: ':'Телефон: ')+actual.padding));
+   assert.ok((await p.$eval('[data-layout-measure="margin-top"]',e=>e.textContent)).includes((d==='desktop'?'ПК: ':'Телефон: ')+actual.margin));
    await p.$eval('#inspector-select-image-block',e=>e.click());
    assert.equal(await p.evaluate(d=>document.getElementById(d).contentDocument.querySelector('.day-shell:nth-child(2) > .day').hasAttribute('data-editor-selected'),d),true);
  }
@@ -276,11 +276,47 @@ try {
  await hit('desktop','.guide-card img',/Изображение/);
  await p.$eval('#inspector-select-image-block',e=>e.click());
  assert.equal(await p.evaluate(()=>document.getElementById('desktop').contentDocument.querySelector('.guide-card figure').hasAttribute('data-editor-selected')),true);
- assert.match(await p.$eval('[data-spacing-role="none"]',e=>e.textContent),/Факт:/);
+ assert.match(await p.$eval('[data-spacing-role="none"]',e=>e.textContent),/Общий токен/);
  await p.$eval('[data-spacing-role="none"]',e=>e.click());
  assert.equal(await p.$eval('#system-view',e=>e.hidden),false);
  assert.ok(await p.$('#space-none'));
  console.log('INSPECTOR_PHOTO_CONTAINER_AND_REAL_SPACING_OK');
+ await p.$eval('.spacing-token-form',form=>{
+  for(const [k,v] of Object.entries({label:'Отступ проверки',description:'Изолированный браузерный тест',desktop:'29',mobile:'17'}))form.elements.namedItem(k).value=v;
+  form.requestSubmit();
+ });
+ const custom=await p.$eval('.type-card[id^="space-custom-"]',e=>e.id.slice(6));
+ await p.click('#mode-edit');await p.select('#page','home');await ready('.welcome h2');
+ const measure=async(q,prop)=>p.evaluate(({q,prop})=>['desktop','mobile'].map(id=>{
+  const doc=document.getElementById(id).contentDocument,e=doc.querySelector(q);
+  return doc.defaultView.getComputedStyle(e).getPropertyValue(prop);
+ }),{q,prop});
+ const standard=await measure('.welcome h2','padding-top');
+ const unrelated=await measure('.program>h2','padding-top');
+ const input='[data-spacing-property="padding-top"]';
+ await click('mobile','.welcome h2');await p.select(input,custom);
+ assert.deepEqual(await measure('.welcome h2','padding-top'),['29px','17px']);
+ assert.deepEqual(await measure('.program>h2','padding-top'),unrelated);
+ assert.match(await p.$eval('[data-layout-measure="padding-top"]',e=>e.textContent),/ПК: 29px · Телефон: 17px/);
+ const post=await saveRequest();assert.equal(Object.keys(post.spacingAssignments).length,1);
+ const id=Object.keys(post.spacingAssignments)[0];assert.deepEqual(post.spacingAssignments[id],{'padding-top':custom});
+ assert.equal(post.spacingTokens[custom].desktop,29);assert.equal(post.spacingTokens[custom].mobile,17);
+ await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome h2');
+ assert.deepEqual(await measure('.welcome h2','padding-top'),['29px','17px']);
+ await click('desktop','.welcome h2');await p.select(input,'');
+ assert.deepEqual(await measure('.welcome h2','padding-top'),standard);
+ // Verify fresh browsers consume a saved revision without relying on editor localStorage.
+ published={revision:2,changes:{},headingRoles:{},textContent:{},spacingTokens:post.spacingTokens,spacingAssignments:post.spacingAssignments,css:'@layer weddingLiveDesign{@media(min-width:701px){:root{--w-space-'+custom+':29px!important}}@media(max-width:700px){:root{--w-space-'+custom+':17px!important}}}'};
+ if(new URL(process.env.EDITOR_URL||'https://nikitakristina.ru/editor/index.html').hostname==='nikitakristina.ru'){
+  await p.evaluate(()=>localStorage.clear());await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome h2');
+  await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument.documentElement.dataset.wDesignRevision==='2'));
+  assert.deepEqual(await measure('.welcome h2','padding-top'),['29px','17px']);
+  assert.deepEqual(await measure('.program>h2','padding-top'),unrelated);
+  await click('desktop','.welcome h2');await p.select(input,'');
+  assert.deepEqual(await measure('.welcome h2','padding-top'),standard);
+  const reset=await saveRequest();assert.equal(reset.spacingAssignments[id]['padding-top'],null);
+ }
+ console.log('EDITOR_ADAPTIVE_SPACING_ASSIGNMENT_TOKEN_RESET_AND_RELOAD_OK');
 
 
 
