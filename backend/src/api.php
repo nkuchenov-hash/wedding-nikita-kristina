@@ -176,6 +176,7 @@ function adminCollections(): array {
     ];
 }
 function adminRoute(PDO $db,string $actor,string $route,string $method,array $cfg): never {
+    if($route==='admin/design-system' && in_array($method,['GET','POST'],true)){require_once __DIR__.'/live-design.php';designAdmin($db,$method);}
     if($route==='admin/site-invitation' && in_array($method,['GET','POST'],true))siteAdmin($db,$actor,$method,$cfg);
     if(str_starts_with($route,'admin/gallery')){
         require_once __DIR__.'/gallery.php';

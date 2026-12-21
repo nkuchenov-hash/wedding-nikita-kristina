@@ -107,9 +107,9 @@ function assignLayout(e){
 }
 // The legacy headingRoles map is also used for other text; keep the saved keys
 // backward-compatible. Navigation sizing and the homepage H0 stay protected.
-const selectableRoles=new Set(['h0','h1','h2','h3','h4','body','caption','button','label']);
+const selectableRoles=new Set(['h1','h2','h3','h4','body','caption','button','label']);
 const fixedTypography='html:not(.programme-view) .hero .hero-text h1,.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.programme-tabs,.pd-sticky-tabs,.pd-sticky-content,.day-card-hit';
-let headingDraft=Object.create(null);
+let headingDraft=Object.create(null),liveHeadings=Object.create(null),liveCopy=Object.create(null);
 function headingKey(e){
  const file=document.documentElement.classList.contains('programme-view')?'program.html':(location.pathname.split('/').pop()||'index.html');
  const panel=e.closest('#programme-panel');
@@ -149,11 +149,11 @@ function walkText(e,visit){
  while(walker.nextNode())visit(walker.currentNode);
 }
 function refreshCopy(){
- if(!copyTouched&&!Object.keys(savedCopy).length&&!Object.keys(copyDraft).length)return;
+ if(!copyTouched&&!Object.keys(savedCopy).length&&!Object.keys(copyDraft).length&&!Object.keys(liveCopy).length)return;
  walkText(document.body,node=>{
    if(!eligibleCopy(node))return;
    const {key,source}=copyPart(node);
-   const patch=Object.hasOwn(copyDraft,key)?copyDraft[key]:savedCopy[key];
+   const patch=Object.hasOwn(copyDraft,key)?copyDraft[key]:Object.hasOwn(liveCopy,key)?liveCopy[key]:savedCopy[key];
    const value=patch?.source===source?patch.value:source;
    if(value===source)copyApplied.delete(node);
    else copyApplied.set(node,{source,value});
@@ -188,13 +188,15 @@ function assign(e){
  if(!binding&&!e.hasAttribute('data-type')&&(/^(span|strong|em|b|i|u|s|sup|sub)$/.test(tag)||(tag==='a'&&parent?.closest('h1,h2,h3,h4,h5,h6')))&&parent?.closest('[data-w-type]')){
    role=parent.closest('[data-w-type]').dataset.wType;
  }
+ const heroTitle=e.matches('html:not(.programme-view) .hero .hero-text h1');
+ if(role==='h0'&&!heroTitle&&!e.closest('html:not(.programme-view) .hero .hero-text h1'))role='h1';
  const heading=/^h[1-6]$/.test(tag);
  const nestedHeading=parent?.closest('h1,h2,h3,h4,h5,h6');
  if(selectableRoles.has(role)&&!e.closest(fixedTypography)&&(heading||!nestedHeading&&textNode(e))){
    const key=headingKey(e);
    if(e.dataset.wHeadingKey!==key)e.dataset.wHeadingKey=key;
    if(e.dataset.wHeadingDefault!==role)e.dataset.wHeadingDefault=role;
-   const choice=Object.hasOwn(headingDraft,key)?headingDraft[key]:headingRoles[key];
+   const choice=Object.hasOwn(headingDraft,key)?headingDraft[key]:Object.hasOwn(liveHeadings,key)?liveHeadings[key]:headingRoles[key];
    if(selectableRoles.has(choice))role=choice;
  }else if(e.hasAttribute('data-w-heading-key')){e.removeAttribute('data-w-heading-key');e.removeAttribute('data-w-heading-default');}
  if(!role){if(e.hasAttribute('data-w-type'))e.removeAttribute('data-w-type');if(e.hasAttribute('data-w-component'))e.removeAttribute('data-w-component');return}
@@ -217,6 +219,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData'||(r.type==='attributes'&&(r.attributeName==='class'||r.attributeName==='style'||r.attributeName==='lang'))))schedule()}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','lang']});
 window.refreshWeddingTypography=refresh;
 window.previewWeddingHeadingRoles=draft=>{headingDraft=draft||Object.create(null);refresh()};
+// Live settings are independent of deploys and affect all guest pages, including open tabs.
+let liveRevision=-1,livePending=false;
+async function syncLiveDesign(){
+ if(livePending||!['nikitakristina.ru','www.nikitakristina.ru'].includes(location.hostname))return;
+ livePending=true;
+ try{
+  const response=await fetch('/mvp/design-state.php',{cache:'no-store',credentials:'omit'});
+  if(!response.ok)return;
+  const {state}=await response.json();if(!state||!Number.isInteger(state.revision)||state.revision===liveRevision)return;
+  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveCopy=state.textContent||{};
+  let style=document.getElementById('wedding-live-design');
+  if(!style){style=document.createElement('style');style.id='wedding-live-design';document.head.prepend(style)}
+  style.textContent=state.css||'';refresh();
+  document.documentElement.dataset.wDesignRevision=String(liveRevision);
+ }catch(e){console.warn('Live design unavailable',e)}finally{livePending=false}
+}
+window.syncWeddingDesign=syncLiveDesign;
+syncLiveDesign();setInterval(()=>{if(!document.hidden)syncLiveDesign()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLiveDesign()});
+
 
 })();
 """

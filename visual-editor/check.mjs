@@ -6,6 +6,16 @@ const b=await puppeteer.launch({executablePath,headless:true,args:['--no-sandbox
 try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+ const submissions=[];await p.setRequestInterception(true);
+ p.on('request',req=>{
+  const u=new URL(req.url()),api=u.searchParams.get('api');
+  if(u.pathname.endsWith('/design-state.php'))return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,state:{revision:0,changes:{},headingRoles:{},textContent:{},css:''}})});
+  if(api==='auth/session')return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,csrf:'test-only'})});
+  if(api==='admin/design-system'){submissions.push(JSON.parse(req.postData()));return req.respond({status:422,contentType:'application/json',body:JSON.stringify({ok:false,message:'QA: no live write'})})}
+  return req.continue();
+ });
+ const saveRequest=async()=>{const before=submissions.length;await p.click('#save');for(let i=0;i<100&&submissions.length===before;i++)await new Promise(r=>setTimeout(r,50));assert.equal(submissions.length,before+1);await p.waitForFunction(()=>!document.getElementById('save').disabled);return submissions.at(-1)};
+
  await p.goto(process.env.EDITOR_URL||'https://nikitakristina.ru/mvp/editor/index.html',{waitUntil:'domcontentloaded'});
  let defaultChecks=true;
  const ready=async(q)=>{await p.waitForFunction(q=>['desktop','mobile'].every(d=>{const frame=document.getElementById(d),doc=frame.contentDocument;if(!doc?.documentElement||!frame.src)return false;const expected=new URL(frame.src),actual=new URL(doc.URL);return actual.pathname.split('/').pop()===expected.pathname.split('/').pop()&&actual.searchParams.get('lang')===expected.searchParams.get('lang')&&actual.searchParams.get('day')===expected.searchParams.get('day')&&doc.documentElement.lang===expected.searchParams.get('lang')&&doc.documentElement.dataset.visualEditorReady==='true'&&doc.documentElement.dataset.wTypographyReady==='true'&&doc.querySelector(q)}),{timeout:45000},q);await p.evaluate(async()=>{await Promise.all(['desktop','mobile'].map(d=>document.getElementById(d).contentDocument.fonts.ready))});if(defaultChecks)await p.evaluate(()=>{
@@ -43,7 +53,7 @@ try {
  const hero=await read('mobile','.hero-text h1');assert.equal(hero.role,'h0');assert.match(hero.family,/Great Vibes/);
  await click('mobile','.hero-text h1');assert.match(await p.$eval('#selection',e=>e.textContent),/Первый экран.*Имена пары.*H0/s);
  await click('mobile','.welcome h2');
- assert.match(await p.$eval('#selection',e=>e.textContent),/H2/);
+ assert.match(await p.$eval('#selection',e=>e.textContent),/H1/);
  const desktop=await read('desktop','.welcome h2'),mobile=await read('mobile','.welcome h2');
  await p.$eval('[data-property="line-height"]',e=>{e.value='145';e.dispatchEvent(new Event('input',{bubbles:true}))});
  const updated=await read('mobile','.welcome h2'),strip=({line,...rest})=>rest;
@@ -51,7 +61,7 @@ try {
  assert.deepEqual(strip(updated),strip(mobile));
  assert.ok(Math.abs(parseFloat(updated.line)/parseFloat(updated.size)-1.45)<.03,JSON.stringify(updated));
  const another=await read('mobile','.program>h2');
- assert.equal(another.role,'h2');assert.equal(another.line,updated.line);
+ assert.equal(another.role,'h1');assert.equal(another.line,updated.line);
  await p.click('#open-style');
  await p.waitForFunction(()=>document.querySelectorAll('.type-card[id^="style-"]').length===9&&document.querySelectorAll('.type-card[id^="space-"]').length>0);
  assert.deepEqual(await p.$$eval('.type-card[id^="style-"]',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
@@ -75,39 +85,36 @@ try {
  await click('desktop','.programme-description h3');assert.match(await p.$eval('#selection',e=>e.textContent),/Название дня.*H1/s);
  await p.$eval('#page',e=>{e.value='petersburg-guide.html';e.dispatchEvent(new Event('change',{bubbles:true}))});
  await ready('.guide-section-title');
- const guide=await read('mobile','.guide-section-title');assert.equal(guide.role,'h2');assert.equal(guide.line,updated.line);
+ const guide=await read('mobile','.guide-hero h1');assert.equal(guide.role,'h1');assert.equal(guide.line,updated.line);
  const guidePads=await p.evaluate(()=>['desktop','mobile'].map(id=>{const doc=document.getElementById(id).contentDocument;return [...doc.querySelectorAll('.guide-section')].map(e=>doc.defaultView.getComputedStyle(e).paddingTop)}));
  assert.equal(guidePads[0].length,5);assert.equal(guidePads[1].length,5);
  assert.ok(guidePads[0].every(x=>x===baseDesktop.token));assert.ok(guidePads[1].every(x=>x===newMobile+'px'));
  console.log('GUIDE_SHARED_EDITOR_OK',JSON.stringify(guidePads));
- await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
- await p.click('#save');
- const body=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
- assert.match(body,/WEDDING_DESIGN_UPDATE_V3/);
- assert.deepEqual(JSON.parse(body.split('\n')[1]).changes,{'type.h2':{mobile:{'line-height':'1.45'}},'space.section':{mobile:{value:newMobile+'px'}}});
+ const body=await saveRequest();
+ assert.equal(body.schema,3);
+ assert.deepEqual(body.changes,{'type.h1':{mobile:{'line-height':'1.45'}},'space.section':{mobile:{value:newMobile+'px'}}});
  console.log('REAL_SITE_GLOBAL_TYPOGRAPHY_INSPECTOR_OK');
  // Selecting the archived face applies real shared properties, not another font-family name.
  await p.click('#mode-system');
- const select='#style-h2 [data-property="font-family"]';
- if(!await p.$(select))await p.$eval('#style-h2 .type-row button',e=>e.click());
- await p.$eval('#style-h2 .catalog-fields .seg button',e=>e.click());
- const baseline=await read('mobile','.guide-section-title');
+ const select='#style-h1 [data-property="font-family"]';
+ if(!await p.$(select))await p.$eval('#style-h1 .type-row button',e=>e.click());
+ await p.$eval('#style-h1 .catalog-fields .seg button',e=>e.click());
+ const baseline=await read('mobile','.guide-hero h1');
  await p.select(select,'Cormorant Garamond Italic');
- const face=await read('desktop','.guide-section-title');
+ const face=await read('desktop','.guide-hero h1');
  assert.match(face.family,/Cormorant Garamond/);
  assert.equal(face.style,'italic');
  assert.equal(face.weight,'400');
- assert.deepEqual(await read('mobile','.guide-section-title'),baseline);
- assert.equal(await p.$eval('#style-h2 [data-property="font-style"]',e=>e.value),'italic');
- assert.equal(await p.$eval('#style-h2 [data-property="font-weight"]',e=>e.value),'400');
+ assert.deepEqual(await read('mobile','.guide-hero h1'),baseline);
+ assert.equal(await p.$eval('#style-h1 [data-property="font-style"]',e=>e.value),'italic');
+ assert.equal(await p.$eval('#style-h1 [data-property="font-weight"]',e=>e.value),'400');
  await p.click('#mode-edit');
  await p.select('#page','19');
  await ready('.pd-main-title');
  const restored=await read('desktop','.pd-main-title');
  assert.deepEqual([restored.family,restored.style,restored.weight],[face.family,face.style,face.weight]);
- await p.click('#save');
- const saved=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
- assert.deepEqual(JSON.parse(saved.split('\n')[1]).changes['type.h2'].desktop,{
+ const saved=await saveRequest();
+ assert.deepEqual(saved.changes['type.h1'].desktop,{
    'font-family':'"Cormorant Garamond",serif','font-style':'italic','font-weight':'400'
  });
  console.log('SHARED_EDITORIAL_FONT_PRESET_OK');
@@ -137,13 +144,12 @@ try {
  await p.select('#page','home');await ready(query);
  assert.equal((await read('mobile',query)).role,newRole);
  assert.equal((await read('desktop','.hero-text h1')).role,'h0');
- await p.click('#save');
- const assignment=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
- assert.equal(JSON.parse(assignment.split('\n')[1]).headingRoles[key],newRole);
+ const assignment=await saveRequest();
+ assert.equal(assignment.headingRoles[key],newRole);
  await p.reload({waitUntil:'domcontentloaded'});await ready(query);
  assert.equal((await read('desktop',query)).role,newRole);
  await click('desktop',query);await p.select(selector,'');
- assert.equal((await read('desktop',query)).role,'h2');
+ assert.equal((await read('desktop',query)).role,'h1');
  console.log('HEADING_ROLE_ASSIGNMENT_OK');
  // Physical pointer input catches the whole-card overlay; element.click() would bypass it.
  const hit=async(d,q,kind)=>{
@@ -197,7 +203,7 @@ try {
  const callTag=await p.evaluate(q=>document.getElementById('mobile').contentDocument.querySelector(q).tagName,h4);
  assert.equal(callTag,'P');
  const available=await p.$eval(selector,e=>[...e.options].map(x=>x.value));
- assert.deepEqual(available,['','h0','h1','h2','h3','h4','body','caption','button','label']);
+ assert.deepEqual(available,['','h1','h2','h3','h4','body','caption','button','label']);
  await p.select(selector,'body');
  for(const d of ['desktop','mobile'])assert.equal((await read(d,h4)).role,'body');
  assert.deepEqual(await read('mobile',similar),beforeSimilar);
@@ -241,9 +247,8 @@ try {
  await p.$eval(copyField,f=>{f.value='Никита и';f.dispatchEvent(new Event('input',{bubbles:true}))});
  assert.equal(await p.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.hero-text h1').querySelectorAll('span,br').length),heroStructure);
  await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
- await p.click('#save');
- const contentRequest=await p.evaluate(()=>new URL(window.__saveTarget).searchParams.get('body'));
- assert.equal(JSON.parse(contentRequest.split('\n')[1]).textContent[original.key].value.trim(),typedCopy);
+ const contentRequest=await saveRequest();
+ assert.equal(contentRequest.textContent[original.key].value.trim(),typedCopy);
  await p.reload({waitUntil:'domcontentloaded'});await ready(sample);
  assert.equal((await getCopy('desktop',sample)).text.trim(),typedCopy);
  await click('desktop',sample);

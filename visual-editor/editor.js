@@ -1,6 +1,20 @@
+;(async()=>{
 const $=id=>document.getElementById(id);
 const catalogFontSheet=document.createElement('link');catalogFontSheet.rel='stylesheet';catalogFontSheet.href=new URL('../fonts/fonts.css',location.href).href;document.head.append(catalogFontSheet);
 const registry=JSON.parse(document.getElementById('wedding-registry').textContent);
+const production=['nikitakristina.ru','www.nikitakristina.ru'].includes(location.hostname);
+let liveState={revision:0,changes:{},headingRoles:{},textContent:{}};
+let liveAvailable=false;
+try{
+ const response=await fetch('/mvp/design-state.php',{cache:'no-store',credentials:'omit'});
+ if(!response.ok)throw Error('Live design unavailable');
+ const data=await response.json();if(!data.ok)throw Error('Live design unavailable');
+ liveState=data.state;liveAvailable=true;
+ for(const role of registry.typography)for(const d of ['desktop','mobile'])Object.assign(role[d],liveState.changes?.['type.'+role.id]?.[d]||{});
+ for(const space of registry.spacing||[])for(const d of ['desktop','mobile']){const v=liveState.changes?.['space.'+space.id]?.[d]?.value;if(v!==undefined)space[d]=parseInt(v,10)}
+ registry.headingRoles={...(registry.headingRoles||{}),...(liveState.headingRoles||{})};
+}catch(e){console.warn(e)}
+
 const revision=document.querySelector('meta[name="wedding-editor-revision"]').content;
 const styles=registry.components.flatMap(c=>[...c.selectors.map((q,i)=>({id:c.id+'.layout.'+i,label:'Контейнер '+(i+1),description:'Общий контейнер компонента · '+q,selectors:[q],component:c,container:true})),...c.styles.map(s=>({...s,component:c}))]);
 const byId=Object.fromEntries(styles.map(s=>[s.id,s]));
@@ -16,7 +30,7 @@ let page='home',view='both',selected=null,target='desktop',changes={},mode='edit
 const key='wedding-visual-editor-draft-v2';
 const headingDraftKey='wedding-visual-heading-draft-v1';
 let headingDraft={};
-try{headingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(headingDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||Object.hasOwn(roleById,v))))}catch{}
+try{headingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(headingDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||(v!=='h0'&&Object.hasOwn(roleById,v)))))}catch{}
 const savedHeadings=registry.headingRoles||{};
 const copyDraftKey='wedding-visual-copy-draft-v1';
 let copyDraft={};
@@ -256,7 +270,7 @@ if(selected.headingKey){
  field.className='field wide';caption.textContent='Стиль элемента';select.id='heading-role-select';
  const headingKey=selected.headingKey;
  select.add(new Option('По умолчанию',''));
- for(const t of roles)select.add(new Option(t.label+' · '+t.name,t.id));
+ for(const t of roles.filter(t=>t.id!=='h0'))select.add(new Option(t.label+' · '+t.name,t.id));
  select.value=(Object.hasOwn(headingDraft,headingKey)?headingDraft[headingKey]:savedHeadings[headingKey])||'';
  select.onchange=()=>{
    const value=select.value||null;
@@ -299,7 +313,24 @@ if(highlight&&catalogHighlight!==highlight){catalogHighlight=highlight;requestAn
 }
 $('page').onchange=e=>load(e.target.value);$('copy-language').onchange=()=>load(page);document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{view=b.dataset.device;document.querySelectorAll('[data-device]').forEach(x=>x.classList.toggle('active',x===b));fit()});document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{target=b.dataset.target;renderSelection()});
 $('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role)delete changes['type.'+selected.role]?.[target];if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
-$('save').onclick=()=>{const u=new URL('https://github.com/nkuchenov-hash/wedding-nikita-kristina/issues/new');u.searchParams.set('title','Wedding visual design update');u.searchParams.set('body','WEDDING_DESIGN_UPDATE_V3\n'+JSON.stringify({schema:3,changes,...(Object.keys(headingDraft).length?{headingRoles:headingDraft}:{}),...(Object.keys(copyDraft).length?{textContent:copyDraft}:{})}));window.open(u.href,'_blank','noopener');status('Подтвердите создание заявки в GitHub. После записи в репозиторий изменения появятся в дизайн-системе.')};
+$('save').onclick=async()=>{
+ if(!liveAvailable){status('Сохранение на сайте недоступно. Обновите редактор.');return}
+ const btn=$('save');btn.disabled=true;
+ try{
+  const auth=await fetch('/admin/index.php?api=auth/session',{credentials:'same-origin',cache:'no-store'});
+  if(auth.status===401){window.open('/admin/','_blank','noopener');throw Error('Войдите в админку и повторите сохранение.')}
+  if(!auth.ok)throw Error('Не удалось проверить вход в админку.');const session=await auth.json();
+  if(!session.csrf)throw Error('Войдите в админку и повторите сохранение.');
+  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,headingRoles:headingDraft,textContent:copyDraft})});
+  const data=await result.json();if(!result.ok||!data.ok)throw Error(data.message||'Не удалось сохранить изменения');
+  changes={};headingDraft={};copyDraft={};saveDraft();
+  status('Изменения опубликованы на всём сайте.');
+  location.reload();
+ }catch(e){status(e.message);btn.disabled=false}
+};
+
 saveDraft();load('home');fit();document.documentElement.dataset.editorReady='true';const startup=$('editor-startup');if(startup)startup.hidden=true;
 
 
+
+})();

@@ -45,6 +45,7 @@ jobs:
           done
           php backend/bin/smoke.php
           php backend/bin/test-site-invitation.php
+          php backend/bin/test-live-design.php
           php backend/bin/test-guest-progress.php
           php backend/bin/backfill-guest-relationships.php --test
           node --test test/kristina-ideas.test.mjs

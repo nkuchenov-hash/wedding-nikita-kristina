@@ -25,7 +25,7 @@
             ".hero-announcement"
           ],
           "description": "Короткое объявление над датой",
-          "typography": "h3"
+          "typography": "body"
         },
         {
           "id": "hero.date",
@@ -34,7 +34,7 @@
             ".hero-date"
           ],
           "description": "Период свадьбы на первом экране",
-          "typography": "h3"
+          "typography": "body"
         },
         {
           "id": "hero.place",
@@ -140,7 +140,7 @@
             ".welcome .welcome-text h2"
           ],
           "description": "Персональное обращение",
-          "typography": "h2"
+          "typography": "h1"
         },
         {
           "id": "welcome.call",
@@ -218,7 +218,7 @@
             "html:not(.programme-view) .program>h2"
           ],
           "description": "Заголовок программы на главной",
-          "typography": "h2"
+          "typography": "h1"
         },
         {
           "id": "schedule.date",
@@ -275,7 +275,7 @@
             "html.programme-view .hero .pd-main-title"
           ],
           "description": "Общее название страницы",
-          "typography": "h2"
+          "typography": "h1"
         },
         {
           "id": "programme.title",
@@ -389,7 +389,7 @@
             "dialog h2"
           ],
           "description": "Приглашение ответить",
-          "typography": "h2"
+          "typography": "h1"
         },
         {
           "id": "rsvp.copy",
@@ -1214,7 +1214,7 @@
       "properties": {
         "gap": "sm",
         "padding-top": "lg",
-        "padding-bottom": "none",
+        "padding-bottom": "lg",
         "margin-block": "none"
       }
     },

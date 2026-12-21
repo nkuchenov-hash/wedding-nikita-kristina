@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+namespace Wedding;
+require_once __DIR__.'/core.php';
+
+const DESIGN_KEY='live_design_system_v1';
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'css'=>''];}
+function designRead(\PDO $db): array {
+    $row=one($db,'SELECT value_json FROM event_settings WHERE key=?',[DESIGN_KEY]);
+    return $row?json_decode($row['value_json'],true,32,JSON_THROW_ON_ERROR):designEmpty();
+}
+function designValidate(string $property,mixed $v): string {
+    if(!is_string($v)||strlen($v)>100)throw new \InvalidArgumentException('Invalid value');
+    if($property==='font-family'){
+        if(!preg_match('/^"([A-Za-z0-9 -]+)",(serif|sans-serif|cursive)$/D',$v,$m)||!in_array($m[1],['Great Vibes','Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','system-ui','EB Garamond 12','FreeSerif','Times New Roman'],true))throw new \InvalidArgumentException('Invalid font');
+    }elseif($property==='font-weight'){if(!preg_match('/^[1-9]00$/D',$v))throw new \InvalidArgumentException('Invalid weight');}
+    elseif($property==='font-style'){if(!in_array($v,['normal','italic','oblique'],true))throw new \InvalidArgumentException('Invalid style');}
+    elseif($property==='text-align'){if(!in_array($v,['start','left','center','right','end','justify'],true))throw new \InvalidArgumentException('Invalid alignment');}
+    elseif(in_array($property,['color','background-color'],true)){if(!preg_match('/^#[a-fA-F0-9]{6}$/D',$v))throw new \InvalidArgumentException('Invalid color');}
+    elseif(in_array($property,['line-height','opacity'],true)){if(!preg_match('/^\d+(?:\.\d+)?$/D',$v)||(float)$v<($property==='line-height'?.6:0)||(float)$v>($property==='line-height'?2.5:1))throw new \InvalidArgumentException('Invalid number');}
+    elseif($property==='letter-spacing' && preg_match('/^-?\d+(?:\.\d+)?em$/D',$v)){if((float)$v<-.15||(float)$v>.2)throw new \InvalidArgumentException('Invalid spacing');}
+    elseif(in_array($property,['font-size','letter-spacing','max-width','border-radius'],true)){
+        if($property==='max-width'&&$v==='none')return $v;
+        if(!preg_match('/^-?\d+(?:\.\d+)?px$/D',$v))throw new \InvalidArgumentException('Invalid length');
+        $n=(float)$v;$min=$property==='font-size'?16:($property==='letter-spacing'?-20:0);$max=$property==='font-size'?200:($property==='letter-spacing'?20:2000);
+        if($n<$min||$n>$max)throw new \InvalidArgumentException('Invalid range');
+    }else throw new \InvalidArgumentException('Invalid property');
+    return $v;
+}
+function designMerge(array $state,array $patch,array $manifest): array {
+    if(($patch['schema']??null)!==3||!is_array($patch['changes']??null))throw new \InvalidArgumentException('Invalid schema');
+    $types=array_column($manifest['typography'],'id');$spaces=array_column($manifest['spacing'],'id');$selectors=[];
+    foreach($manifest['components'] as $c){foreach($c['selectors'] as $i=>$q)$selectors[$c['id'].'.layout.'.$i]=[$q];foreach($c['styles'] as $s)$selectors[$s['id']]=$s['selectors'];}
+    $typeProps=['font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
+    $count=0;
+    foreach($patch['changes'] as $id=>$devices){
+        $role=str_starts_with($id,'type.')&&in_array(substr($id,5),$types,true);
+        $space=str_starts_with($id,'space.')&&in_array(substr($id,6),$spaces,true);
+        if((!$role&&!$space&&!isset($selectors[$id]))||!is_array($devices))throw new \InvalidArgumentException('Unknown style');
+        foreach($devices as $d=>$props){
+            if(!in_array($d,['desktop','mobile'],true)||!is_array($props))throw new \InvalidArgumentException('Invalid device');
+            foreach($props as $k=>$v){
+                if($space){if($k!=='value'||!is_string($v)||!preg_match('/^\d{1,3}px$/D',$v)||(int)$v>240||($id==='space.none'&&(int)$v!==0))throw new \InvalidArgumentException('Invalid spacing');}
+                else{if($role!==in_array($k,$typeProps,true))throw new \InvalidArgumentException('Use shared tokens');$v=designValidate($k,$v);}
+                $state['changes'][$id][$d][$k]=$v;$count++;
+            }
+        }
+    }
+    foreach(['headingRoles','textContent'] as $field){
+        $items=$patch[$field]??[];if(!is_array($items)||count($items)>160)throw new \InvalidArgumentException('Invalid overrides');
+        foreach($items as $k=>$v){
+            $pattern=$field==='headingRoles'?'/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+$/D':'/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+~(?:ru|en)~[0-9]{1,3}$/D';
+            if(strlen($k)>540||!preg_match($pattern,$k))throw new \InvalidArgumentException('Invalid identity');
+            if($field==='headingRoles'&&$v!==null&&($v==='h0'||!in_array($v,$types,true)))throw new \InvalidArgumentException('H0 reserved for hero');
+            if($field==='textContent'&&$v!==null){if(!is_array($v)||count($v)!==2||!isset($v['source'],$v['value']))throw new \InvalidArgumentException('Invalid text');foreach($v as $t)if(!is_string($t)||strlen($t)>8000||trim($t)===''||str_contains($t,"\0"))throw new \InvalidArgumentException('Invalid text');}
+            $state[$field][$k]=$v;$count++;
+        }
+    }
+    if(!$count||$count>2000)throw new \InvalidArgumentException('No changes or too many');
+    $css='@layer weddingLiveDesign{';
+    foreach(['desktop','mobile'] as $d){
+        $css.=$d==='desktop'?'@media(min-width:701px){':'@media(max-width:700px){';
+        foreach($state['changes'] as $id=>$devices){
+            $props=$devices[$d]??[];if(!$props)continue;
+            if(str_starts_with($id,'type.')){$css.=':root{';foreach($props as $k=>$v)$css.='--w-type-'.substr($id,5).'-'.$k.':'.$v.'!important;';}
+            elseif(str_starts_with($id,'space.')){$css.=':root{--w-space-'.substr($id,6).':'.$props['value'].'!important;';}
+            elseif(isset($selectors[$id])){$css.=implode(',',$selectors[$id]).'{';foreach($props as $k=>$v)$css.=$k.':'.$v.'!important;';}
+            else continue;
+            $css.='}';
+        }
+        $css.='}';
+    }
+    $state['css']=$css.'}';$state['revision']=(int)$state['revision']+1;return $state;
+}
+function designAdmin(\PDO $db,string $method): never {
+    if($method==='GET')json(['ok'=>true,'state'=>designRead($db)]);
+    $patch=payload(250000);
+    $manifestPath=rtrim((string)$_SERVER['DOCUMENT_ROOT'],'/').'/mvp/components.json';
+    $manifest=json_decode((string)file_get_contents($manifestPath),true,64,JSON_THROW_ON_ERROR);
+    $db->exec('BEGIN IMMEDIATE');
+    try{
+        $state=designRead($db);
+        if(($patch['revision']??null)!==$state['revision']){$db->exec('ROLLBACK');fail(409,'design_conflict','Дизайн-система изменилась. Обновите редактор.');}
+        $state=designMerge($state,$patch,$manifest);
+        statement($db,"INSERT INTO event_settings(key,value_json) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=datetime('now')",[DESIGN_KEY,json_encode($state,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
+        $db->exec('COMMIT');
+    }catch(\InvalidArgumentException $e){$db->exec('ROLLBACK');fail(422,'invalid_design',$e->getMessage());}
+    catch(\Throwable $e){$db->exec('ROLLBACK');throw $e;}
+    json(['ok'=>true,'state'=>$state]);
+}

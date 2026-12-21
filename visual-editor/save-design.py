@@ -77,7 +77,7 @@ def merge(data):
         saved=manifest.setdefault('headingRoles',{})
         for key,role in heading_changes.items():
             assert len(key)<=512 and re.fullmatch(r'[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+',key),key
-            assert role is None or (isinstance(role,str) and role in roles),role
+            assert role is None or (isinstance(role,str) and role in roles and role!='h0'),role
             if role is None:saved.pop(key,None)
             else:saved[key]=role
             count+=1

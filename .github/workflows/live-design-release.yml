@@ -1,0 +1,95 @@
+name: Publish live design-system editor and guest fixes
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-design-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate design API and generate common system
+        run: |
+          php -l backend/src/live-design.php
+          php -l mvp-site/design-state.php
+          php backend/bin/test-live-design.php
+          python3 design-system/compile-typography.py /tmp/wedding-design-patch
+          node --check /tmp/wedding-design-patch/typography-bindings.js
+          node --check visual-editor/editor.js
+      - name: Patch the existing approved site, without replacing photos or content
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PORT:=22}"
+          [[ "$DESTINATION" == /var/www/* ]]
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          base=https://nikitakristina.ru
+          patch=/tmp/wedding-design-patch
+          ssh $SSH_OPTS "$USERNAME@$HOST" "cat '$DESTINATION/mvp/version.json'" > /tmp/old-design-version.json
+          ssh $SSH_OPTS "$USERNAME@$HOST" "cat '$DESTINATION/mvp/site-pages.json'" > "$patch/site-pages.json"
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          p=Path('/tmp/wedding-design-patch')
+          m=json.loads((p/'components.json').read_text());pages=json.loads((p/'site-pages.json').read_text());m['sitePages']=pages
+          (p/'components.json').write_text(json.dumps(m,ensure_ascii=False,indent=2))
+          assert all(re.fullmatch(r'[A-Za-z0-9_-]+\.html',r['file']) for r in pages)
+          (p/'page-list.txt').write_text('\n'.join(r['file'] for r in pages)+'\n')
+          PY
+          while read -r file; do
+            ssh -n $SSH_OPTS "$USERNAME@$HOST" "cat '$DESTINATION/mvp/$file'" > "$patch/$file"
+          done < <(cat "$patch/page-list.txt")
+          ssh $SSH_OPTS "$USERNAME@$HOST" "cat '$DESTINATION/mvp/style.css'" > "$patch/style.css"
+          cp mvp-site/design-state.php "$patch/design-state.php"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          p=Path('/tmp/wedding-design-patch');rev=os.environ['GITHUB_SHA'][:12]
+          for name in (p/'page-list.txt').read_text().splitlines():
+            q=p/name;s=q.read_text()
+            s=re.sub(r'((?:href|src)="(?:style\.css|typography-global\.css|typography-bindings\.js))(?:\?[^"]*)?"',lambda m:m[1]+'?v='+rev+'"',s)
+            q.write_text(s)
+          css=p/'style.css'
+          css.write_text(css.read_text()+'\n.welcome .welcome-main-day{border-bottom:1px solid var(--w-ui-welcome-rule-color,rgba(63,77,51,.30))!important;padding-bottom:var(--w-space-lg)!important}\n')
+          PY
+          python3 visual-editor/package.py "$patch/editor" "$patch/components.json" "$GITHUB_SHA"
+          rm "$patch/page-list.txt"
+          # Wait for the independent protected backend release before enabling writes.
+          # Installing only the public read entry point is safe while the old backend runs.
+          ssh $SSH_OPTS "$USERNAME@$HOST" "set -eu; mkdir -p ~/wedding-backups/live-design-${GITHUB_RUN_ID}; cp -p '$DESTINATION/mvp/version.json' ~/wedding-backups/live-design-${GITHUB_RUN_ID}/version.json; cp -p '$DESTINATION/mvp/typography-global.css' '$DESTINATION/mvp/typography-bindings.js' '$DESTINATION/mvp/components.json' '$DESTINATION/mvp/style.css' ~/wedding-backups/live-design-${GITHUB_RUN_ID}/; cp -a '$DESTINATION/mvp/editor' ~/wedding-backups/live-design-${GITHUB_RUN_ID}/editor"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "cat '$DESTINATION/mvp/version.json'" > /tmp/current-design-version.json
+          cmp /tmp/old-design-version.json /tmp/current-design-version.json
+          rsync -a --no-perms --omit-dir-times --rsh "ssh $SSH_OPTS" "$patch/" "$USERNAME@$HOST:$DESTINATION/mvp/"
+          rsync -a --no-perms --omit-dir-times --rsh "ssh $SSH_OPTS" "$patch/" "$USERNAME@$HOST:$DESTINATION/"
+          for attempt in $(seq 1 36); do
+            if curl -fsS "$base/mvp/design-state.php" -o /tmp/live-design.json; then break; fi
+            sleep 5
+          done
+          python3 -c 'import json; d=json.load(open("/tmp/live-design.json")); assert d["ok"] and isinstance(d["state"]["revision"],int)'
+          curl -fsSL "$base/editor/index.html?v=${GITHUB_SHA:0:12}" -o /tmp/editor-live.html
+          cmp "$patch/editor/index.html" /tmp/editor-live.html
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/admin/index.php?api=admin/design-system")" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/mvp/design-state.php")" = 405
+          echo LIVE_DESIGN_PUBLIC_READ_AND_PROTECTED_WRITE_VERIFIED
+      - name: Browser-check heading roles and the two venue separators
+        run: |
+          mkdir -p /tmp/live-design-qa; cd /tmp/live-design-qa
+          npm install --no-save --no-package-lock puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/design-system/check-live-design.mjs" .
+          node check-live-design.mjs
