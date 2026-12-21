@@ -78,7 +78,7 @@ for mark in date_time['bindings']:
         base+=background+'display:inline!important;padding-inline:'+pad+'!important;box-decoration-break:clone;-webkit-box-decoration-break:clone;'
         if mark['id']=='schedule.card-date':
             # h3 remains its own row in the card, with paint just around the text.
-            base=base.replace('display:inline!important;', 'display:table!important;width:fit-content!important;max-width:100%;margin-inline:auto!important;')
+            base=base.replace('display:inline!important;', 'display:table!important;width:fit-content!important;max-width:100%;')
     elif layout=='ruled':
         # Keep the existing rules, outside the label instead of inside its fill.
         base+=background+'position:relative;display:table!important;width:fit-content!important;max-width:calc(100% - 88px);margin-inline:auto!important;padding-inline:'+pad+'!important;'

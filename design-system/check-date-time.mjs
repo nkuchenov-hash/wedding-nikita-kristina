@@ -51,6 +51,7 @@ try{
       await open(p,'/?lang='+lang,'.welcome-date');
       await inspect(p,'.hero-date,.welcome-date','spot',null,2);
       await inspect(p,'.day-copy h3','spot',null,4);
+      if(width>700)assert.ok(await p.$$eval('.day-copy',cards=>cards.every(c=>Math.abs(c.querySelector('h3').getBoundingClientRect().left-c.querySelector('p').getBoundingClientRect().left)<=2)),'the new mark must preserve left-alignment with the desktop card title');
       await inspect(p,'.welcome-period,.welcome-day-title,.welcome-call','plain',null,3);
       await p.$eval('#guest-rsvp input[name=attendance][value=yes]',e=>e.click());
       await p.waitForSelector('#guest-rsvp .guest-date',{visible:true});
@@ -93,6 +94,13 @@ try{
   }
   await p.setViewport({width:1366,height:920,deviceScaleFactor:1});
   await open(p,'/editor/index.html','#mode-system');
+  await p.select('#page','17');
+  await p.waitForFunction(()=>['desktop','mobile'].every(id=>{
+    const f=document.getElementById(id),d=f?.contentDocument,w=f?.contentWindow;
+    const date=d?.querySelector('.programme-description .pd-date'),clock=d?.querySelector('.pd-fact-clock');
+    const active=d?.querySelector('.programme-tabs [aria-selected=true]');
+    return date&&clock&&active?.dataset.day==='17'&&[date,clock,active].every(e=>w.getComputedStyle(e).getPropertyValue('--w-date-time-variant').trim()==='spot');
+  }));
   await p.click('#mode-system');
   await p.waitForSelector('#date-time-variants [data-date-time-variant=spot]',{visible:true});
   assert.deepEqual(await p.$$eval('#date-time-variants [data-date-time-variant] h3',labels=>labels.map(e=>e.textContent)),['Обычный','Пятно']);
