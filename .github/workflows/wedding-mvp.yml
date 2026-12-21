@@ -925,10 +925,12 @@ jobs:
                 assert.equal(await ed.$eval('.welcome-shadow-lower',e=>getComputedStyle(e).opacity),'0.12');
                 assert.equal(await ed.$eval('.welcome-shadow-third',e=>getComputedStyle(e).opacity),'0.24');
                 assert.equal(await ed.$eval('.welcome-shadow-fourth',e=>getComputedStyle(e).opacity),'0');
-                // A shadow must remain visible above and below the welcome section.
-                // Use an opaque diagnostic marker to detect real browser clipping.
+                // The editor schedules a first-frame scroll on load. Let it
+                // settle before measuring viewport coordinates for real pixels.
+                await ed.bringToFront();
+                await ed.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
                 for(const edge of ['top','bottom']){
-                  const spot=await ed.evaluate(edge=>{
+                  await ed.evaluate(async edge=>{
                     const layer=document.querySelector('.welcome-shadow-layer');
                     const r=layer.getBoundingClientRect();
                     const y=(edge==='top'?r.top:r.bottom)+scrollY;
@@ -936,14 +938,31 @@ jobs:
                     const m=document.createElement('div');m.id='shadow-clip-probe';
                     Object.assign(m.style,{position:'absolute',left:'20%',width:'16px',height:'24px',background:'#ff00ff',zIndex:'100',pointerEvents:'none',[edge]:'-12px'});
                     layer.append(m);
-                    const q=m.getBoundingClientRect();
-                    return {x:Math.floor(q.left+8),y:Math.floor(edge==='top'?q.top+4:q.bottom-4)};
+                    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
                   },edge);
-                  await new Promise(r=>setTimeout(r,150));
+                  const measure=()=>ed.evaluate(edge=>{
+                    const marker=document.querySelector('#shadow-clip-probe'),layer=marker.parentElement;
+                    const r=layer.getBoundingClientRect(),q=marker.getBoundingClientRect(),css=getComputedStyle(layer);
+                    const x=Math.floor(q.left+q.width/2);
+                    return {x,limit:edge==='top'?r.top:r.bottom,
+                      outside:Math.floor(edge==='top'?q.top+4:q.bottom-4),inside:Math.floor(edge==='top'?q.bottom-4:q.top+4),
+                      w:innerWidth,h:innerHeight,scrollY,clip:css.clipPath,overflow:css.overflowY};
+                  },edge);
+                  const spot=await measure();
                   const shot=Buffer.from(await ed.screenshot()).toString('base64');
-                  const pixel=await ed.evaluate(async (data,spot)=>{const im=new Image();im.src='data:image/png;base64,'+data;await im.decode();const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');ctx.drawImage(im,spot.x,spot.y,1,1,0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]},shot,spot);
+                  const sampled=await measure();
+                  assert.deepEqual(sampled,spot,'shadow clip probe moved while the screenshot was captured');
+                  assert.ok(spot.x>0&&spot.x<spot.w&&spot.inside>0&&spot.inside<spot.h&&spot.outside>0&&spot.outside<spot.h&&
+                    (edge==='top'?spot.outside<spot.limit&&spot.inside>spot.limit:spot.outside>spot.limit&&spot.inside<spot.limit),JSON.stringify({edge,spot}));
+                  const pixels=await ed.evaluate(async(data,spot)=>{
+                    const im=new Image();im.src='data:image/png;base64,'+data;await im.decode();
+                    const c=document.createElement('canvas');c.width=c.height=1;
+                    const ctx=c.getContext('2d');
+                    const read=y=>{ctx.clearRect(0,0,1,1);ctx.drawImage(im,spot.x,y,1,1,0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)};
+                    return {inside:read(spot.inside),outside:read(spot.outside)};
+                  },shot,spot);
                   await ed.evaluate(()=>document.querySelector('#shadow-clip-probe').remove());
-                  assert.deepEqual(pixel.slice(0,3),[255,0,255],JSON.stringify({edge,spot,pixel}));
+                  assert.deepEqual(pixels,{inside:[255,0,255],outside:[255,0,255]},JSON.stringify({edge,spot,pixels}));
                 }
                 await ed.close();
                 assert.equal(await p.$('.shadow-editor'),null);
