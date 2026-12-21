@@ -1535,7 +1535,8 @@ jobs:
                 assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),b=s.querySelector('.pd-sticky-tabs [aria-pressed=true]'),r=b.getBoundingClientRect(),h=document.querySelector('.wedding-site-header');return (innerWidth>700||getComputedStyle(s,'::before').display==='none'&&getComputedStyle(s,'::after').display==='none'&&getComputedStyle(s).backdropFilter==='blur(6px)'&&getComputedStyle(h,'::after').bottom==='-14px')&&getComputedStyle(b).getPropertyValue('--w-date-time-variant').trim()==='spot'&&getComputedStyle(b).borderRadius===getComputedStyle(document.documentElement).getPropertyValue('--w-ui-nav-mark-programme').trim()&&r.left>=0&&r.right<=innerWidth&&s.getBoundingClientRect().height<175}),'compact dates have the shared spot and only the real header has a fade');
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-sticky-mobile.png'});
                 const stickyTop=await p.$eval('.programme-sticky',e=>e.getBoundingClientRect().top);
-                assert.ok(Math.abs(stickyTop-(name==='mobile'?0:68))<1,'programme bar remains below persistent navigation');
+                const expectedStickyTop=name==='mobile'?await p.$eval('.wedding-site-header',h=>h.getBoundingClientRect().bottom):68;
+                assert.ok(Math.abs(stickyTop-expectedStickyTop)<1,'programme bar remains below persistent navigation');
                 await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
                 await p.waitForFunction(()=>document.querySelector('.programme-sticky').hidden);
                 if(name==='mobile')await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/programme-'+day+'-mobile.png',fullPage:true});
