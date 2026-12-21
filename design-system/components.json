@@ -545,15 +545,6 @@
       ],
       "styles": [
         {
-          "id": "programme.brand",
-          "label": "Имена в шапке",
-          "selectors": [
-            "html.programme-view .hero .hero-text h1"
-          ],
-          "description": "Компактная шапка страницы дня",
-          "typography": "h4"
-        },
-        {
           "id": "programme.heading",
           "label": "Заголовок «Программа»",
           "selectors": [

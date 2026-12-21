@@ -353,7 +353,11 @@ jobs:
           js+='\n'+Path('mvp-site/programme.js').read_text()
           script.write_text(js)
           p.write_text(html)
-          Path('_mvp/program.html').write_text(html.replace('<html lang="ru">','<html lang="ru" class="programme-view">',1))
+          # Programme used to clone the invitation's hero metadata (names, date,
+          # place). It already has the shared header and its own title/tabs.
+          programme_html,removed=re.subn(r'<div class="hero-text"[^>]*>.*?</div>(?=\s*<button class="cta hero-cta")','',html,count=1,flags=re.S)
+          assert removed==1 and 'class="hero-text"' not in programme_html
+          Path('_mvp/program.html').write_text(programme_html.replace('<html lang="ru">','<html lang="ru" class="programme-view">',1))
           print('INDEPENDENT_HTML_COMPONENTS_AND_ALPHA_ASSETS_OK')
           PY
           # Store the selected programme photographs locally; keep documented fallbacks.
@@ -656,6 +660,7 @@ jobs:
           CSS
           cat >> _mvp/style.css <<'CSS'
           .wedding-bottom-nav{display:none}
+          .wedding-bottom-nav[hidden]{display:none!important}
           @media(max-width:700px){
             body:has(.wedding-bottom-nav){padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
             .wedding-bottom-nav{
@@ -743,7 +748,35 @@ jobs:
           css=(root/'style.css').read_text().split('.wedding-bottom-nav{display:none}',1)[1]
           (root/'navigation-shared.css').write_text('.wedding-bottom-nav{display:none}'+css)
           bottom_navigation=r'''<script>
-          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const photos=path.endsWith('photos.html'),guests=path.endsWith('guests.html');const home=!guide&&!photos&&!guests&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','План','Plan'],['photos.html','','Фото','Photos'],['guests.html','','Гости','Guests'],['petersburg-guide.html','','Гид','Guide']];const icons=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20','M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M16 8H17','M8 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M2 21V18a6 6 0 0 1 12 0V21M16 4a4 4 0 0 1 0 8M17 15a5 5 0 0 1 5 5','M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21ZM9 3V18M15 6V21'];const links=items.map((_,i)=>{const a=document.createElement('a');a.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg><span></span>';nav.append(a);return a});document.body.append(nav);let idle;const tone=()=>{const b=nav.getBoundingClientRect();const e=document.elementsFromPoint(b.left+b.width/2,b.top+b.height/2).find(e=>!nav.contains(e)&&e!==nav);let n=e;while(n){const s=getComputedStyle(n),v=s.backgroundColor.match(/[\\d.]+/g);if(v&&v.length>=3&&(v.length===3||Number(v[3])>.5)){nav.dataset.dark=String(.2126*v[0]+.7152*v[1]+.0722*v[2]<128);break}n=n.parentElement}};window.addEventListener('scroll',()=>{nav.dataset.scrolling='true';clearTimeout(idle);idle=setTimeout(()=>{nav.dataset.scrolling='false';tone()},250);tone()},{passive:true});requestAnimationFrame(tone);const select=i=>links.forEach((a,j)=>{if(i===j){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page')}else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const en=document.documentElement.lang==='en'||(!document.documentElement.lang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;const label=en?eng:ru;if(links[i].getAttribute('aria-label')!==label){links[i].setAttribute('aria-label',label);links[i].querySelector('span').textContent=label;window.fitWeddingNavigation?.()}});let active=guide?4:photos?2:guests?3:home?0:1;select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
+          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const homeCover=__WEDDING_HOME_COVER__;if(homeCover){nav.hidden=true;nav.inert=true}const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const photos=path.endsWith('photos.html'),guests=path.endsWith('guests.html');const home=!guide&&!photos&&!guests&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','План','Plan'],['photos.html','','Фото','Photos'],['guests.html','','Гости','Guests'],['petersburg-guide.html','','Гид','Guide']];const icons=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20','M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M16 8H17','M8 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M2 21V18a6 6 0 0 1 12 0V21M16 4a4 4 0 0 1 0 8M17 15a5 5 0 0 1 5 5','M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21ZM9 3V18M15 6V21'];const links=items.map((_,i)=>{const a=document.createElement('a');a.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg><span></span>';nav.append(a);return a});document.body.append(nav);
+            if(homeCover){
+              const hero=document.querySelector('.hero'),small=matchMedia('(max-width:700px)'),viewport=window.visualViewport;
+              function updateHomeDock(){
+                const box=hero?.getBoundingClientRect();
+                const visible=!!(small.matches&&box&&box.height>0&&box.bottom<=(viewport?.offsetTop??0));
+                if(nav.hidden===!visible&&nav.inert===!visible)return;
+                if(!visible&&nav.contains(document.activeElement))document.activeElement.blur();
+                nav.inert=!visible;nav.hidden=!visible;
+                if(visible)window.fitWeddingNavigation?.();
+              }
+              function followRsvpAnchor(){
+                // In the public view the personal form itself may be hidden.
+                // Keep the deep link useful without exposing a form or overriding scrollback.
+                if(location.hash==='#guest-rsvp'&&window.scrollY<2)
+                  document.querySelector('.rsvp')?.scrollIntoView({block:'start',behavior:'instant'});
+                updateHomeDock();
+              }
+              window.addEventListener('scroll',updateHomeDock,{passive:true});
+              window.addEventListener('resize',updateHomeDock,{passive:true});
+              window.addEventListener('pageshow',updateHomeDock);
+              window.addEventListener('hashchange',followRsvpAnchor);
+              viewport?.addEventListener('scroll',updateHomeDock,{passive:true});
+              viewport?.addEventListener('resize',updateHomeDock,{passive:true});
+              small.addEventListener('change',updateHomeDock);
+              if(hero&&typeof ResizeObserver==='function')new ResizeObserver(updateHomeDock).observe(hero);
+              updateHomeDock();requestAnimationFrame(followRsvpAnchor);
+            }
+            let idle;const tone=()=>{const b=nav.getBoundingClientRect();const e=document.elementsFromPoint(b.left+b.width/2,b.top+b.height/2).find(e=>!nav.contains(e)&&e!==nav);let n=e;while(n){const s=getComputedStyle(n),v=s.backgroundColor.match(/[\\d.]+/g);if(v&&v.length>=3&&(v.length===3||Number(v[3])>.5)){nav.dataset.dark=String(.2126*v[0]+.7152*v[1]+.0722*v[2]<128);break}n=n.parentElement}};window.addEventListener('scroll',()=>{nav.dataset.scrolling='true';clearTimeout(idle);idle=setTimeout(()=>{nav.dataset.scrolling='false';tone()},250);tone()},{passive:true});requestAnimationFrame(tone);const select=i=>links.forEach((a,j)=>{if(i===j){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page')}else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const en=document.documentElement.lang==='en'||(!document.documentElement.lang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;const label=en?eng:ru;if(links[i].getAttribute('aria-label')!==label){links[i].setAttribute('aria-label',label);links[i].querySelector('span').textContent=label;window.fitWeddingNavigation?.()}});let active=guide?4:photos?2:guests?3:home?0:1;select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
           </script>'''
           navigation_layout=r'''<script>
           (()=>{let frame=0;const range=document.createRange();const visible=e=>e&&e.getClientRects().length;const fits=bar=>[...bar.children].every(e=>{if(!visible(e))return true;range.selectNodeContents(e);const r=range.getBoundingClientRect(),b=e.getBoundingClientRect();const pad=bar.classList.contains('wedding-bottom-nav')?1:3;return r.left>=b.left+pad&&r.right<=b.right-pad});const fit=()=>{frame=0;if(!matchMedia('(max-width:700px)').matches)return;const en=document.documentElement.lang==='en';for(const bar of document.querySelectorAll('.wedding-bottom-nav,.programme-tabs,.pd-sticky-tabs')){if(!visible(bar))continue;delete bar.dataset.navFit;const links=bar.classList.contains('wedding-bottom-nav');for(const e of bar.children){if(links)continue;const full=e.dataset.day+(en?' June':' июня');if(full){e.setAttribute('aria-label',full);if(e.textContent!==full)e.textContent=full}}if(fits(bar))continue;bar.dataset.navFit='16';if(fits(bar))continue;for(const e of bar.children){if(links){if(e.getAttribute('aria-label')===(en?'Programme':'Программа'))e.querySelector('span').textContent=en?'Plan':'План'}else e.textContent=e.dataset.day+(en?' Jun':' июн.')} }const content=document.querySelector('.pd-sticky-content');if(visible(content)){delete content.dataset.navFit;if(content.scrollWidth>content.clientWidth+1)content.dataset.navFit='16'}const nav=document.querySelector('.wedding-bottom-nav'),v=window.visualViewport;if(nav){const current=parseFloat(nav.style.getPropertyValue('--w-nav-viewport-offset'))||0;const overlap=v&&v.scale===1?Math.max(0,nav.getBoundingClientRect().bottom+current-(v.offsetTop+v.height)+8):0;nav.style.setProperty('--w-nav-viewport-offset',overlap+'px');const focused=document.activeElement;nav.dataset.editing=String(!!(v&&v.height<document.documentElement.clientHeight*.75&&focused?.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]')))}};const schedule=()=>{if(!frame)frame=requestAnimationFrame(fit)};window.fitWeddingNavigation=schedule;window.addEventListener('resize',schedule,{passive:true});window.addEventListener('pageshow',schedule);window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.fonts.ready.then(schedule);schedule()})();
@@ -751,10 +784,10 @@ jobs:
           for page in json.loads((root/'site-pages.json').read_text()):
               p=root/page['file']
               h=p.read_text()
-              # The canonical homepage has no lower navigation; its existing
-              # header menu and invitation CTA stay unchanged. Use the actual
-              # staged page identity, so aliases and embedded previews agree.
-              script=('' if page['file']=='index.html' else bottom_navigation)+navigation_layout
+              # Every guest page gets the same dock. The staged homepage identity
+              # enables the cover gate on canonical aliases and embedded previews.
+              cover='true' if page['file']=='index.html' else 'false'
+              script=bottom_navigation.replace('__WEDDING_HOME_COVER__',cover)+navigation_layout
               p.write_text(h.replace('</body>',script+'</body>',1))
           PY
       - name: Bind and package the canonical system on every discovered page
@@ -1463,7 +1496,7 @@ jobs:
                 await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
                 await p.waitForFunction(()=>window.scrollY===0&&document.querySelector('.programme-sticky').hidden);
                 assert.equal(await p.$eval('.programme-sticky',e=>e.hidden),true,'compact programme bar starts hidden');
-                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.wedding-site-header');return document.querySelectorAll('.wedding-site-header').length===1&&!document.querySelector('.pd-sitebar,.pd-reference-kicker')&&h.querySelector('nav.nav')&&h.querySelector('.mvp-language')&&h.querySelector('button.menu')&&getComputedStyle(h).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(h.querySelector(innerWidth<=700?'button.menu':'nav.nav')).display!=='none'}),'single shared header, no duplicate programme heading');
+                assert.ok(await p.evaluate(()=>{const h=document.querySelector('.wedding-site-header');return document.querySelectorAll('.wedding-site-header').length===1&&!document.querySelector('.pd-sitebar,.pd-reference-kicker')&&!document.querySelector('.hero .hero-text,.hero .hero-date')&&h.querySelector('.wedding-site-brand')&&h.querySelector('nav.nav')&&h.querySelector('.mvp-language')&&h.querySelector('button.menu')&&getComputedStyle(h).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(h.querySelector(innerWidth<=700?'button.menu':'nav.nav')).display!=='none'}),'single shared header, no duplicate programme heading');
                 assert.ok(await p.evaluate(()=>{const h=document.querySelector('.hero'),b=h.querySelector('.programme-tabs [aria-selected=true]'),title=h.querySelector('.pd-main-title'),bg=getComputedStyle(h).backgroundImage;return h.offsetHeight>=240&&!h.querySelector('.pd-reference-botanical,.pd-expanded-leaves')&&(innerWidth>700?bg.includes('programme-reference-background.webp')&&!bg.includes('gradient'):(()=>{const image=h.querySelector('.pd-mobile-background'),branch=h.querySelector('.pd-mobile-branch');return !!image&&image.naturalWidth>0&&getComputedStyle(image).clipPath.startsWith('polygon(')&&!!branch&&branch.naturalWidth>0&&getComputedStyle(title).textAlign==='right'})())&&!!b&&getComputedStyle(b).getPropertyValue('--w-date-time-variant').trim()==='spot'&&getComputedStyle(b).borderRadius===getComputedStyle(document.documentElement).getPropertyValue('--w-ui-nav-mark-programme').trim()&&getComputedStyle(title).fontStyle===getComputedStyle(document.documentElement).getPropertyValue('--w-type-h1-font-style').trim()}),'reference green programme header contains date tabs and local raster art');
                 assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-fact')].every(f=>{const v=f.querySelector('strong'),r=v.getBoundingClientRect();const font=parseFloat(getComputedStyle(v).fontSize);return r.width>=font*3&&r.right<=f.getBoundingClientRect().right+1&&v.scrollWidth<=v.clientWidth+1})),'fact values must remain readable and within their columns');
                 if(name==='mobile')assert.ok(await p.evaluate(()=>{const f=document.querySelector('.pd-facts'),items=[...f.children].map(e=>e.getBoundingClientRect());return getComputedStyle(f).gridTemplateColumns.split(' ').length===1&&items.every((r,i)=>!i||r.top>=items[i-1].bottom-1)}),'mobile facts must stack in full-width rows');
