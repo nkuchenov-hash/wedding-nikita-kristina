@@ -188,6 +188,9 @@ function identify(el){
  const image=el.closest('img');
  if(image)return selectionFor(image,'image');
  if(card&&el.closest('.day-card-hit'))return cardSelection(card);
+ // This headline is one editable copy unit, including its semantic <time>.
+ const weddingDay=el.closest('.welcome-event')||(el.matches('.welcome-main-day')?el.querySelector(':scope > .welcome-event'):null);
+ if(weddingDay)return selectionFor(weddingDay,'text',{style:byId[weddingDay.dataset.wComponent]||null,role:weddingDay.dataset.wType||'h4',headingKey:weddingDay.dataset.wHeadingKey});
  const heading=el.closest('[data-w-heading-key]');
  const typed=heading||el.closest('[data-w-type]');
  if(typed&&(!card||card.contains(typed)&&typed!==card)){
@@ -198,6 +201,9 @@ function identify(el){
      return selectionFor(typed,'text',{style:component?.typography?component:null,role,headingKey:typed.dataset.wHeadingKey});
    }
  }
+ // Plain captions and specialist editorial tags may have no style binding yet.
+ if(ownText(el)&&el.ownerDocument.defaultView.getWeddingTextFragments?.(el).length)
+   return selectionFor(el,'text',{role:roleById[el.dataset.wType]?.id||null,headingKey:el.dataset.wHeadingKey});
  const photo=el.closest(photoBlocks);
  if(photo&&(!card||card.contains(photo)))return blockSelection(photo,true);
  if(card)return cardSelection(card);
@@ -432,7 +438,9 @@ function layoutMeasurements(e,fields){
 }
 function knownSpacingId(key){return Object.hasOwn(spacingById,key)?key:null}
 function dateTimeFields(e,fields){
- const scope=e.ownerDocument.defaultView.weddingDateTimeScope?.(e);
+ const getScope=e.ownerDocument.defaultView.weddingDateTimeScope;
+ const date=e.matches('.welcome-event')?e.querySelector('.welcome-date'):null;
+ const scope=getScope?.(e)||(date?getScope?.(date):null);
  const binding=scope&&dateTimeById[scope.id];if(!binding)return false;
  const box=document.createElement('fieldset');box.className='group';box.dataset.dateTimeRole=binding.id;
  const title=document.createElement('legend');title.textContent='Дата и время · '+binding.label;
@@ -497,7 +505,7 @@ if(selected.kind==='text'){
    box.append(hint);
    for(const [i,part] of parts.entries()){
      const label=document.createElement('label'),caption=document.createElement('span'),field=document.createElement('textarea');
-     label.className='field wide';caption.textContent=parts.length===1?'Текст на сайте':'Фрагмент текста '+(i+1);
+     label.className='field wide';caption.textContent=part.label||(parts.length===1?'Текст на сайте':'Фрагмент текста '+(i+1));
      field.dataset.copyField=String(i);field.rows=parts.length===1?3:2;field.maxLength=1800;field.value=part.value;
      const update=edit=>{
        copyDraft={...copyDraft,[part.key]:edit};
