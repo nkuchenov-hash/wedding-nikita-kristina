@@ -8,6 +8,7 @@ phase=sys.argv[2]
 diagnostics={'compare.html','welcome-compositions.html'}
 legacy={'index.html','program.html','day-17.html'}
 source=Path('mvp-site/pages')
+repository=Path(__file__).resolve().parent.parent
 
 class GuestPagePolicy(HTMLParser):
     def __init__(self,name):
@@ -73,17 +74,18 @@ elif phase=='bind':
         if entry['kind']=='standard':
             s=re.sub(r'<header\b[^>]*>.*?</header>','',s,count=1,flags=re.S|re.I)
         # Normalize shared asset references, once, on every page, after all staging.
-        shared=('fonts/fonts.css','typography-global.css','typography-bindings.js')
+        shared=('fonts/fonts.css','typography-global.css','typography-bindings.js','invite-context.js')
         for asset in shared:
             s=re.sub(r'<link\b(?=[^>]*\bhref=["\']'+re.escape(asset)+r'(?:\?[^"\']*)?["\'])[^>]*>', '',s,flags=re.I)
             s=re.sub(r'<script\b(?=[^>]*\bsrc=["\']'+re.escape(asset)+r'(?:\?[^"\']*)?["\'])[^>]*>\s*</script>', '',s,flags=re.I)
         if entry['kind']=='standard':
             s=re.sub(r'<link\b(?=[^>]*\bhref=["\']navigation-shared\.css(?:\?[^"\']*)?["\'])[^>]*>','',s,flags=re.I)
             s=re.sub(r'</head>',lambda _:'<link rel="stylesheet" href="navigation-shared.css"></head>',s,count=1,flags=re.I)
-        assets=f'<script defer src="shared-header.js{query}"></script><link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css{query}"><script defer src="typography-bindings.js{query}"></script>'
+        assets=f'<script defer src="invite-context.js{query}"></script><script defer src="shared-header.js{query}"></script><link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css{query}"><script defer src="typography-bindings.js{query}"></script>'
         s,n=re.subn(r'</head>',lambda _:assets+'</head>',s,count=1,flags=re.I);assert n==1,p
         p.write_text(s)
-    shutil.copyfile('design-system/shared-header.js',root/'shared-header.js')
+    shutil.copyfile(repository/'design-system/shared-header.js',root/'shared-header.js')
+    shutil.copyfile(repository/'mvp-site/invite-context.js',root/'invite-context.js')
     manifest=json.loads((root/'components.json').read_text());manifest['sitePages']=pages
     (root/'components.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     print('GUEST_PAGES_BOUND',json.dumps(pages,ensure_ascii=False))

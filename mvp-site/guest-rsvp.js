@@ -324,7 +324,7 @@
       if(details.textContent)summary.append(details);
       if(r.plus_one&&r.companion_name){const companion=document.createElement('p');companion.textContent='+1: '+r.companion_name;summary.append(companion)}
     }
-    const button=document.createElement('button');button.type='button';button.className='guest-submit';button.dataset.type='button';button.textContent=t('Изменить ответ','Edit response');button.onclick=()=>{summary.hidden=true;form.hidden=false;restoreResponse();form.scrollIntoView({block:'start'});};summary.append(button);
+    const button=document.createElement('button');button.type='button';button.className='guest-submit';button.dataset.type='button';button.dataset.ui='button';button.textContent=t('Изменить ответ','Edit response');button.onclick=()=>{summary.hidden=true;form.hidden=false;restoreResponse();form.scrollIntoView({block:'start'});};summary.append(button);
   }
   if(production){
     form.querySelector('.guest-delegated').hidden=true;

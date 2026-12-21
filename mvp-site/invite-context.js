@@ -1,4 +1,5 @@
 ;(()=>{
+  if(window.weddingLiveSite!==undefined)return;
   const live=['nikitakristina.ru','www.nikitakristina.ru'].includes(location.hostname);
   window.weddingLiveSite=live;
   if(!live)return;
