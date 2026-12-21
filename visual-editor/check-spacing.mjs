@@ -69,7 +69,7 @@ try{
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
  assert.deepEqual(await pair('#second','padding-top'),['29px','17px']);
  await page.click('#mode-system');
- await page.$eval('#space-'+custom+' input',inputs=>{inputs[1].value='23';inputs[1].dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.$eval('#space-'+custom,card=>{const phone=card.querySelectorAll('input[type=number]')[1];phone.value='23';phone.dispatchEvent(new Event('input',{bubbles:true}))});
  assert.deepEqual(await pair('#heading','padding-top'),['29px','23px']);
  assert.deepEqual(await pair('#second','padding-top'),['29px','23px']);
  assert.deepEqual(await pair('#first','padding-top'),other);
