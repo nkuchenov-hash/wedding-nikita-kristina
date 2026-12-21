@@ -70,6 +70,7 @@ function applyAll(){for(const d of devs)try{apply(frame(d).contentDocument,d)}ca
 function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0)}
 function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),out={};for(const p of ['font-family','font-size','font-weight','font-style','line-height','letter-spacing','color','text-align','background-color','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom','gap','width','max-width','height','opacity','border-color','border-width','border-style'])out[p]=c.getPropertyValue(p);return out}
 const cardSelector='.day-shell,.guide-card,.pd-activity,.pd-transport-card,.pd-fact,.pd-item,[data-ui="card"]';
+const cardFor=e=>e.closest('.day-shell')||e.closest(cardSelector);
 const ownText=e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim());
 const containerStyles=styles.filter(s=>s.container);
 const photoBlocks='figure,.photo-shell,.photo-frame,.day-photo,.welcome-collage,.pd-photo,.pd-activity-photos,.guide-hero';
@@ -108,7 +109,7 @@ function imageLabel(e){
 }
 function identify(el){
  if(!el?.closest)return null;
- const card=el.closest(cardSelector);
+ const card=cardFor(el);
  const image=el.closest('img');
  if(image)return selectionFor(image,'image');
  if(card&&el.closest('.day-card-hit'))return cardSelection(card);
@@ -274,7 +275,7 @@ if(layoutNode&&(media||selected.kind==='container'||selected.kind==='card')){
  parentButton.onclick=()=>pick(!media&&layoutNode.matches(cardSelector)?cardSelection(layoutNode):blockSelection(layoutNode,media),target);fields.append(parentButton);
 }
 layoutMeasurements(e,fields);
-const enclosingCard=e.closest(cardSelector);
+const enclosingCard=cardFor(e);
 if(enclosingCard&&selected.kind!=='card'){
  const button=document.createElement('button');button.type='button';button.id='inspector-select-card';button.textContent='Выбрать карточку';button.onclick=()=>pick(cardSelection(enclosingCard),target);fields.append(button);
 }
