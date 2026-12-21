@@ -302,13 +302,14 @@ window.weddingSpacingScope=spacingScope;
 window.previewWeddingSpacing=draft=>{spacingDraft=draft||Object.create(null);if(document.body)refreshSpacing()};
 // Copy edits replace text nodes only. They never replace markup, links or
 // RSVP data. The original source and language must match before applying.
-const copyContext='main,.guide-hero,.hero,.program,.rsvp';
-const copyProtected='form,dialog,nav,time,iframe,script,style,noscript,svg,[data-guest-id],[data-guest-name],.guest-person-select,.guest-auth,.guest-session,[aria-hidden="true"],[role="tab"],[role="tablist"],.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.day-card-hit,.programme-sticky,.hero-cta,.guest-day-link,.programme-day-link';
+const copyContext='main,article,.guide-hero,.hero,.welcome,.program,.programme-description,.rsvp';
+const copyProtected='form,dialog,nav,iframe,script,style,noscript,svg,[data-guest-id],[data-guest-name],.guest-person-select,.guest-auth,.guest-session,[aria-hidden="true"],[role="tab"],[role="tablist"],.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.day-card-hit,.programme-sticky,.hero-cta,.guest-day-link,.programme-day-link';
 let copyDraft=Object.create(null),copyTouched=false;
 const copyApplied=new WeakMap();
+const copyNonEditorialPage=['guests','guests.html'].includes(location.pathname.split('/').filter(Boolean).at(-1));
 function eligibleCopy(node){
  const e=node.parentElement;
- return !!e&&!['guests','guests.html'].includes(location.pathname.split('/').filter(Boolean).at(-1))&&e.closest(copyContext)&&!e.closest(copyProtected)&&!!node.data.trim();
+ return !!e&&!copyNonEditorialPage&&e.closest(copyContext)&&!e.closest(copyProtected)&&!!node.data.trim();
 }
 function copyPart(node){
  const e=node.parentElement,original=copyApplied.get(node);
@@ -316,7 +317,8 @@ function copyPart(node){
  const index=[...e.childNodes].filter(ch=>ch.nodeType===3).indexOf(node);
  const key=headingKey(e)+'~'+lang+'~'+index;
  const source=original&&original.value===node.data?original.source:node.data;
- return {key,lang,source,value:node.data};
+ const label=e.closest('.welcome-event .welcome-date')?'Дата в тексте':e.closest('.welcome-event .welcome-day-title')?'Название дня':undefined;
+ return {key,lang,source,value:node.data,label};
 }
 function walkText(e,visit){
  const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
