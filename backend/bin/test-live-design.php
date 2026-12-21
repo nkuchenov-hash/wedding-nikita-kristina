@@ -11,6 +11,13 @@ if($s['revision']!==2||$s['changes']['type.h1']['mobile']['font-size']!=='32px')
 foreach([['schema'=>3,'changes'=>['type.h1'=>['mobile'=>['font-family'=>'"x";bad',]]]],['schema'=>3,'changes'=>[],'headingRoles'=>['index.html~all~main1.h21'=>'h0']]] as $bad){
  try{designMerge($s,$bad,$m);throw new Exception('Invalid input accepted');}catch(InvalidArgumentException $expected){}
 }
+$fallback=['schema'=>3,'changes'=>['type.h4'=>['desktop'=>['font-family'=>'"PT Serif",serif','font-size'=>'30px'],'mobile'=>['font-family'=>'"Cormorant Garamond",serif','font-size'=>'24px']]]];
+$one=designMerge(designEmpty(),$fallback,$m);
+if($one['typeFamilyScope']!=='shared'||$one['changes']['type.h4']['desktop']['font-family']!=='"PT Serif",serif'||isset($one['changes']['type.h4']['mobile']['font-family'])||!str_starts_with($one['css'],'@layer weddingLiveDesign{:root{--w-type-h4-font-family:"PT Serif",serif!important;}')||substr_count($one['css'],'--w-type-h4-font-family:')!==1)throw new Exception('Family did not collapse to one shared value');
+$legacyFamily=\Wedding\designSharedFamilies($fallback['changes']);
+if($legacyFamily!=$one['changes'])throw new Exception('Read migration differs from save');
+$latest=designMerge($one,['schema'=>3,'changes'=>['type.h4'=>['mobile'=>['font-family'=>'"Lora",serif','font-weight'=>'700']]]],$m);
+if($latest['changes']['type.h4']!==['desktop'=>['font-size'=>'30px','font-family'=>'"Lora",serif'],'mobile'=>['font-size'=>'24px','font-weight'=>'700']])throw new Exception('Changing shared family from mobile lost a responsive value');
 $legacy='one.html~all~id-card-a';
 $scope='component.schedule.layout.1';
 $generic='component.generic.ui.card';

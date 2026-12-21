@@ -59,3 +59,6 @@
 .preview-zoom-device input{width:5.25rem;min-height:44px;padding:6px 8px;border:1px solid #d5d9cd;border-radius:6px;background:#fff;font-variant-numeric:tabular-nums}
 .preview-zoom-device button{min-height:44px}
 .preview-zoom-device button[aria-pressed="true"]{background:#e1e9d8;border-color:#a6b69b}
+
+/* Horizontal swipe only on the explicit device selector; vertical scrolling stays native. */
+.typography-device-swipe{touch-action:pan-y pinch-zoom}

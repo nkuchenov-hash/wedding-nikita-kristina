@@ -7,7 +7,7 @@ const b=await puppeteer.launch({executablePath,headless:true,args:['--no-sandbox
 try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
- const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',css:''};await p.setRequestInterception(true);
+ const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',css:''};await p.setRequestInterception(true);
  // PR acceptance can load the exact candidate editor/binding assets over
  // the real public guest markup without publishing or writing the site.
  const qaRoot=process.env.QA_WEDDING_ASSETS;
@@ -125,7 +125,7 @@ try {
  assert.match(face.family,/Cormorant Garamond/);
  assert.equal(face.style,'italic');
  assert.equal(face.weight,'400');
- assert.deepEqual(await read('mobile','.guide-hero h1'),baseline);
+ assert.deepEqual(await read('mobile','.guide-hero h1'),{...baseline,family:face.family});
  assert.equal(await p.$eval('#style-h1 [data-property="font-style"]',e=>e.value),'italic');
  assert.equal(await p.$eval('#style-h1 [data-property="font-weight"]',e=>e.value),'400');
  await p.click('#mode-edit');
@@ -138,6 +138,59 @@ try {
    'font-family':'"Cormorant Garamond",serif','font-style':'italic','font-weight':'400'
  });
  console.log('SHARED_EDITORIAL_FONT_PRESET_OK');
+ // Exercise the same shared family from the phone settings without changing desktop metrics.
+ await p.select('#page','home');await ready('.welcome-call');
+ await click('desktop','.welcome-call');
+ const inspectorFont='#fields [data-property="font-family"]';
+ const h4Target='.welcome-call';
+ const pair4=async()=>Promise.all(['desktop','mobile'].map(d=>read(d,h4Target)));
+ const initialH4=await pair4();
+ assert.equal(initialH4[0].role,'h4');assert.equal(initialH4[1].role,'h4');
+ assert.equal(initialH4[0].family,initialH4[1].family);
+ assert.match(initialH4[0].family,/PT Serif/);assert.notEqual(initialH4[0].size,initialH4[1].size);
+ assert.equal(await p.$eval(inspectorFont,e=>e.value),'PT Serif');
+ const cdp=await p.createCDPSession();await cdp.send('DOM.enable');await cdp.send('CSS.enable');
+ const actual4=async()=>{
+   const {root}=await cdp.send('DOM.getDocument');
+   for(const d of ['desktop','mobile']){
+    const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector:'#'+d});
+    const {node}=await cdp.send('DOM.describeNode',{nodeId,depth:1,pierce:true});
+    const content=node.contentDocument;
+    const id=content?.nodeId|| (content?.backendNodeId ? (await cdp.send('DOM.pushNodesByBackendIdsToFrontend',{backendNodeIds:[content.backendNodeId]})).nodeIds[0] : 0);
+    assert.ok(id,d+' document visible to Chromium DevTools');
+    const chosen=await cdp.send('DOM.querySelector',{nodeId:id,selector:h4Target});
+    const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',chosen);
+    assert.ok(fonts.some(f=>f.glyphCount>0)&&fonts.filter(f=>f.glyphCount>0).every(f=>/^PT Serif/i.test(f.familyName)),JSON.stringify(fonts));
+   }
+ };
+ // Chromium reports actual glyph rendering, not the CSS family preference alone.
+ await actual4();
+ await p.select('#copy-language','en');await ready(h4Target);await actual4();
+ await p.select('#copy-language','ru');await ready(h4Target);await click('desktop',h4Target);await cdp.detach();
+ const touchSwipe=async(sel,dx,dy)=>p.$eval(sel,(e,[dx,dy])=>{
+   const point=(x,y)=>new Touch({identifier:1,target:e,clientX:x,clientY:y});
+   e.dispatchEvent(new TouchEvent('touchstart',{touches:[point(120,50)],bubbles:true,cancelable:true}));
+   e.dispatchEvent(new TouchEvent('touchend',{changedTouches:[point(120+dx,50+dy)],bubbles:true,cancelable:true}));
+ },[dx,dy]);
+ await touchSwipe('#target-device',-5,90);
+ assert.equal(await p.$eval('[data-target=desktop]',e=>e.getAttribute('aria-pressed')),'true');
+ await touchSwipe('#target-device',-90,5);
+ assert.equal(await p.$eval('[data-target=mobile]',e=>e.getAttribute('aria-pressed')),'true');
+ assert.equal(await p.$eval(inspectorFont,e=>e.value),'PT Serif');
+ await p.select(inspectorFont,'Literata');
+ const changed4=await pair4();assert.match(changed4[0].family,/Literata/);assert.deepEqual(changed4,initialH4.map(x=>({...x,family:changed4[0].family})));
+ await p.click('#open-style');
+ const catalog4='#style-h4 .catalog-fields';
+ await p.waitForSelector(catalog4+' .seg');
+ assert.equal(await p.$eval(catalog4+' [aria-pressed=true]',e=>e.textContent),'Телефон');
+ await touchSwipe(catalog4+' .seg',90,0);
+ assert.equal(await p.$eval(catalog4+' [aria-pressed=true]',e=>e.textContent),'Компьютер');
+ assert.equal(await p.$eval(catalog4+' [data-property=font-family]',e=>e.value),'Literata');
+ const shared4=(await saveRequest()).changes['type.h4'];
+ assert.equal(shared4.desktop['font-family'],'"Literata",serif');assert.ok(!shared4.mobile?.['font-family']);
+ await p.click('#mode-edit');
+ await p.click('#reset-style');
+ console.log('H4_SAME_FONT_SEPARATE_DEVICE_SETTINGS_AND_SWIPE_OK');
  // Verify independent heading assignments without touching guest HTML or global role tokens.
  defaultChecks=false;
  await p.select('#page','home');await ready('.welcome h2');
