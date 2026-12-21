@@ -153,7 +153,7 @@ try {
  console.log('HEADING_ROLE_ASSIGNMENT_OK');
  // Physical pointer input catches the whole-card overlay; element.click() would bypass it.
  const hit=async(d,q,kind)=>{
-   await p.waitForFunction(d=>!document.getElementById(d).contentDocument.documentElement.classList.contains('wedding-boot'),{},d);
+   await p.waitForFunction(({d,q})=>{const f=document.getElementById(d),doc=f.contentDocument;return doc?.querySelector(q)&&doc.documentElement.dataset.visualEditorReady==='true'&&!doc.documentElement.classList.contains('wedding-boot')},{timeout:45000},{d,q});
    const point=await p.evaluate(async({d,q})=>{
      const f=document.getElementById(d),doc=f.contentDocument,w=doc.defaultView,e=doc.querySelector(q);
      f.scrollIntoView({block:'center',behavior:'instant'});e.scrollIntoView({block:'center',behavior:'instant'});
@@ -180,7 +180,14 @@ try {
  };
  await p.select('#page','home');await ready('.day-card-hit');
  for(const d of ['desktop','mobile']){
-   assert.equal(await p.evaluate(d=>{const f=document.getElementById(d),e=f.contentDocument.querySelector('.day-card-hit');return f.contentWindow.getComputedStyle(e).pointerEvents},d),'none');
+   await p.waitForFunction(d=>{
+     const f=document.getElementById(d),doc=f.contentDocument;
+     const e=doc?.querySelector('.day-card-hit');
+     if(!e||!f.src||doc.documentElement.dataset.visualEditorReady!=='true')return false;
+     const expected=new URL(f.src),actual=new URL(doc.URL);
+     return expected.pathname.split('/').pop()==='index.html'&&actual.pathname.split('/').pop()==='index.html'&&
+       expected.searchParams.get('lang')===actual.searchParams.get('lang')&&f.contentWindow.getComputedStyle(e).pointerEvents==='none';
+   },{timeout:45000},d);
    await hit(d,'.day-shell:nth-child(2) .day-photo img',/Изображение/);
    assert.match(await p.$eval('#fields',e=>e.textContent),/Размер на экране/);
    await hit(d,'.day-shell:nth-child(2) .day-copy h3',/H[0-4]/);
