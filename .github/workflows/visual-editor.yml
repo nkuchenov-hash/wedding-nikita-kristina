@@ -28,7 +28,7 @@ jobs:
           assert len(m['typography'])==9
           role=next(t for t in m['typography'] if t['id']=='h2')
           assert role['mobile']['line-height']=='1.45'
-          assert len([s for c in m['components'] for s in c['styles'] if s['typography']=='h2'])>=3
+          assert len([s for c in m['components'] for s in c['styles'] if s['typography']=='h1'])>=3
           PY
           if printf '%s\n%s\n' 'WEDDING_DESIGN_UPDATE_V3' '{"schema":3,"changes":{"hero.names":{"mobile":{"line-height":"1.4"}}}}' | DESIGN_SYSTEM_ROOT="$tmp" python3 visual-editor/save-design.py; then
             echo "Component-specific typography was accepted incorrectly"; exit 1
