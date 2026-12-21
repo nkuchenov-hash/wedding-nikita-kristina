@@ -4,7 +4,7 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
 // Schema 3 keeps shared face properties in the desktop wire slot.
 function designFaceKeys(bool $weightException): array {
     return $weightException?['font-family','font-style','letter-spacing']:['font-family','font-style','letter-spacing','font-weight'];
@@ -80,7 +80,19 @@ function designMerge(array $state,array $patch,array $manifest): array {
     if(($patch['schema']??null)!==3||!is_array($patch['changes']??null))throw new \InvalidArgumentException('Invalid schema');
     $types=array_column($manifest['typography'],'id');$spaces=array_column($manifest['spacing'],'id');$selectors=designSelectors($manifest);
     $typeProps=['font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
-    $count=0;$state['spacingTokens']??=[];$state['spacingAssignments']??=[];$state['spacingScope']='component';$state['typeFamilyScope']='shared';
+    $count=0;
+    $dateBindings=[];
+    foreach($manifest['dateTime']['bindings']??[] as $binding)if(($binding['editable']??false)===true)$dateBindings[$binding['id']]=true;
+    $datePatch=$patch['dateTimeVariants']??[];
+    if(!is_array($datePatch)||count($datePatch)>count($dateBindings))throw new \InvalidArgumentException('Invalid date and time variants');
+    $state['dateTimeScope']='component';
+    $state['dateTimeVariants']??=[];
+    foreach($datePatch as $id=>$variant){
+        if(!isset($dateBindings[$id])||!in_array($variant,['plain','spot'],true))throw new \InvalidArgumentException('Invalid shared date and time variant');
+        $state['dateTimeVariants'][$id]=$variant;
+        ++$count;
+    }
+    $state['spacingTokens']??=[];$state['spacingAssignments']??=[];$state['spacingScope']='component';$state['typeFamilyScope']='shared';
     if(!is_array($patch['spacingTokens']??[])||count($patch['spacingTokens']??[])>32)throw new \InvalidArgumentException('Invalid spacing tokens');
     foreach(($patch['spacingTokens']??[]) as $id=>$token){
         if(!is_string($id)||!preg_match('/^custom-[a-z0-9][a-z0-9-]{0,39}$/D',$id)||isset($state['spacingTokens'][$id])||

@@ -1709,7 +1709,9 @@
           ".hero .hero-date"
         ],
         "variant": "spot",
-        "layout": "inline"
+        "layout": "inline",
+        "label": "Даты свадьбы на первом экране",
+        "editable": true
       },
       {
         "id": "welcome.invitation-date",
@@ -1717,7 +1719,9 @@
           ".welcome-date"
         ],
         "variant": "spot",
-        "layout": "inline"
+        "layout": "inline",
+        "label": "Дата в приглашении",
+        "editable": true
       },
       {
         "id": "welcome.invitation-prose",
@@ -1733,7 +1737,9 @@
           ".day-copy h3"
         ],
         "variant": "spot",
-        "layout": "inline"
+        "layout": "inline",
+        "label": "Даты карточек программы",
+        "editable": true
       },
       {
         "id": "programme.unselected-day",
@@ -1751,7 +1757,13 @@
           ".pd-sticky-tabs button[aria-pressed=true]"
         ],
         "variant": "spot",
-        "layout": "tab"
+        "layout": "tab",
+        "label": "Выбранная вкладка дня",
+        "editable": true,
+        "choiceSelectors": [
+          ".programme-tabs button",
+          ".pd-sticky-tabs button"
+        ]
       },
       {
         "id": "programme.heading-date",
@@ -1759,7 +1771,9 @@
           ".programme-description .pd-date"
         ],
         "variant": "spot",
-        "layout": "ruled"
+        "layout": "ruled",
+        "label": "Дата над названием дня",
+        "editable": true
       },
       {
         "id": "programme.clock",
@@ -1768,7 +1782,9 @@
           ".pd-steps time[data-date-time-kind=clock]"
         ],
         "variant": "spot",
-        "layout": "inline"
+        "layout": "inline",
+        "label": "Время событий и расписания",
+        "editable": true
       },
       {
         "id": "programme.unscheduled",
@@ -1785,7 +1801,9 @@
           "#guest-rsvp .guest-date"
         ],
         "variant": "spot",
-        "layout": "column"
+        "layout": "column",
+        "label": "Даты в анкете",
+        "editable": true
       }
     ]
   },

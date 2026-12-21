@@ -63,14 +63,29 @@ pad='var(--w-ui-'+spot['paddingInlineToken']+')'
 css+='@layer weddingDateTime{\n'
 for mark in date_time['bindings']:
     assert mark['variant'] in date_variants and mark['selectors'],mark
-    selector=','.join(mark['selectors'])
+    mark_selectors=mark['selectors']
+    selector=','.join(mark_selectors)
+    editable=mark.get('editable') is True
+    assert not editable or isinstance(mark.get('label'),str) and mark['label'],mark
     layout=mark['layout']
     assert layout in ('inline','ruled','tab','column'),mark
     if layout=='tab':
         css+=','.join(s+':focus-visible' for s in mark['selectors'])+'{outline:2px solid currentColor!important;outline-offset:2px!important;}\n'
     if mark['variant']=='plain':
         css+=selector+'{--w-date-time-variant:plain;}\n'
-        continue
+        if not editable:continue
+    # Defaults work with or without JavaScript; stored choices only override
+    # the configured role, not every nearby date string or unselected tab.
+    if editable:
+        choice='[data-w-date-time-choice=plain]'
+        plain_selectors=[s+choice for s in mark_selectors]
+        css+=','.join(plain_selectors)+'{--w-date-time-variant:plain;}\n'
+        if layout=='tab':
+            css+=','.join(plain_selectors)+'{background:transparent!important;border-color:transparent!important;text-decoration:underline!important;text-underline-offset:.2em;color:var(--w-ui-header-ink)!important;}\n'
+            css+=','.join(s+'::before' for s in plain_selectors)+'{content:none!important;}\n'
+        override=':not('+choice+')' if mark['variant']=='spot' else '[data-w-date-time-choice=spot]'
+        mark_selectors=[s+override for s in mark_selectors]
+        selector=','.join(mark_selectors)
     base='--w-date-time-variant:spot;color:'+ink+'!important;'
     background='background:'+paint+'!important;border-radius:'+shape+'!important;'
     if layout=='inline':
@@ -83,16 +98,16 @@ for mark in date_time['bindings']:
         # Keep the existing rules, outside the label instead of inside its fill.
         base+=background+'position:relative;display:table!important;width:fit-content!important;max-width:calc(100% - 88px);margin-inline:auto!important;padding-inline:'+pad+'!important;'
         for pseudo,side in (('before','right'),('after','left')):
-            css+=','.join(s+'::'+pseudo for s in mark['selectors'])+'{position:absolute;'+side+':calc(100% + var(--w-space-sm));top:50%;pointer-events:none;}\n'
+            css+=','.join(s+'::'+pseudo for s in mark_selectors)+'{position:absolute;'+side+':calc(100% + var(--w-space-sm));top:50%;pointer-events:none;}\n'
     elif layout=='tab':
         base+=background+'border-color:transparent!important;'
         # Old mobile sticky pill must not show underneath the shared active state.
-        css+=','.join(s+'::before' for s in mark['selectors'])+'{content:none!important;}\n'
+        css+=','.join(s+'::before' for s in mark_selectors)+'{content:none!important;}\n'
     else:
         # Keep the RSVP divider and compact grid: paint behind only its date cell.
         base+='position:relative;isolation:isolate;'
-        css+=','.join(s+'::before' for s in mark['selectors'])+'{content:"";position:absolute;inset:0 var(--w-space-xs) 0 0;z-index:-1;pointer-events:none;'+background+'}\n'
-        css+=','.join(s+'>:is(strong,small)' for s in mark['selectors'])+'{color:inherit!important;}\n'
+        css+=','.join(s+'::before' for s in mark_selectors)+'{content:"";position:absolute;inset:0 var(--w-space-xs) 0 0;z-index:-1;pointer-events:none;'+background+'}\n'
+        css+=','.join(s+'>:is(strong,small)' for s in mark_selectors)+'{color:inherit!important;}\n'
     css+=selector+'{'+base+'}\n'
 css+='}\n'
 css+=tokens('desktop')+'@media(max-width:700px){\n'+tokens('mobile')+'}\n'
@@ -162,6 +177,7 @@ css+='@media(max-width:700px){html.programme-view body :is(.hero .programme-tabs
 css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
+js+='const dateTimeMarks='+json.dumps([{'id':m['id'],'label':m['label'],'variant':m['variant'],'selectors':m.get('choiceSelectors',m['selectors'])} for m in date_time['bindings'] if m.get('editable') is True],ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
 js+='const spacingScopes='+json.dumps(spacing_scopes,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const spacingProps='+json.dumps(spacing_properties,separators=(',',':'))+';\n'
@@ -177,6 +193,34 @@ js+='const savedCopy='+json.dumps(saved_copy,separators=(',',':'))+';\n'
 
 js+=r"""
 const excluded='svg,script,style,iframe,canvas,template,.material-symbols-rounded,.material-symbols-outlined,.material-icons,.pd-transport-icon,.pd-fact-icon,[aria-hidden="true"]';
+const dateTimePainted=new Set();
+let liveDateTime=Object.create(null),previewDateTime=null;
+function dateTimeScope(e){
+ if(!e?.closest||e.closest(excluded))return null;
+ const matches=dateTimeMarks.map(role=>[role,e.closest(role.selectors.join(','))]).filter(([,owner])=>owner);
+ // Scope comes from the nearest filled component (e.g. numeral in an RSVP date
+ // cell), not the text fragment or a page-specific element identity.
+ const match=matches.find(([,owner])=>!matches.some(([,other])=>other!==owner&&owner.contains(other)));
+ if(!match)return null;
+ const [role]=match;return {id:role.id,label:role.label,defaultVariant:role.variant};
+}
+function refreshDateTime(){
+ const choices=previewDateTime??liveDateTime;
+ const next=new Set();
+ for(const role of dateTimeMarks){
+  const value=choices[role.id];
+  if(value===role.variant||(value!=='plain'&&value!=='spot'))continue;
+  for(const node of document.querySelectorAll(role.selectors.join(','))){
+   if(node.closest(excluded)||dateTimeScope(node)?.id!==role.id)continue;
+   if(node.dataset.wDateTimeChoice!==value)node.dataset.wDateTimeChoice=value;
+   next.add(node);
+  }
+ }
+ for(const node of dateTimePainted)if(!next.has(node)){delete node.dataset.wDateTimeChoice;dateTimePainted.delete(node)}
+ for(const node of next)dateTimePainted.add(node);
+}
+window.weddingDateTimeScope=dateTimeScope;
+window.previewWeddingDateTime=choices=>{previewDateTime=choices??null;if(document.body)refreshDateTime()};
 const properties=['font','font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
 const textNode=e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim());
 function explicit(e){for(const [id,role,selectors] of bindings)if(selectors.some(s=>e.matches(s)))return [id,role];return null}
@@ -344,6 +388,7 @@ function refresh(){
  pending=false;
  if(!document.body)return;
  refreshCopy();
+ refreshDateTime();
  document.body.querySelectorAll('*').forEach(assign);
  refreshSpacing();
  document.documentElement.dataset.wTypographyReady='true';
@@ -362,7 +407,7 @@ async function syncLiveDesign(){
   const response=await fetch(new URL('design-state.php',location.href),{cache:'no-store',credentials:'omit'});
   if(!response.ok)return;
   const {state}=await response.json();if(!state||!Number.isInteger(state.revision)||state.revision===liveRevision)return;
-  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};
+  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};liveDateTime=state.dateTimeVariants||{};
   let style=document.getElementById('wedding-live-design');
   if(!style){style=document.createElement('style');style.id='wedding-live-design';document.head.append(style)}
   style.textContent=state.css||'';refresh();

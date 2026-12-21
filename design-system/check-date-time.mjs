@@ -13,9 +13,11 @@ const open=async(p,path,selector)=>{
   const response=await p.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
   assert.equal(response.status(),200,path);
   await p.waitForSelector(selector,{visible:true});
+  if(['nikitakristina.ru','www.nikitakristina.ru'].includes(new URL(base).hostname)&&!path.startsWith('/editor/'))await p.waitForFunction(()=>document.documentElement.dataset.wDesignRevision!==undefined);
   await p.evaluate(()=>document.fonts.ready.then(()=>true));
 };
-const inspect=async(p,selector,variant,pseudo=null,min=1)=>await p.evaluate(({selector,variant,pseudo,min})=>{
+let deployedChoices={};
+const inspect=async(p,selector,variant,pseudo=null,min=1)=>await p.evaluate(({selector,variant,pseudo,min,deployedChoices})=>{
   const nodes=[...document.querySelectorAll(selector)].filter(n=>n.getClientRects().length);
   if(nodes.length<min)throw new Error(selector+' missing, count '+nodes.length);
   const c=getComputedStyle(document.documentElement);
@@ -31,15 +33,17 @@ const inspect=async(p,selector,variant,pseudo=null,min=1)=>await p.evaluate(({se
     const cs=getComputedStyle(n),paint=getComputedStyle(n,pseudo);
     const r=n.getBoundingClientRect();
     const actual=cs.getPropertyValue('--w-date-time-variant').trim();
-    if(variant==='spot'){
+    const shared=n.ownerDocument.defaultView.weddingDateTimeScope?.(n);
+    const effective=variant==='spot'&&shared&&deployedChoices[shared.id]==='plain'?'plain':variant;
+    if(effective==='spot'){
       const fg=luminance(cs.color),background=luminance(paint.backgroundColor);
       const contrast=(Math.max(fg,background)+.05)/(Math.min(fg,background)+.05);
       if(actual!=='spot'||paint.borderRadius!==contract||paint.backgroundColor!==bg||contrast<4.5||r.left<-.5||r.right>innerWidth+.5)
         throw new Error(JSON.stringify({selector,actual,contract,gotRadius:paint.borderRadius,bg,gotBg:paint.backgroundColor,contrast,x:r.x,w:r.width}));
-    }else if(actual==='spot'||paint.backgroundColor===bg)throw new Error(selector+' unexpectedly marked');
+    }else if(actual==='spot'||paint.backgroundColor===bg||variant==='spot'&&actual!=='plain')throw new Error(selector+' missed the saved/plain variant');
     return n.textContent.trim();
   });
-},{selector,variant,pseudo,min});
+},{selector,variant,pseudo,min,deployedChoices});
 try{
   const p=await browser.newPage();
   await p.setCacheEnabled(false);
@@ -58,6 +62,10 @@ try{
     await p.setViewport({width,height,deviceScaleFactor:1,isMobile:width<701,hasTouch:width<701});
     for(const lang of ['ru','en']){
       await open(p,'/?lang='+lang,'.welcome-date');
+      if(canonical){
+        await p.waitForFunction(()=>document.documentElement.dataset.wDesignRevision!==undefined);
+        deployedChoices=await p.evaluate(async()=>{const r=await fetch('/design-state.php',{credentials:'omit',cache:'no-store'});return (await r.json()).state?.dateTimeVariants||{}});
+      }
       await inspect(p,'.hero-date,.welcome-date','spot',null,2);
       await inspect(p,'.day-copy h3','spot',null,4);
       if(width>700)assert.ok(await p.$$eval('.day-copy',cards=>cards.every(c=>Math.abs(c.querySelector('h3').getBoundingClientRect().left-c.querySelector('p').getBoundingClientRect().left)<=2)),'the new mark must preserve left-alignment with the desktop card title');
@@ -119,12 +127,12 @@ try{
   await p.setViewport({width:1366,height:920,deviceScaleFactor:1});
   await open(p,'/editor/index.html','#mode-system');
   await p.select('#page','17');
-  await p.waitForFunction(()=>['desktop','mobile'].every(id=>{
+  await p.waitForFunction(choices=>['desktop','mobile'].every(id=>{
     const f=document.getElementById(id),d=f?.contentDocument,w=f?.contentWindow;
     const date=d?.querySelector('.programme-description .pd-date'),clock=d?.querySelector('.pd-fact-clock');
     const active=d?.querySelector('.programme-tabs [aria-selected=true]');
-    return date&&clock&&active?.dataset.day==='17'&&[date,clock,active].every(e=>w.getComputedStyle(e).getPropertyValue('--w-date-time-variant').trim()==='spot');
-  }));
+    return date&&clock&&active?.dataset.day==='17'&&[date,clock,active].every(e=>{const role=w.weddingDateTimeScope(e);return w.getComputedStyle(e).getPropertyValue('--w-date-time-variant').trim()===(choices[role.id]||role.defaultVariant)});
+  }),{},deployedChoices);
   await p.click('#mode-system');
   await p.waitForSelector('#date-time-variants [data-date-time-variant=spot]',{visible:true});
   assert.deepEqual(await p.$$eval('#date-time-variants [data-date-time-variant] h3',labels=>labels.map(e=>e.textContent)),['Обычный','Пятно']);

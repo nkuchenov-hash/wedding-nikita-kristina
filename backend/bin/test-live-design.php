@@ -66,3 +66,17 @@ foreach([
 if(in_array('--spacing-fixture',$argv??[],true)){
  echo json_encode([$first,$second,$third],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),"\n";
 }else echo "LIVE_DESIGN_VALIDATION_OK\n";
+
+$dateBase=designEmpty();
+if($dateBase['dateTimeScope']!=='component'||$dateBase['dateTimeVariants']!==[])throw new Exception('Legacy date state must use manifest defaults');
+$dateState=designMerge($dateBase,['schema'=>3,'changes'=>[],'dateTimeVariants'=>['schedule.card-date'=>'plain','programme.clock'=>'spot']],$m);
+if($dateState['revision']!==1||$dateState['changes']!==[]||$dateState['dateTimeVariants']!==['schedule.card-date'=>'plain','programme.clock'=>'spot'])throw new Exception('Shared date variant merge failed');
+$dateState=designMerge($dateState,['schema'=>3,'changes'=>[],'dateTimeVariants'=>['schedule.card-date'=>'spot']],$m);
+if($dateState['dateTimeVariants']!==['schedule.card-date'=>'spot','programme.clock'=>'spot'])throw new Exception('Default reset overwrote another date role');
+foreach([
+ 'x','body h2', ['index.html~all~main1.h21'=>'plain'], ['welcome.invitation-prose'=>'spot'],
+ ['programme.unselected-day'=>'spot'], ['schedule.card-date'=>['desktop'=>'plain']], ['schedule.card-date'=>'badge']
+] as $unsafe){
+ try{designMerge($dateState,['schema'=>3,'changes'=>[],'dateTimeVariants'=>$unsafe],$m);throw new Exception('Invalid date and time variant accepted');}catch(InvalidArgumentException $expected){}
+}
+echo "DATE_TIME_VARIANT_ALLOWLIST_AND_DEFAULT_RESET_PASS\n";

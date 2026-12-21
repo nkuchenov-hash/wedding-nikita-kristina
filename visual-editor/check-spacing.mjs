@@ -5,9 +5,9 @@ import {existsSync, readFileSync} from 'node:fs';
 const directory=process.env.QA_SITE;
 const canonical='https://nikitakristina.ru';
 const browser=await puppeteer.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--disable-dev-shm-usage']});
-const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><meta charset=utf-8><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 id=second-heading data-type=h1>Другой раздел</h2><section id=fixture-card data-ui=card>Карточка для проверки</section></section></main></body></html>';
+const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><meta charset=utf-8><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 id=second-heading data-type=h1>Другой раздел</h2><section id=fixture-card data-ui=card>Карточка для проверки</section></section></main><section class="day-copy"><h3 id="date-a">17 июня</h3></section><section class="day-copy"><h3 id="date-b">18 июня</h3></section><div class="hero"><p class="hero-date">17–20 июня</p><div class="programme-tabs"><button id="active-day" type="button" aria-selected="true">17 июня</button><button id="inactive-day" type="button" aria-selected="false">18 июня</button></div></div></body></html>';
 const mime={html:'text/html',css:'text/css',js:'application/javascript',txt:'text/plain'};
-let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',css:''};
+let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',dateTimeScope:'component',dateTimeVariants:{},css:''};
 let captured=null;
 try{
  const page=await browser.newPage();
@@ -19,7 +19,8 @@ try{
   if(u.pathname==='/design-state.php')return json({ok:true,state:saved});
   if(api==='auth/session')return json({ok:true,csrf:'test-only'});
   if(api==='admin/design-system'){
-    captured=JSON.parse(req.postData());
+    assert.equal(req.method(),'POST');assert.equal(req.headers()['x-csrf-token'],'test-only');
+    captured=JSON.parse(req.postData());assert.equal(captured.revision,saved.revision);
     const all={...saved.spacingAssignments};
     for(const [key,props] of Object.entries(captured.spacingAssignments)){
       all[key]={...all[key]};
@@ -27,7 +28,7 @@ try{
     }
     const tokens={...saved.spacingTokens,...captured.spacingTokens};
     const css='@layer weddingLiveDesign{'+['desktop','mobile'].map((d,i)=>'@media('+(i?'max-width:700':'min-width:701')+'px){:root{'+Object.entries(tokens).map(([id,t])=>'--w-space-'+id+':'+t[d]+'px!important;').join('')+'}}').join('')+'}';
-    saved={...saved,revision:saved.revision+1,css,spacingTokens:tokens,spacingAssignments:all};
+    saved={...saved,revision:saved.revision+1,css,spacingTokens:tokens,spacingAssignments:all,dateTimeVariants:{...saved.dateTimeVariants,...captured.dateTimeVariants}};
     return json({ok:true,state:saved});
   }
   if(['/', '/index.html','/program.html'].includes(u.pathname))return req.respond({status:200,contentType:'text/html',body:fixture});
@@ -144,4 +145,44 @@ try{
  });
  assert.ok(widthCheck.contained&&widthCheck.visibleSide>=44,JSON.stringify(widthCheck));
  console.log('SPACING_BOX_PHYSICAL_KEYBOARD_COMPUTED_VALUES_AFTER_TEXT_SHARED_ROLES_AND_PERSISTENCE_PASS');
+ await page.setViewport({width:1920,height:1080});
+ const dateSelect='#inspector-date-time-variant';
+ const pickDate=q=>page.evaluate(q=>document.getElementById('mobile').contentDocument.querySelector(q).click(),q);
+ const paint=q=>pair(q,'--w-date-time-variant').then(values=>values.map(v=>v.trim()));
+ const colour=q=>pair(q,'background-color');
+ assert.deepEqual(await paint('#date-a'),['spot','spot']);
+ await pickDate('#date-a');await page.waitForSelector(dateSelect,{visible:true});
+ assert.equal(await page.$eval(dateSelect,e=>e.closest('[data-date-time-role]').dataset.dateTimeRole),'schedule.card-date');
+ assert.deepEqual(await page.$eval(dateSelect,e=>[...e.options].map(n=>n.textContent)),['Обычный','Пятно']);
+ await page.select(dateSelect,'plain');
+ assert.deepEqual(await paint('#date-a'),['plain','plain']);
+ assert.deepEqual(await paint('#date-b'),['plain','plain']);
+ assert.deepEqual(await colour('#date-b'),['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+ assert.deepEqual(await paint('.hero-date'),['spot','spot']);
+ await page.select('#page','17');await ready();
+ assert.deepEqual(await paint('#date-b'),['plain','plain']);
+ await pickDate('#active-day');await page.select(dateSelect,'plain');
+ assert.deepEqual(await paint('#active-day'),['plain','plain']);
+ assert.deepEqual(await colour('#active-day'),['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+ assert.deepEqual(await pair('#active-day','text-decoration-line'),['underline','underline']);
+ assert.deepEqual(await paint('#inactive-day'),['plain','plain']);
+ assert.equal(await page.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('#active-day').getAttribute('aria-selected')),'true');
+ await pickDate('#inactive-day');
+ assert.equal(await page.$eval(dateSelect,e=>e.closest('[data-date-time-role]').dataset.dateTimeRole),'programme.selected-day');
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();
+ assert.deepEqual(captured.dateTimeVariants,{'schedule.card-date':'plain','programme.selected-day':'plain'});
+ assert.deepEqual(await paint('#date-a'),['plain','plain']);
+ assert.deepEqual(await paint('#active-day'),['plain','plain']);
+ // Choosing the named default restores all date-card instances; active tab remains ordinary.
+ await pickDate('#date-a');const reset='[data-date-time-role="schedule.card-date"] button';
+ assert.equal(await page.$eval(reset,e=>e.textContent),'Вернуть «Пятно»');
+ await page.click(reset);
+ assert.deepEqual(await paint('#date-a'),['spot','spot']);
+ assert.deepEqual(await paint('#date-b'),['spot','spot']);
+ assert.deepEqual(await paint('#active-day'),['plain','plain']);
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();
+ assert.deepEqual(captured.dateTimeVariants,{'schedule.card-date':'spot'});
+ assert.deepEqual(await paint('#date-a'),['spot','spot']);
+ assert.deepEqual(await paint('#active-day'),['plain','plain']);
+ console.log('DATE_TIME_PICKER_SHARED_ROLES_SAVE_RESET_AND_RELOAD_PASS');
 }finally{await browser.close()}
