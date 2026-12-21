@@ -1,0 +1,45 @@
+name: Read-only acceptance of the canonical wedding editor
+on:
+  push:
+    branches: [audit/wedding-canonical-health]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare exact live assets and verify protected state capabilities
+        run: |
+          set -euo pipefail
+          base=https://nikitakristina.ru
+          release=a4c988f53356
+          install -d /tmp/wedding-live/editor /tmp/wedding-expected
+          python3 design-system/compile-typography.py /tmp/wedding-expected
+          for asset in site-pages.json components.json typography-bindings.js typography-global.css editor/version.txt "editor/editor.$release.js"; do
+            curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/$asset?v=$release" -o "/tmp/wedding-live/$asset"
+          done
+          test "$(cat /tmp/wedding-live/editor/version.txt)" = "$release"
+          cmp /tmp/wedding-live/typography-bindings.js /tmp/wedding-expected/typography-bindings.js
+          cmp /tmp/wedding-live/typography-global.css /tmp/wedding-expected/typography-global.css
+          cmp "/tmp/wedding-live/editor/editor.$release.js" visual-editor/editor.js
+          for host in "$base" https://www.nikitakristina.ru; do
+            curl -fsSL --retry 3 --max-time 20 "$host/version.json?v=$release" | jq -e --arg rev "$release" '.revision==$rev' >/dev/null
+            curl -fsSL --retry 3 --max-time 20 "$host/design-state.php" | jq -e '.ok and (.state|has("spacingTokens") and has("spacingAssignments"))' >/dev/null
+          done
+          test "$(curl -sS -o /tmp/wedding-invite-health -w '%{http_code}' "$base/mvp/invite-api.php")" = 401
+          grep -q '"error":"invite"' /tmp/wedding-invite-health
+          echo EXACT_CANONICAL_ASSETS_AND_PROTECTED_STATE_OK
+      - name: Test live guest routes and editor; intercept all simulated writes
+        run: |
+          install -d /tmp/wedding-canonical-qa
+          cd /tmp/wedding-canonical-qa
+          npm install --no-package-lock --no-save puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/design-system/check-pages.mjs" ./check-all-pages.mjs
+          cp "$GITHUB_WORKSPACE/visual-editor/check.mjs" ./visual-check.mjs
+          cp "$GITHUB_WORKSPACE/design-system/check-canonical-admin.mjs" .
+          node check-canonical-admin.mjs
+          LIVE_ONLY=1 PAGE_ROOT=/tmp/wedding-live BASE_URL=https://nikitakristina.ru node check-all-pages.mjs
+          EDITOR_URL=https://nikitakristina.ru/editor/index.html?v=a4c988f53356 node visual-check.mjs
+          echo EXACT_CANONICAL_EDITOR_BROWSER_OK
