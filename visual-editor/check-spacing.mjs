@@ -5,7 +5,7 @@ import {existsSync, readFileSync} from 'node:fs';
 const directory=process.env.QA_SITE;
 const canonical='https://nikitakristina.ru';
 const browser=await puppeteer.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--disable-dev-shm-usage']});
-const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 id=second-heading data-type=h1>Другой раздел</h2><section id=fixture-card data-ui=card>Карточка для проверки</section></section></main></body></html>';
+const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><meta charset=utf-8><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 id=second-heading data-type=h1>Другой раздел</h2><section id=fixture-card data-ui=card>Карточка для проверки</section></section></main></body></html>';
 const mime={html:'text/html',css:'text/css',js:'application/javascript',txt:'text/plain'};
 let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',css:''};
 let captured=null;
