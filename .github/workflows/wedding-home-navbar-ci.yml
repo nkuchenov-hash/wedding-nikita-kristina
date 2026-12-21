@@ -7,6 +7,7 @@ on:
       - '.github/workflows/wedding-mvp.yml'
       - '.github/workflows/wedding-home-navbar-ci.yml'
       - 'design-system/check-home-navbar.mjs'
+      - 'design-system/check-date-time.mjs'
       - 'design-system/check-pages.mjs'
       - 'design-system/compile-typography.py'
       - 'design-system/components.json'

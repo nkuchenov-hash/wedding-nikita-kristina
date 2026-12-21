@@ -1703,6 +1703,106 @@
     "desktopHeaderMax": 18,
     "desktopHeaderFluidVw": 1.1
   },
+  "dateTime": {
+    "variants": {
+      "plain": {
+        "label": "Обычный"
+      },
+      "spot": {
+        "label": "Пятно",
+        "shapeToken": "nav-mark-programme",
+        "backgroundToken": "date-time-highlight",
+        "inkToken": "date-time-ink",
+        "paddingInlineToken": "date-time-padding-inline"
+      }
+    },
+    "bindings": [
+      {
+        "id": "hero.wedding-range",
+        "selectors": [
+          ".hero .hero-date"
+        ],
+        "variant": "spot",
+        "layout": "inline"
+      },
+      {
+        "id": "welcome.invitation-date",
+        "selectors": [
+          ".welcome-date"
+        ],
+        "variant": "spot",
+        "layout": "inline"
+      },
+      {
+        "id": "welcome.invitation-prose",
+        "selectors": [
+          ".welcome-period"
+        ],
+        "variant": "plain",
+        "layout": "inline"
+      },
+      {
+        "id": "schedule.card-date",
+        "selectors": [
+          ".day-copy h3"
+        ],
+        "variant": "spot",
+        "layout": "inline"
+      },
+      {
+        "id": "programme.unselected-day",
+        "selectors": [
+          ".programme-tabs button:not([aria-selected=true])",
+          ".pd-sticky-tabs button:not([aria-pressed=true])"
+        ],
+        "variant": "plain",
+        "layout": "tab"
+      },
+      {
+        "id": "programme.selected-day",
+        "selectors": [
+          ".programme-tabs button[aria-selected=true]",
+          ".pd-sticky-tabs button[aria-pressed=true]"
+        ],
+        "variant": "spot",
+        "layout": "tab"
+      },
+      {
+        "id": "programme.heading-date",
+        "selectors": [
+          ".programme-description .pd-date"
+        ],
+        "variant": "spot",
+        "layout": "ruled"
+      },
+      {
+        "id": "programme.clock",
+        "selectors": [
+          ".pd-fact-clock",
+          ".pd-steps time[data-date-time-kind=clock]"
+        ],
+        "variant": "spot",
+        "layout": "inline"
+      },
+      {
+        "id": "programme.unscheduled",
+        "selectors": [
+          ".pd-fact-time:not(:has(.pd-fact-clock))",
+          ".pd-steps time:not([data-date-time-kind=clock])"
+        ],
+        "variant": "plain",
+        "layout": "inline"
+      },
+      {
+        "id": "rsvp.date",
+        "selectors": [
+          "#guest-rsvp .guest-date"
+        ],
+        "variant": "spot",
+        "layout": "column"
+      }
+    ]
+  },
   "visualTokens": {
     "page-background": "#f7f4eb",
     "page-ink": "#304536",
@@ -1729,6 +1829,9 @@
     "action-min-height": "54px",
     "nav-background": "rgba(249,246,237,.88)",
     "nav-ink": "#34452c",
+    "date-time-highlight": "#dce5ca",
+    "date-time-ink": "#34452c",
+    "date-time-padding-inline": ".28em",
     "nav-highlight": "rgba(117,139,88,.32)",
     "nav-radius": "999px",
     "nav-item-min-height": "44px",
