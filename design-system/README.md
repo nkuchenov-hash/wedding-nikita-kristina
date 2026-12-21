@@ -73,3 +73,9 @@ JS-идентификатор (маршрут, день и DOM-ключ) и пр
 ### Shared font families
 
 Use one `properties.font-family` for each typography role. The `desktop` and `mobile` blocks may override only responsive metrics and face properties (size, weight, style, line-height and letter-spacing). The editor exposes the same family in both tabs; tapping or swiping on the device selector changes which responsive values are edited. Legacy saved font values resolve to the desktop choice when both exist, otherwise to the only saved choice. The schema-3 `desktop.font-family` slot is canonical storage for that shared value and is emitted outside media queries. Other saved values are unaffected.
+
+### Дата и время
+
+`components.json → dateTime` задаёт два общих варианта: **Обычный** (без пятна) и **Пятно**. Компилятор выпускает единый слой `weddingDateTime`; скругление берётся из того же токена `nav-mark-programme`, что и контур «План» в нижней навигации. Пятно имеет свой светлый фон и контрастный цвет текста для карточек и накладки на фото. Типографика, порядок элементов и навигация не прописываются этим слоем.
+
+Пятно: диапазон на первом экране, отдельная дата приглашения, даты карточек программы, **только выбранная** вкладка в обоих рядах программы, дата дня, числовые часы/диапазоны часов в фактах и расписании, даты анкеты. «Без расписания», «В течение вечера», обычные тексты о датах, весь факт/карточка, подписи галереи и исторические даты в гиде не окрашиваются. Новая повторяющаяся дата оформляется привязкой общей семантической роли здесь, без локального CSS. Редактор показывает оба образца в «Дизайн-система → Дата и время»; это каталог, не изменение варианта конкретной карточки.

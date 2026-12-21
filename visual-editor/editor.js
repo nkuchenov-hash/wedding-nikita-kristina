@@ -464,13 +464,28 @@ if(selected.headingKey){
 if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Шрифт один для всех экранов и страниц. Остальные настройки можно менять отдельно для ПК и телефона.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);detail.replaceChildren();for(const d of devs){const node=nodeForDevice(e,d,key);const c=node?computed(node):null;const line=document.createElement('span');line.className='computed-type-line';line.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(c?c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']:'—');detail.append(line)}};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
 if(s){const detail=document.createElement('details');detail.open=!!s.container;detail.className='group';detail.innerHTML='<summary>Компонент · оформление</summary>';for(const f of layout)addField(detail,f,computed(e));fields.append(detail)}
 layoutMeasurements(e,fields);
-const visual=Object.entries(registry.visualTokens||{}).filter(([id])=>/^(page-|header-|card-|field-|action-|nav-)/.test(id));
+const visual=Object.entries(registry.visualTokens||{}).filter(([id])=>/^(page-|header-|card-|field-|action-|nav-|date-time-)/.test(id));
 if(visual.length){const detail=document.createElement('details');detail.className='group';detail.innerHTML='<summary>Общие токены оформления</summary>';const list=document.createElement('dl');const css=e.ownerDocument.defaultView.getComputedStyle(e);for(const [id,value] of visual){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=id;dd.textContent=css.getPropertyValue('--w-ui-'+id).trim()||value;list.append(dt,dd)}detail.append(list);fields.append(detail)}
 }
 function showMode(m){mode=m;$('edit-view').hidden=m!=='edit';$('system-view').hidden=m!=='system';$('mode-edit').classList.toggle('active',m==='edit');$('mode-system').classList.toggle('active',m==='system');if(m==='system')renderCatalog();else requestAnimationFrame(fit)}
 let catalogExpanded=null,catalogDevice='desktop';
 function catalogSample(el,t,d){const v=roleValues(t.id,d);for(const [k,val] of Object.entries(v))el.style.setProperty(k,val)}
 function renderCatalog(highlight=catalogHighlight){const q=$('search').value.toLowerCase(),host=$('catalog');host.replaceChildren();
+const dateStyles=registry.dateTime?.variants;
+if(dateStyles){
+ const panel=document.createElement('section');panel.className='component';panel.id='date-time-variants';
+ panel.innerHTML='<h2>Дата и время</h2><p>Два общих варианта на всех экранах. Программа выделяет только выбранную вкладку; пояснения остаются обычным текстом.</p>';
+ for(const [id,preset] of Object.entries(dateStyles)){
+  if(q&&!('дата время '+preset.label+' '+id).toLowerCase().includes(q))continue;
+  const row=document.createElement('div');row.className='type-row';row.dataset.dateTimeVariant=id;
+  const label=document.createElement('h3'),sample=document.createElement('div'),preview=document.createElement('span');
+  label.textContent=preset.label;sample.className='type-sample';preview.textContent='17 июня · 14:00';
+  const tokens=registry.visualTokens;
+  if(preset.shapeToken){preview.style.borderRadius=tokens[preset.shapeToken];preview.style.backgroundColor=tokens[preset.backgroundToken];preview.style.color=tokens[preset.inkToken];preview.style.paddingInline=tokens[preset.paddingInlineToken]}
+  sample.append(preview);row.append(label,sample);panel.append(row);
+ }
+ if(panel.querySelector('[data-date-time-variant]'))host.append(panel);
+}
 const section=document.createElement('section');section.className='component';section.innerHTML='<h2>Типографика</h2><p>Девять общих стилей. В каждом один шрифт для ПК и телефона; размер, начертание и интервалы настраиваются отдельно.</p>';
 for(const t of roles){const usages=styles.filter(s=>s.typography===t.id).map(s=>s.component.label+' / '+s.label);if(q&&!(t.label+' '+t.name+' '+t.description+' '+usages.join(' ')).toLowerCase().includes(q))continue;
 const card=document.createElement('article');card.className='type-card';card.id='style-'+t.id;if(highlight===t.id)card.classList.add('highlight');

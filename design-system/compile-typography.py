@@ -45,10 +45,56 @@ def values(role,device):
 def tokens(device):
     return ':root{\n'+''.join('  --w-type-'+r['id']+'-'+k+':'+values(r,device)[k]+';\n' for r in roles for k in keys if device=='desktop' or k!='font-family')+'}\n'
 # All roles use the same six properties. Components supply only role bindings.
-css='/* Generated from design-system/components.json. Do not edit. */\n@layer weddingVisualDraft,weddingLiveDesign,weddingElementSpacing,weddingGlobalTypography,weddingGlobalSpacing;\n'
+css='/* Generated from design-system/components.json. Do not edit. */\n@layer weddingVisualDraft,weddingLiveDesign,weddingElementSpacing,weddingDateTime,weddingGlobalTypography,weddingGlobalSpacing;\n'
 visual=manifest['visualTokens']
 assert all(isinstance(v,str) and not any(ch in v for ch in ';{}\n') for v in visual.values())
 css+=':root{'+''.join('--w-ui-'+k+':'+v+';' for k,v in visual.items())+'}\n'
+# Built from the registry on every route; variants change paint only, not type.
+date_time=manifest['dateTime']
+date_variants=date_time['variants']
+assert set(date_variants)=={'plain','spot'}
+assert len({mark['id'] for mark in date_time['bindings']})==len(date_time['bindings'])
+spot=date_variants['spot']
+assert all(spot[key] in visual for key in ('shapeToken','backgroundToken','inkToken','paddingInlineToken'))
+shape='var(--w-ui-'+spot['shapeToken']+')'
+ink='var(--w-ui-'+spot['inkToken']+')'
+paint='var(--w-ui-'+spot['backgroundToken']+')'
+pad='var(--w-ui-'+spot['paddingInlineToken']+')'
+css+='@layer weddingDateTime{\n'
+for mark in date_time['bindings']:
+    assert mark['variant'] in date_variants and mark['selectors'],mark
+    selector=','.join(mark['selectors'])
+    layout=mark['layout']
+    assert layout in ('inline','ruled','tab','column'),mark
+    if layout=='tab':
+        css+=','.join(s+':focus-visible' for s in mark['selectors'])+'{outline:2px solid currentColor!important;outline-offset:2px!important;}\n'
+    if mark['variant']=='plain':
+        css+=selector+'{--w-date-time-variant:plain;}\n'
+        continue
+    base='--w-date-time-variant:spot;color:'+ink+'!important;'
+    background='background:'+paint+'!important;border-radius:'+shape+'!important;'
+    if layout=='inline':
+        # Text-only wrapping keeps all surrounding text, card geometry and links.
+        base+=background+'display:inline!important;padding-inline:'+pad+'!important;box-decoration-break:clone;-webkit-box-decoration-break:clone;'
+        if mark['id']=='schedule.card-date':
+            # h3 remains its own row in the card, with paint just around the text.
+            base=base.replace('display:inline!important;', 'display:table!important;width:fit-content!important;max-width:100%;margin-inline:auto!important;')
+    elif layout=='ruled':
+        # Keep the existing rules, outside the label instead of inside its fill.
+        base+=background+'position:relative;display:table!important;width:fit-content!important;max-width:calc(100% - 88px);margin-inline:auto!important;padding-inline:'+pad+'!important;'
+        for pseudo,side in (('before','right'),('after','left')):
+            css+=','.join(s+'::'+pseudo for s in mark['selectors'])+'{position:absolute;'+side+':calc(100% + var(--w-space-sm));top:50%;pointer-events:none;}\n'
+    elif layout=='tab':
+        base+=background+'border-color:transparent!important;'
+        # Old mobile sticky pill must not show underneath the shared active state.
+        css+=','.join(s+'::before' for s in mark['selectors'])+'{content:none!important;}\n'
+    else:
+        # Keep the RSVP divider and compact grid: paint behind only its date cell.
+        base+='position:relative;isolation:isolate;'
+        css+=','.join(s+'::before' for s in mark['selectors'])+'{content:"";position:absolute;inset:0 var(--w-space-xs) 0 0;z-index:-1;pointer-events:none;'+background+'}\n'
+        css+=','.join(s+'>:is(strong,small)' for s in mark['selectors'])+'{color:inherit!important;}\n'
+    css+=selector+'{'+base+'}\n'
+css+='}\n'
 css+=tokens('desktop')+'@media(max-width:700px){\n'+tokens('mobile')+'}\n'
 css+='@layer weddingGlobalTypography{\n'
 for r in roles:
