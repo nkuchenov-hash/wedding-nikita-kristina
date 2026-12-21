@@ -63,9 +63,6 @@ foreach([
 ] as $unsafe){
  try{designMerge($s,['schema'=>3,'changes'=>[],'spacingAssignments'=>$unsafe],$m);throw new Exception('Invalid spacing accepted');}catch(InvalidArgumentException $expected){}
 }
-if(in_array('--spacing-fixture',$argv??[],true)){
- echo json_encode([$first,$second,$third],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),"\n";
-}else echo "LIVE_DESIGN_VALIDATION_OK\n";
 
 $dateBase=designEmpty();
 if($dateBase['dateTimeScope']!=='component'||$dateBase['dateTimeVariants']!==[])throw new Exception('Legacy date state must use manifest defaults');
@@ -79,4 +76,6 @@ foreach([
 ] as $unsafe){
  try{designMerge($dateState,['schema'=>3,'changes'=>[],'dateTimeVariants'=>$unsafe],$m);throw new Exception('Invalid date and time variant accepted');}catch(InvalidArgumentException $expected){}
 }
-echo "DATE_TIME_VARIANT_ALLOWLIST_AND_DEFAULT_RESET_PASS\n";
+if(in_array('--spacing-fixture',$argv??[],true)){
+ echo json_encode([$first,$second,$third],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),"\n";
+}else echo "LIVE_DESIGN_VALIDATION_OK\nDATE_TIME_VARIANT_ALLOWLIST_AND_DEFAULT_RESET_PASS\n";
