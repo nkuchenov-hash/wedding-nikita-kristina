@@ -1407,6 +1407,8 @@
     "selector": ".wedding-bottom-nav a,.guide-nav a,html[data-w-page-kind=\"standard\"] body>header a,.guide-top",
     "value": 18,
     "compactValue": 16,
+    "bottomCaptionValue": 12,
+    "bottomCaptionSelector": ".wedding-bottom-nav a > span",
     "compactSelector": "html body :is(.wedding-bottom-nav,.programme-tabs,.pd-sticky-tabs)[data-nav-fit=\"16\"] :is(a,button),html.programme-view body .pd-sticky-content[data-nav-fit=\"16\"] :is(.pd-sticky-kicker,.pd-sticky-day)",
     "desktopHeaderSelector": ".wedding-site-header :is(nav.nav a,nav.nav button,.wedding-site-brand,.mvp-language button)",
     "desktopHeaderMin": 16,

@@ -34,6 +34,10 @@ nav=manifest['navigationMinimum']
 css+=':root{--w-type-nav:'+str(nav['value'])+'px;--w-type-nav-compact:'+str(nav['compactValue'])+'px;}\n'
 css+=nav['selector']+'{font-size:max(var(--w-type-nav),var(--w-type-button-font-size))!important;}\n'
 css+='@media(max-width:700px){'+nav['compactSelector']+'{font-size:var(--w-type-nav-compact)!important;}}\n'
+# Compact icon captions are intentionally distinct from content typography.
+assert 12<=nav['bottomCaptionValue']<=16
+css+=':root{--w-type-nav-caption:'+str(nav['bottomCaptionValue'])+'px;}\n'
+css+='@media(max-width:700px){'+nav['bottomCaptionSelector']+'{font-size:var(--w-type-nav-caption)!important;}}\n'
 # The header has its own responsive navigation scale; content buttons do not
 # resize the fixed site header or force the wedding name under the menu.
 if nav.get('desktopHeaderSelector'):

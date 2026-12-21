@@ -588,7 +588,7 @@ html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open 
 /* Accessible type floor: 16px on all devices, including dynamically rendered text and form controls. */
 ;(()=>{
  const minimum=()=>Math.max(16,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-type-min'))||16);
- const ignored='script,style,svg,iframe,canvas,template';
+ const ignored='script,style,svg,iframe,canvas,template,.wedding-bottom-nav a > span';
  function normalize(root){
   if(!root)return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),targets=new Set();let node;

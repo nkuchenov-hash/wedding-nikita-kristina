@@ -1,4 +1,5 @@
 ;(()=>{
+ const init=()=>{
  const root=document.documentElement,hero=document.querySelector('.hero');
 
  const style=document.createElement('style');
@@ -91,19 +92,19 @@
  style.textContent+="\n /* The programme uses the very same header DOM and layout as the homepage. */\n html body .wedding-site-header nav.nav a[aria-current=\"page\"]{background:#657c44!important;border-radius:999px}\n html.programme-view body .hero::before{display:none!important;content:none!important}\n @media(max-width:700px){\n   html.programme-view body:has(.programme-sticky:not([hidden])) .wedding-site-header{visibility:hidden!important;pointer-events:none!important}\n }\n";
  document.head.append(style);
 
- const nav=document.createElement('nav'),language=document.createElement('div'),menu=document.createElement('button');
+ const existing=hero?.querySelector('nav.nav'),existingLanguage=hero?.querySelector('.mvp-language'),existingMenu=hero?.querySelector('button.menu');
+ const nav=existing||document.createElement('nav'),language=existingLanguage||document.createElement('div'),menu=existingMenu||document.createElement('button');
  nav.className='nav';language.className='mvp-language';menu.className='menu';menu.type='button';
- const routes=[['index.html','Главная','Home'],['program.html','План','Plan'],['photos.html','Фото','Photos'],['guests.html','Гости','Guests'],['petersburg-guide.html','Гид','Guide']];
- const en=root.lang==='en';const current=location.pathname.split('/').pop()||'index.html';
- routes.forEach(([file,ru,eng])=>{const a=document.createElement('a');a.href=file+'?lang='+(en?'en':'ru');a.textContent=en?eng:ru;if(current===file||file==='program.html'&&/^day-/.test(current))a.setAttribute('aria-current','page');nav.append(a)});
- language.innerHTML='<button type="button" lang="ru">RU</button><button type="button" lang="en">EN</button>';
- language.querySelectorAll('button').forEach(button=>{button.setAttribute('aria-pressed',String(button.lang===(en?'en':'ru')));button.onclick=()=>{const url=new URL(location.href);url.searchParams.set('lang',button.lang);location.href=url.href}});
- hero?.querySelector('nav.nav')?.remove();hero?.querySelector('.mvp-language')?.remove();hero?.querySelector('button.menu')?.remove();
- menu.setAttribute('aria-label','Menu');menu.onclick=()=>header.classList.toggle('shared-menu-open');
+ const routes=[['index.html','Главная','Home'],['program.html','Программа','Schedule'],['index.html#guest-rsvp','Ответить','RSVP'],['petersburg-guide.html','Гид (EN)','City guide']];
+ const current=location.pathname.split('/').pop()||'index.html';
+ const urlFor=(file)=>{const u=new URL(file,location.href);const q=new URLSearchParams(location.search);q.delete('day');q.set('lang',root.lang==='en'?'en':'ru');u.search=q.toString();return u.href};
+ if(!existing)routes.forEach(([file,ru,en],i)=>{const a=document.createElement('a');a.textContent=root.lang==='en'?en:ru;a.href=urlFor(file);if(i===0)a.id='back-home';if(i===1)a.id='back-program';if(current===file)a.setAttribute('aria-current','page');nav.append(a)});
+ if(!existingLanguage){language.innerHTML='<button type="button" lang="ru" data-lang="ru">RU</button><button type="button" lang="en" data-lang="en">EN</button>';language.querySelectorAll('button').forEach(button=>{button.setAttribute('aria-pressed',String(button.lang===root.lang));button.onclick=()=>{const url=new URL(location.href);url.searchParams.set('lang',button.lang);location.href=url.href}})}
+ if(!existingMenu){menu.setAttribute('aria-label','Menu');menu.setAttribute('aria-expanded','false');menu.onclick=()=>{menu.setAttribute('aria-expanded',String(header.classList.toggle('shared-menu-open')))}}
  if(!nav||!language||!menu)return;
  const header=document.createElement('header');header.className='wedding-site-header';
- const brand=document.createElement('a');brand.className='wedding-site-brand';brand.href='index.html';const names=document.createTextNode('');const suffix=document.createElement('span');brand.append(names,suffix);
- const localizeHeader=()=>{const en=root.lang==='en';names.nodeValue=en?'Nikita & Kristina ':'Никита и Кристина ';suffix.textContent=en?'Wedding':'Свадьба';brand.setAttribute('aria-label',names.nodeValue+suffix.textContent);nav.setAttribute('aria-label',en?'Navigation':'Навигация');language.setAttribute('aria-label',en?'Language':'Язык')};
+ const brand=document.createElement('a');brand.className='wedding-site-brand';brand.href=urlFor('index.html');const names=document.createTextNode('');const suffix=document.createElement('span');brand.append(names,suffix);
+ const localizeHeader=()=>{const en=root.lang==='en';brand.href=urlFor('index.html');if(!existing)routes.forEach(([file,ru,eng],i)=>{nav.children[i].textContent=en?eng:ru;nav.children[i].href=urlFor(file)});names.nodeValue=en?'Nikita & Kristina ':'Никита и Кристина ';suffix.textContent=en?'Wedding':'Свадьба';brand.setAttribute('aria-label',names.nodeValue+suffix.textContent);nav.setAttribute('aria-label',en?'Navigation':'Навигация');language.setAttribute('aria-label',en?'Language':'Язык')};
  document.body.prepend(header);header.append(brand,nav,language,menu);
  const syncHeader=()=>header.classList.toggle('is-scrolled',!hero||window.scrollY>16);
  window.addEventListener('scroll',syncHeader,{passive:true});window.addEventListener('pageshow',syncHeader);syncHeader();
@@ -156,5 +157,7 @@
    html body .wedding-site-header .wedding-site-brand{overflow-wrap:normal;line-height:1.15!important}
  }
  `;document.head.append(controls);
+ };
+ if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
-;(()=>{const s=document.createElement('style');s.textContent='@media(max-width:700px){html body .wedding-site-header.shared-menu-open nav.nav{display:flex!important;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--w-header-surface);padding:16px}} html[data-w-page-kind=standard] body{padding-top:68px}';document.head.append(s)})();
+;(()=>{const s=document.createElement('style');s.textContent='@media(max-width:700px){html body .wedding-site-header.shared-menu-open nav.nav{display:flex!important;position:absolute!important;inset:100% 0 auto!important;flex-direction:column!important;background:var(--w-header-surface)!important;padding:var(--w-space-gutter)!important;pointer-events:auto!important}} html[data-w-page-kind=standard] body{padding-top:68px}';document.head.append(s)})();
