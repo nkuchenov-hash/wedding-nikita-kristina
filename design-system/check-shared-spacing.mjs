@@ -13,7 +13,7 @@ const browser=await puppeteer.launch({
   args:['--no-sandbox','--disable-dev-shm-usage']
 });
 const fixture=second=>'<!doctype html><html data-w-page-kind=standard lang=ru><head>'
- +'<meta name=viewport content="width=device-width, initial-scale=1">'
+ +'<meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">'
  +'<link rel=stylesheet href=/typography-global.css><script src=/typography-bindings.js defer></script>'
  +'<style>.day-shell{padding-top:7px}.guide-card{padding-top:11px}</style></head>'
  +'<body><main><section id=section data-layout=section><h2 id=heading data-type=h1>Заголовок</h2>'
@@ -23,7 +23,7 @@ const fixture=second=>'<!doctype html><html data-w-page-kind=standard lang=ru><h
  +'<article class=generic-card data-ui=card>Обычная карточка</article>'
  +'<article class=guide-card><figure><img alt=Фото></figure></article></section></main></body></html>';
 
-const content=(req,type,body)=>req.respond({status:200,contentType:type,body});
+const content=(req,type,body)=>req.respond({status:200,contentType:type+'; charset=utf-8',body});
 const primary='component.schedule.layout.1';
 try{
   const page=await browser.newPage();
