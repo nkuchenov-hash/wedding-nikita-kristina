@@ -1632,9 +1632,12 @@ jobs:
           scp -4 -i "$HOME/.ssh/wedding_deploy_key" -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes mvp-site/production.htaccess "$USERNAME@$HOST:$DESTINATION/.htaccess.next"
           ssh $SSH_OPTS "$USERNAME@$HOST" "mv '$DESTINATION/.htaccess.next' '$DESTINATION/.htaccess'"
           ssh $SSH_OPTS "$USERNAME@$HOST" "set -eu; rsync -a --exclude='/.htaccess' --exclude='/admin/' --exclude='/preview/' --exclude='/design-preview/' --exclude='/mvp/' --exclude='/.well-known/' --exclude='/build-info.json' '$DESTINATION/mvp/' '$DESTINATION/'; cmp '$DESTINATION/index.html' '$DESTINATION/mvp/index.html'"
-          if ! (curl -fsSL --max-time 20 https://nikitakristina.ru/ -o /tmp/root-html && cmp /tmp/root-html _mvp/index.html &&
-            curl -fsSL --max-time 20 https://nikitakristina.ru/program.html -o /tmp/root-program && cmp /tmp/root-program _mvp/program.html &&
-            curl -fsSL --max-time 20 https://nikitakristina.ru/admin/ -o /tmp/root-admin && grep -q 'login' /tmp/root-admin); then
+          cp design-system/check-canonical-admin.mjs /tmp/wedding-mvp-qa/check-canonical-admin.mjs
+          revision=${GITHUB_SHA:0:12}
+          if ! (curl -fsSL --retry 3 --max-time 20 "https://nikitakristina.ru/?v=$revision" -o /tmp/root-html && cmp /tmp/root-html _mvp/index.html &&
+            curl -fsSL --retry 3 --max-time 20 "https://nikitakristina.ru/program.html?v=$revision" -o /tmp/root-program && cmp /tmp/root-program _mvp/program.html &&
+            (cd /tmp/wedding-mvp-qa && node check-canonical-admin.mjs)); then
+            echo 'Canonical verification failed: restoring the previous root route configuration.' >&2
             ssh $SSH_OPTS "$USERNAME@$HOST" "if test -f '/var/www/u3728035/data/wedding-private/root-htaccess-backup'; then cp '/var/www/u3728035/data/wedding-private/root-htaccess-backup' '$DESTINATION/.htaccess'; else rm '$DESTINATION/.htaccess'; fi"
             exit 1
           fi
