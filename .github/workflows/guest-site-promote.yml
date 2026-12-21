@@ -82,9 +82,17 @@ jobs:
               curl -fsSL --retry 2 "$base/$path" -o "/tmp/guest-live/root-$path" &&
               cmp "/tmp/guest-live/root-$path" "/tmp/guest-live/$path" || exit 1
             done &&
-            curl -fsSL "$base/admin/" -o /tmp/guest-live/admin.html &&
-            grep -q 'login' /tmp/guest-live/admin.html &&
+            echo ROOT_GUEST_PAGES_MATCH &&
+            for attempt in 0 1 2 3 4; do
+              curl -fsSL -c /tmp/guest-live/admin-cookies -b /tmp/guest-live/admin-cookies "$base/admin/?attempt=$attempt" -o /tmp/guest-live/admin.html || exit 1
+              if grep -q 'name="password"' /tmp/guest-live/admin.html; then break; fi
+            done &&
+            grep -q 'name="password"' /tmp/guest-live/admin.html &&
+            echo PROTECTED_ADMIN_LOGIN_OK &&
             test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/mvp/invite-api.php")" = 401 &&
-            test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/mvp/index.html")" = 302
+            echo ANONYMOUS_API_DENIED &&
+            curl -fsSL "$base/mvp/index.html" -o /tmp/guest-live/legacy.html &&
+            cmp /tmp/guest-live/legacy.html /tmp/guest-live/index.html &&
+            echo LEGACY_LINK_COMPATIBILITY_OK
           ); then rollback; exit 1; fi
           echo CANONICAL_GUEST_SITE_ACTIVE
