@@ -245,7 +245,7 @@ try {
  assert.equal((await read('desktop',query)).role,'h1');
  console.log('HEADING_ROLE_ASSIGNMENT_OK');
  // Physical pointer input catches the whole-card overlay; element.click() would bypass it.
- const hit=async(d,q,kind)=>{
+ const hit=async(d,q,kind,selection=q)=>{
    await p.waitForFunction(({d,q})=>{const f=document.getElementById(d),doc=f.contentDocument;return doc?.querySelector(q)&&doc.documentElement.dataset.visualEditorReady==='true'&&!doc.documentElement.classList.contains('wedding-boot')},{timeout:45000},{d,q});
    const point=await p.evaluate(async({d,q})=>{
      const f=document.getElementById(d),doc=f.contentDocument,w=doc.defaultView,e=doc.querySelector(q);
@@ -264,10 +264,10 @@ try {
    },{d,q});
    assert.ok(!point.error,JSON.stringify({d,q,point}));
    await p.mouse.click(point.x,point.y);
-   const result=await p.evaluate(({d,q})=>{
-     const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);
+   const result=await p.evaluate(({d,selection})=>{
+     const doc=document.getElementById(d).contentDocument,e=doc.querySelector(selection);
      return {selection:doc.querySelector('[data-editor-selected]')===e,title:document.querySelector('#selection h2')?.textContent};
-   },{d,q});
+   },{d,selection});
    assert.ok(result.selection,JSON.stringify({d,q,point,result}));
    assert.match(result.title,kind);
  };
@@ -352,7 +352,7 @@ try {
  // The reported homepage headline must work from its text children, outer paragraph or wrapper.
  const headline='.welcome-event',shownDate=headline+' .welcome-date',shownTitle=headline+' .welcome-day-title';
  for(const [d,q,useActualPointer] of [['desktop',headline,false],['mobile',shownDate,true],['desktop',shownTitle,true],['mobile','.welcome-main-day',false]]){
-   if(useActualPointer)await hit(d,q,/H4/);else await click(d,q);
+   if(useActualPointer)await hit(d,q,/H4/,headline);else await click(d,q);
    assert.deepEqual(await p.$$eval('#fields .selected-copy-editor label>span',nodes=>nodes.map(x=>x.textContent)),['Дата в тексте','Название дня']);
    assert.ok(await p.$('#inspector-date-time-variant'),'text and date-style controls remain separate and available');
  }
