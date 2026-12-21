@@ -1,0 +1,20 @@
+name: Verify live design system after publication
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-design-verify.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          php backend/bin/test-live-design.php
+          mkdir -p /tmp/live-design-qa; cd /tmp/live-design-qa
+          npm install --no-save --no-package-lock puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/design-system/check-live-design.mjs" .
+          node check-live-design.mjs
