@@ -1170,6 +1170,13 @@
       "mobile": 56
     },
     {
+      "id": "welcome-top",
+      "label": "Верх приглашения",
+      "description": "Внутренний верхний отступ блока приглашения после первого экрана",
+      "desktop": 80,
+      "mobile": 24
+    },
+    {
       "id": "hero-gap",
       "label": "После первого экрана",
       "description": "Внешний отступ между обложкой и первым разделом (не входит в внутренние отступы раздела)",
@@ -1227,7 +1234,8 @@
       "selector": "html:not(.programme-view) .welcome",
       "properties": {
         "margin-top": "hero-gap",
-        "margin-bottom": "none"
+        "margin-bottom": "none",
+        "padding-top": "welcome-top"
       }
     },
     {

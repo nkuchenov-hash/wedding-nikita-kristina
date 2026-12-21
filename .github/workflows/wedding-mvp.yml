@@ -874,11 +874,11 @@ jobs:
               const headerReport=await p.evaluate(async()=>{
                 const h=document.querySelector('.wedding-site-header');
                 if(!h)return null;
-                const read=()=>({top:h.getBoundingClientRect().top,position:getComputedStyle(h).position,background:getComputedStyle(h).backgroundColor,backgroundImage:getComputedStyle(h).backgroundImage,progressiveBlur:(()=>{const c=getComputedStyle(h),a=getComputedStyle(h,'::before'),b=getComputedStyle(h,'::after');return c.backgroundImage==='none'&&c.borderBottomWidth==='0px'&&c.boxShadow==='none'&&c.overflowY==='visible'&&a.backdropFilter==='blur(6px)'&&b.backdropFilter==='none'&&a.maskImage.includes('linear-gradient')&&b.backgroundImage.includes('linear-gradient')&&a.bottom==='-28px'&&b.bottom==='-28px'&&a.pointerEvents==='none'&&b.pointerEvents==='none'})(),visible:!!h.getClientRects().length,brand:h.querySelector('.wedding-site-brand')?.textContent,brandLeft:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().left,brandRight:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().right,nextLeft:h.querySelector(innerWidth<=700?'.mvp-language':'nav.nav')?.getBoundingClientRect().left,heroClip:getComputedStyle(document.querySelector('.hero-approved')).clipPath});
+                const read=()=>({top:h.getBoundingClientRect().top,position:getComputedStyle(h).position,background:getComputedStyle(h).backgroundColor,backgroundImage:getComputedStyle(h).backgroundImage,fade:{blurBottom:getComputedStyle(h,'::before').bottom,tintBottom:getComputedStyle(h,'::after').bottom,mask:getComputedStyle(h,'::before').maskImage,tint:getComputedStyle(h,'::after').backgroundImage},progressiveBlur:(()=>{const c=getComputedStyle(h),a=getComputedStyle(h,'::before'),b=getComputedStyle(h,'::after');return c.backgroundImage==='none'&&c.borderBottomWidth==='0px'&&c.boxShadow==='none'&&c.overflowY==='visible'&&a.backdropFilter==='blur(6px)'&&b.backdropFilter==='none'&&/linear-gradient.*0\.26.*72%.*100%/.test(a.maskImage)&&/linear-gradient.*0\.42.*56%.*0\.14.*77%.*0\.02.*94%.*100%/.test(b.backgroundImage)&&a.bottom==='-14px'&&b.bottom==='-14px'&&a.pointerEvents==='none'&&b.pointerEvents==='none'})(),visible:!!h.getClientRects().length,brand:h.querySelector('.wedding-site-brand')?.textContent,brandLeft:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().left,brandRight:h.querySelector('.wedding-site-brand')?.getBoundingClientRect().right,nextLeft:h.querySelector(innerWidth<=700?'.mvp-language':'nav.nav')?.getBoundingClientRect().left,heroClip:getComputedStyle(document.querySelector('.hero-approved')).clipPath});
                 window.scrollTo({top:0,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const start=read();window.scrollTo({top:500,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const scrolled=read();
                 window.scrollTo({top:0,behavior:'instant'});return {start,scrolled};
               });
-              assert.ok(headerReport&&[headerReport.start,headerReport.scrolled].every(h=>h.visible&&Math.abs(h.top)<1&&h.position==='fixed')&&[headerReport.start,headerReport.scrolled].every(h=>h.brand==='Никита и Кристина Свадьба'&&h.brandLeft>=0&&h.brandRight<=h.nextLeft+1&&h.heroClip.startsWith('polygon('))&&headerReport.start.background==='rgba(0, 0, 0, 0)'&&(name==='mobile'?headerReport.scrolled.background==='rgba(0, 0, 0, 0)'&&headerReport.scrolled.progressiveBlur:headerReport.scrolled.background==='rgba(38, 53, 17, 0.65)'),JSON.stringify(headerReport));
+              assert.ok(headerReport&&[headerReport.start,headerReport.scrolled].every(h=>h.visible&&Math.abs(h.top)<1&&h.position==='fixed')&&[headerReport.start,headerReport.scrolled].every(h=>h.brand==='Никита и Кристина Свадьба'&&h.brandLeft>=0&&h.brandRight<=h.nextLeft+1&&h.heroClip.startsWith('polygon('))&&headerReport.start.background==='rgba(0, 0, 0, 0)'&&!headerReport.start.progressiveBlur&&(name==='mobile'?headerReport.scrolled.background==='rgba(0, 0, 0, 0)'&&headerReport.scrolled.progressiveBlur:headerReport.scrolled.background==='rgba(38, 53, 17, 0.65)'&&headerReport.scrolled.fade.tintBottom!=='-14px'),JSON.stringify(headerReport));
               if(name==='mobile'){await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));await p.waitForFunction(()=>document.querySelector('.wedding-site-header').classList.contains('is-scrolled'));await p.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/mobile-home-fade.png'});await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));}
               const homepageOrder=await p.evaluate(()=>{
                 const selectors=['.welcome','.welcome-program-divider','.program','.bridge-scene','.rsvp'];
@@ -925,10 +925,12 @@ jobs:
                 assert.equal(await ed.$eval('.welcome-shadow-lower',e=>getComputedStyle(e).opacity),'0.12');
                 assert.equal(await ed.$eval('.welcome-shadow-third',e=>getComputedStyle(e).opacity),'0.24');
                 assert.equal(await ed.$eval('.welcome-shadow-fourth',e=>getComputedStyle(e).opacity),'0');
-                // A shadow must remain visible above and below the welcome section.
-                // Use an opaque diagnostic marker to detect real browser clipping.
+                // The editor schedules a first-frame scroll on load. Let it
+                // settle before measuring viewport coordinates for real pixels.
+                await ed.bringToFront();
+                await ed.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
                 for(const edge of ['top','bottom']){
-                  const spot=await ed.evaluate(edge=>{
+                  await ed.evaluate(async edge=>{
                     const layer=document.querySelector('.welcome-shadow-layer');
                     const r=layer.getBoundingClientRect();
                     const y=(edge==='top'?r.top:r.bottom)+scrollY;
@@ -936,14 +938,31 @@ jobs:
                     const m=document.createElement('div');m.id='shadow-clip-probe';
                     Object.assign(m.style,{position:'absolute',left:'20%',width:'16px',height:'24px',background:'#ff00ff',zIndex:'100',pointerEvents:'none',[edge]:'-12px'});
                     layer.append(m);
-                    const q=m.getBoundingClientRect();
-                    return {x:Math.floor(q.left+8),y:Math.floor(edge==='top'?q.top+4:q.bottom-4)};
+                    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
                   },edge);
-                  await new Promise(r=>setTimeout(r,150));
+                  const measure=()=>ed.evaluate(edge=>{
+                    const marker=document.querySelector('#shadow-clip-probe'),layer=marker.parentElement;
+                    const r=layer.getBoundingClientRect(),q=marker.getBoundingClientRect(),css=getComputedStyle(layer);
+                    const x=Math.floor(q.left+q.width/2);
+                    return {x,limit:edge==='top'?r.top:r.bottom,
+                      outside:Math.floor(edge==='top'?q.top+4:q.bottom-4),inside:Math.floor(edge==='top'?q.bottom-4:q.top+4),
+                      w:innerWidth,h:innerHeight,scrollY,clip:css.clipPath,overflow:css.overflowY};
+                  },edge);
+                  const spot=await measure();
                   const shot=Buffer.from(await ed.screenshot()).toString('base64');
-                  const pixel=await ed.evaluate(async (data,spot)=>{const im=new Image();im.src='data:image/png;base64,'+data;await im.decode();const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');ctx.drawImage(im,spot.x,spot.y,1,1,0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]},shot,spot);
+                  const sampled=await measure();
+                  assert.deepEqual(sampled,spot,'shadow clip probe moved while the screenshot was captured');
+                  assert.ok(spot.x>0&&spot.x<spot.w&&spot.inside>0&&spot.inside<spot.h&&spot.outside>0&&spot.outside<spot.h&&
+                    (edge==='top'?spot.outside<spot.limit&&spot.inside>spot.limit:spot.outside>spot.limit&&spot.inside<spot.limit),JSON.stringify({edge,spot}));
+                  const pixels=await ed.evaluate(async(data,spot)=>{
+                    const im=new Image();im.src='data:image/png;base64,'+data;await im.decode();
+                    const c=document.createElement('canvas');c.width=c.height=1;
+                    const ctx=c.getContext('2d');
+                    const read=y=>{ctx.clearRect(0,0,1,1);ctx.drawImage(im,spot.x,y,1,1,0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)};
+                    return {inside:read(spot.inside),outside:read(spot.outside)};
+                  },shot,spot);
                   await ed.evaluate(()=>document.querySelector('#shadow-clip-probe').remove());
-                  assert.deepEqual(pixel.slice(0,3),[255,0,255],JSON.stringify({edge,spot,pixel}));
+                  assert.deepEqual(pixels,{inside:[255,0,255],outside:[255,0,255]},JSON.stringify({edge,spot,pixels}));
                 }
                 await ed.close();
                 assert.equal(await p.$('.shadow-editor'),null);
@@ -987,17 +1006,33 @@ jobs:
               assert.ok(heroPolish.citySrc.includes('approved-hero-city.webp')&&heroPolish.position==='absolute'&&heroPolish.bgMask==='none'&&heroPolish.cityMask==='none'&&heroPolish.fade==='none'&&heroPolish.overlay==='none'&&heroPolish.background==='none',JSON.stringify(heroPolish));
               console.log('WELCOME_SPACING',JSON.stringify(spacing));
               const sectionSpacing=await p.evaluate(()=>{
-                const read=()=>{const token=getComputedStyle(document.documentElement).getPropertyValue('--w-space-section').trim(),boxes=[...document.querySelectorAll('.welcome,.program,.rsvp')].map(e=>{const c=getComputedStyle(e);return {name:e.className,top:c.paddingTop,bottom:c.paddingBottom}});return {token,boxes}};
-                const before=read(),probe=document.createElement('style');probe.textContent=':root{--w-space-section:91px!important}';document.head.append(probe);
+                const read=()=>{
+                  const root=getComputedStyle(document.documentElement),token=id=>root.getPropertyValue('--w-space-'+id).trim();
+                  const boxes=[...document.querySelectorAll('.welcome,.program,.rsvp')].map(e=>{
+                    const c=getComputedStyle(e);return {name:e.className,top:c.paddingTop,bottom:c.paddingBottom,
+                      topRole:c.getPropertyValue('--w-bound-padding-top').trim(),bottomRole:c.getPropertyValue('--w-bound-padding-bottom').trim()};
+                  });
+                  return {section:token('section'),welcomeTop:token('welcome-top'),boxes};
+                };
+                const before=read(),probe=document.createElement('style');
+                probe.textContent='@layer weddingVisualDraft{:root{--w-space-section:91px!important;--w-space-welcome-top:67px!important}}';document.head.append(probe);
                 const changed=read();probe.remove();
                 return {before,changed};
               });
               console.log('ACTUAL_SECTION_SPACING',name,JSON.stringify(sectionSpacing));
               for(const report of [sectionSpacing.before,sectionSpacing.changed]){
                 assert.equal(report.boxes.length,3);
-                assert.ok(report.boxes.every(box=>box.top===report.token&&box.bottom===report.token),JSON.stringify(report));
+                for(const box of report.boxes){
+                  const isWelcome=box.name.split(/\s+/).includes('welcome');
+                  assert.equal(box.topRole,isWelcome?'welcome-top':'section');
+                  assert.equal(box.bottomRole,'section');
+                  assert.equal(box.top,isWelcome?report.welcomeTop:report.section,JSON.stringify(box));
+                  assert.equal(box.bottom,report.section,JSON.stringify(box));
+                }
               }
-              assert.equal(sectionSpacing.changed.token,'91px');
+              assert.equal(sectionSpacing.before.welcomeTop,name==='mobile'?'24px':'80px');
+              assert.equal(sectionSpacing.changed.section,'91px');
+              assert.equal(sectionSpacing.changed.welcomeTop,'67px');
               assert.ok(Math.abs(spacing.before-parseFloat(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--w-space-hero-gap'))))<=2 && spacing.after>=35,JSON.stringify(spacing));
               assert.equal(spacing.branches,4);
               await p.waitForFunction(()=>document.querySelector('.welcome-program-divider')?.naturalWidth>600);
@@ -1048,10 +1083,10 @@ jobs:
                   const rect=s=>document.querySelector(s).getBoundingClientRect();
                   const hero=rect('.hero-approved'),cta=rect('.hero-cta'),heading=rect('.welcome-text h2');
                   const edge=hero.bottom-6;
-                  return {above:edge-cta.bottom,below:heading.top-edge,sectionInset:heading.top-rect('.welcome').top,sectionToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-section')),heroHeight:hero.height,expectedHeight:Math.max(640,innerHeight),textClearance:cta.top-rect('.hero-text').bottom};
+                  return {above:edge-cta.bottom,below:heading.top-edge,sectionInset:heading.top-rect('.welcome').top,welcomeTopToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-welcome-top')),heroHeight:hero.height,expectedHeight:Math.max(640,innerHeight),textClearance:cta.top-rect('.hero-text').bottom};
                 });
                 console.log('HERO_WELCOME_TRANSITION',JSON.stringify(transition));
-                assert.ok(transition.above>=60&&transition.above<=68&&Math.abs(transition.sectionInset-transition.sectionToken)<=1&&transition.textClearance>=0&&Math.abs(transition.heroHeight-transition.expectedHeight)<=2,JSON.stringify(transition));
+                assert.ok(transition.above>=60&&transition.above<=68&&Math.abs(transition.sectionInset-transition.welcomeTopToken)<=1&&transition.textClearance>=0&&Math.abs(transition.heroHeight-transition.expectedHeight)<=2,JSON.stringify(transition));
               }
               assert.ok(editorial.leftRatio>1.06&&editorial.rightRatio<.99);
               assert.ok(editorial.leftRotate!=='none'&&editorial.rightRotate!=='none');
@@ -1074,10 +1109,10 @@ jobs:
                     const hero=r('.hero-approved'),cta=r('.hero-cta'),photo=r('.welcome-card-estate');
                     // The raster-like curved edge rises about four pixels near the center.
                     const edge=hero.bottom-4;
-                    return {width:innerWidth,above:edge-cta.bottom,below:photo.top-edge,sectionTop:r('.welcome').top-hero.bottom,photoTop:photo.top-hero.bottom,sectionInset:r('.welcome-collage').top-r('.welcome').top,sectionToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-section')),collageGap:r('.welcome-text').top-r('.welcome-collage').bottom,groupToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-group'))};
+                    return {width:innerWidth,above:edge-cta.bottom,below:photo.top-edge,sectionTop:r('.welcome').top-hero.bottom,photoTop:photo.top-hero.bottom,sectionInset:r('.welcome-collage').top-r('.welcome').top,welcomeTopToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-welcome-top')),collageGap:r('.welcome-text').top-r('.welcome-collage').bottom,groupToken:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-group'))};
                   });
                   console.log('MOBILE_HERO_WELCOME_TRANSITION',JSON.stringify(transition));
-                  assert.ok(transition.above>=36&&transition.above<=44&&Math.abs(transition.sectionInset-transition.sectionToken)<=1&&Math.abs(transition.collageGap-transition.groupToken)<=1,JSON.stringify(transition));
+                  assert.ok(transition.above>=36&&transition.above<=44&&Math.abs(transition.sectionInset-transition.welcomeTopToken)<=1&&Math.abs(transition.collageGap-transition.groupToken)<=1,JSON.stringify(transition));
                   await p.evaluate(()=>document.fonts.ready);
                   const typography=await p.evaluate(()=>[...document.querySelectorAll('.hero-announcement,.hero-date,.hero-place,.hero-place-mobile,.hero-cta,.welcome-text p,.day-copy h3,.day-copy p,.day-copy small:not(.empty-location),.rsvp p,.rsvp-cta')].map(e=>[e.className||e.tagName,parseFloat(getComputedStyle(e).fontSize)]));
                   assert.ok(typography.every(([,size])=>size>=16),JSON.stringify(typography));
