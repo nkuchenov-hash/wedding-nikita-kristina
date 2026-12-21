@@ -325,6 +325,8 @@ try {
    return {text:e.textContent,source:part.source,key:part.key,html:e.innerHTML,type:e.dataset.wType};
  },{d,q});
  await click('desktop',sample);
+ assert.equal(await p.$eval('#fields',e=>e.firstElementChild.querySelector('legend')?.textContent),'Редактировать текст');
+ assert.equal(await p.$('#selection .selected-text'),null);
  const original=await getCopy('desktop',sample),otherCopy=await getCopy('mobile','.welcome-period');
  await p.$eval(copyField,(f,value)=>{f.value=value;f.dispatchEvent(new Event('input',{bubbles:true}))},typedCopy);
  for(const d of ['desktop','mobile']){
@@ -355,6 +357,20 @@ try {
  await p.$$eval('#fields button',buttons=>buttons.find(b=>b.textContent==='Вернуть исходный текст').click());
  assert.equal((await getCopy('desktop',sample)).text,original.source);
  console.log('INSPECTOR_EDIT_COPY_LOCALIZATION_AND_MARKUP_OK');
+ const cardCaption='.day-shell:nth-child(2) .day-copy h3';
+ await click('mobile',cardCaption);
+ await p.click('#inspector-select-card');
+ let cardEdit=await p.$eval('[data-copy-target]',els=>els.map(e=>e.textContent));
+ assert.ok(cardEdit.length>0&&cardEdit.some(x=>x.trim().length>4));
+ await p.$eval('[data-copy-target]',e=>e.click());
+ assert.equal(await p.$eval('#fields',e=>e.firstElementChild.querySelector('legend')?.textContent),'Редактировать текст');
+ assert.equal(await p.$eval(copyField,e=>e===document.activeElement),true);
+ await click('desktop','.hero-cta');
+ assert.equal(await p.$(copyField),null);
+ assert.ok(await p.$('[data-copy-locked]'));
+ await p.select('#page','petersburg-guide.html');await ready('.guide-hero h1');
+ await click('mobile','.guide-hero h1');assert.equal(await p.$eval('#fields',e=>e.firstElementChild.querySelector('legend')?.textContent),'Редактировать текст');
+ console.log('COPY_EDIT_FIRST_FIELD_CARD_DRILL_IN_GUIDE_AND_PROTECTED_ACTION_OK');
  // Photo selection must reach the actual wrapper (and then its card/section),
  // show computed box metrics, and link only genuinely bound spacing tokens.
  await p.select('#page','home');await ready('.day-photo img');

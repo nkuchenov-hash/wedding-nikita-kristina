@@ -429,8 +429,8 @@ const picked=matchTarget()||selected.el;if(!picked.isConnected||!picked.ownerDoc
 const s=selected.style,e=picked,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
 const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
 const label=media||selected.kind==='card'||selected.kind==='container'?kindLabel:role?role.label+' · '+role.name:(s?.label||kindLabel);
-const txt=(media?imageLabel(e):(e.innerText||e.textContent||e.getAttribute('aria-label')||e.tagName)).trim().replace(/\s+/g,' ').slice(0,100);
-host.innerHTML='<div class="crumb">'+esc(s?s.component.label+' / '+s.label:kindLabel)+(role?' / '+esc(role.label):'')+'</div><h2>'+esc(label)+'</h2><p>'+esc(role?.description||s?.description||'')+'</p><div class="selected-text">'+esc(txt)+'</div>';
+const imageCaption=media?imageLabel(e):null;
+host.innerHTML='<div class="crumb">'+esc(s?s.component.label+' / '+s.label:kindLabel)+(role?' / '+esc(role.label):'')+'</div><h2>'+esc(label)+'</h2><p>'+esc(role?.description||s?.description||'')+'</p>'+(imageCaption?'<p class="usage-note">'+esc(imageCaption)+'</p>':'');
 $('controls').hidden=false;$('open-style').hidden=!role;$('reset-style').hidden=!role&&!s;
 document.querySelectorAll('[data-target]').forEach(b=>(b.classList.toggle('active',b.dataset.target===target),b.setAttribute('aria-pressed',String(b.dataset.target===target))));
 const layoutNode=selected.kind==='background'?e:layoutParent(e);
@@ -456,17 +456,17 @@ if(media){
 if(selected.kind==='text'){
  const parts=e.ownerDocument.defaultView.getWeddingTextFragments?.(e)||[];
  if(parts.length){
-   const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>Текст</legend>';
+   const box=document.createElement('fieldset');box.className='group selected-copy-editor';box.innerHTML='<legend>Редактировать текст</legend>';
    const hint=document.createElement('p');hint.className='usage-note';
-   hint.textContent='Изменение только для этой надписи и языка ('+(parts[0].lang==='en'?'English':'русский')+'), на обоих экранах.';
+   hint.textContent='Текст меняется на обоих экранах. Язык: '+(parts[0].lang==='en'?'English':'русский')+'. Для публикации нажмите «Сохранить».';
    box.append(hint);
    for(const [i,part] of parts.entries()){
      const label=document.createElement('label'),caption=document.createElement('span'),field=document.createElement('textarea');
-     label.className='field wide';caption.textContent=parts.length===1?'Содержание':'Фрагмент '+(i+1);
+     label.className='field wide';caption.textContent=parts.length===1?'Текст на сайте':'Фрагмент текста '+(i+1);
      field.dataset.copyField=String(i);field.rows=parts.length===1?3:2;field.maxLength=1800;field.value=part.value;
      const update=edit=>{
        copyDraft={...copyDraft,[part.key]:edit};
-       applyAll();const shown=host.querySelector('.selected-text');if(shown)shown.textContent=(e.innerText||e.textContent).trim().slice(0,100);
+       applyAll();
        status('Текст изменён в предпросмотре. Сохраните изменения для публикации.');
      };
      field.oninput=()=>{
@@ -480,8 +480,27 @@ if(selected.kind==='text'){
      const reset=document.createElement('button');reset.type='button';reset.textContent=parts.length===1?'Вернуть исходный текст':'Вернуть фрагмент '+(i+1);
      reset.onclick=()=>{field.value=part.source;field.setCustomValidity('');update(null)};box.append(reset);
    }
-   fields.append(box);
+   fields.prepend(box);
+ }else{
+   const hint=document.createElement('p');hint.className='usage-note';hint.dataset.copyLocked='true';
+   hint.textContent='У этого элемента нет редактируемого текста. Служебные подписи и данные гостей здесь не меняются.';fields.prepend(hint);
  }
+}else if(selected.kind==='card'||selected.kind==='container'){
+ const readParts=e.ownerDocument.defaultView.getWeddingTextFragments;
+ const candidates=readParts?[...e.querySelectorAll('h1,h2,h3,h4,h5,h6,p,summary,a,li,[data-w-type]')].filter(n=>{
+   if(!visible(n)||!readParts(n).length)return false;
+   const identified=identify(n);
+   return identified?.kind==='text'&&identified.el===n&&!n.closest('form,nav');
+ }).filter(n=>!n.parentElement.closest('h1,h2,h3,h4,h5,h6,p')).slice(0,6):[];
+ const box=document.createElement('fieldset');box.className='group selected-copy-editor';box.innerHTML='<legend>Текст блока</legend>';
+ const hint=document.createElement('p');hint.className='usage-note';hint.textContent=candidates.length?'Выберите нужную надпись, чтобы изменить её отдельно.':'Нажмите на нужную надпись в предпросмотре, чтобы редактировать её отдельно.';box.append(hint);
+ for(const n of candidates){
+   const b=document.createElement('button');b.type='button';b.dataset.copyTarget='true';
+   b.textContent=(n.innerText||n.textContent).trim().replace(/\s+/g,' ').slice(0,65);
+   if(!b.textContent)continue;
+   b.onclick=()=>{const found=identify(n);if(found?.kind!=='text')return;pick(found,n.ownerDocument===frame('mobile').contentDocument?'mobile':'desktop');fields.querySelector('[data-copy-field]')?.focus();};box.append(b);
+ }
+ fields.prepend(box);
 }
 if(selected.headingKey){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
