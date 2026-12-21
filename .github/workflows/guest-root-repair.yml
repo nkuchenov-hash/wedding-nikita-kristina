@@ -1,0 +1,50 @@
+name: Publish physical canonical guest homepage
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/guest-root-repair.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verified guest release in domain root
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PORT:=22}"
+          test -n "$HOST" && test -n "$USERNAME" && test -n "$SSH_KEY" && test -n "$HOST_KEYS"
+          [[ "$DESTINATION" == /var/www/* ]]
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          base=https://nikitakristina.ru
+          curl -fsSL "$base/mvp/version.json" -o /tmp/version.json
+          python3 -c 'import json; assert json.load(open("/tmp/version.json"))["revision"]=="dda2c90f3b07"'
+          test "$(curl -sS -o /tmp/deny.json -w '%{http_code}' "$base/mvp/invite-api.php")" = 401
+          grep -q '"error":"invite"' /tmp/deny.json
+          ssh $SSH_OPTS "$USERNAME@$HOST" "set -eu; test -s '$DESTINATION/mvp/index.html'; grep -q 'data-w-page-kind' '$DESTINATION/mvp/index.html'; mkdir -p ~/wedding-backups; cp -p '$DESTINATION/index.html' ~/wedding-backups/root-before-physical-${GITHUB_RUN_ID}.html; rsync -a --exclude='/.htaccess' --exclude='/admin/' --exclude='/preview/' --exclude='/design-preview/' --exclude='/mvp/' --exclude='/.well-known/' --exclude='/build-info.json' '$DESTINATION/mvp/' '$DESTINATION/'; cmp '$DESTINATION/index.html' '$DESTINATION/mvp/index.html'; ! grep -Fq 'Сайт готовится' '$DESTINATION/index.html'; cmp '$DESTINATION/version.json' '$DESTINATION/mvp/version.json'"
+          echo PHYSICAL_ROOT_MATCHES_GUEST_RELEASE
+          for host in https://nikitakristina.ru https://www.nikitakristina.ru; do
+            for path in / /index.html /program.html /petersburg-guide.html /guests.html /photos.html; do
+              curl -fsSL --retry 2 -H 'Cache-Control: no-cache' "$host$path" -o /tmp/root-check.html
+              ! grep -Fq 'Сайт готовится' /tmp/root-check.html
+              grep -q 'data-w-page-kind' /tmp/root-check.html
+            done
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/mvp/invite-api.php")" = 401
+          echo ROOT_AND_WWW_SERVE_GUEST_SITE

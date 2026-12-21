@@ -1628,6 +1628,7 @@ jobs:
           ssh $SSH_OPTS "$USERNAME@$HOST" "set -eu; if test -f '$DESTINATION/.htaccess'; then cp '$DESTINATION/.htaccess' '/var/www/u3728035/data/wedding-private/root-htaccess-backup'; fi"
           scp -4 -i "$HOME/.ssh/wedding_deploy_key" -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes mvp-site/production.htaccess "$USERNAME@$HOST:$DESTINATION/.htaccess.next"
           ssh $SSH_OPTS "$USERNAME@$HOST" "mv '$DESTINATION/.htaccess.next' '$DESTINATION/.htaccess'"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "set -eu; rsync -a --exclude='/.htaccess' --exclude='/admin/' --exclude='/preview/' --exclude='/design-preview/' --exclude='/mvp/' --exclude='/.well-known/' --exclude='/build-info.json' '$DESTINATION/mvp/' '$DESTINATION/'; cmp '$DESTINATION/index.html' '$DESTINATION/mvp/index.html'"
           if ! (curl -fsSL --max-time 20 https://nikitakristina.ru/ -o /tmp/root-html && cmp /tmp/root-html _mvp/index.html &&
             curl -fsSL --max-time 20 https://nikitakristina.ru/program.html -o /tmp/root-program && cmp /tmp/root-program _mvp/program.html &&
             curl -fsSL --max-time 20 https://nikitakristina.ru/admin/ -o /tmp/root-admin && grep -q 'login' /tmp/root-admin); then
