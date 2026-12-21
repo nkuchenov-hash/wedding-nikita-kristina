@@ -98,6 +98,21 @@ try {
      const firstLine=parseFloat(getComputedStyle(label).lineHeight);
      return {name:label.textContent,offset:icon.top+icon.height/2-text.top-firstLine/2};
     }));
+    const spacing=await p.$eval('.welcome',(section,state)=>{
+     const css=getComputedStyle(section);
+     const shared=window.weddingSpacingScope?.(section)?.key,legacy=window.weddingElementIdentity?.(section);
+     const map=state?.spacingAssignments||{};
+     const changes={...map[legacy],...map[shared]};
+     const active=changes['padding-top']||'welcome-top';
+     return {binding:css.getPropertyValue('--w-bound-padding-top').trim(),value:css.paddingTop,
+      expected:css.getPropertyValue('--w-space-'+active).trim(),fallback:css.getPropertyValue('--w-space-welcome-top').trim(),
+      bottom:css.getPropertyValue('--w-bound-padding-bottom').trim()};
+    },liveState);
+    assert.equal(spacing.binding,'welcome-top','welcome has its own shared adaptive top token');
+    assert.equal(spacing.bottom,'section','bottom retains the ordinary section spacing');
+    assert.equal(spacing.value,spacing.expected);
+    const device=width<=700?'mobile':'desktop';
+    assert.equal(spacing.fallback,liveState?.changes?.['space.welcome-top']?.[device]?.value||(device==='mobile'?'24px':'80px'));
     assert.equal(locations.length,4,'The homepage must retain four day locations');
     assert.ok(locations.every(x=>Math.abs(x.offset)<=0.5),`Location pin must center on the first line at ${width}px: ${JSON.stringify(locations)}`);
    }
