@@ -110,7 +110,8 @@ try{
       const boxes=[brand,language,menu].map(x=>x.getBoundingClientRect());
       const m=boxes[2],hit=document.elementFromPoint(m.left+m.width/2,m.top+m.height/2);
       return {headTop:r.top,headHeight:r.height,shown:getComputedStyle(h).visibility==='visible'&&menu.contains(hit)&&m.top>=r.top&&m.bottom<=r.bottom,
-        order:boxes[0].right<=boxes[1].left+1&&boxes[1].right<=boxes[2].left+1,menuWidth:m.width,menuHeight:m.height,
+        order:boxes[0].right<=boxes[1].left+1&&boxes[1].right<=boxes[2].left+1,
+        brandType:['font-family','font-size','line-height'].map(p=>getComputedStyle(brand).getPropertyValue(p)),menuWidth:m.width,menuHeight:m.height,
         languages:[...language.querySelectorAll('button')].map(b=>b.dataset.lang)};
     });
     const checkMobileMenu=async(lang,switchLanguage=false)=>{
