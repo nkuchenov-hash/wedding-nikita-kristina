@@ -109,7 +109,7 @@ try{
       const r=h.getBoundingClientRect(),brand=h.querySelector('.wedding-site-brand'),menu=h.querySelector('button.menu'),language=h.querySelector('.mvp-language');
       const boxes=[brand,language,menu].map(x=>x.getBoundingClientRect());
       const m=boxes[2],hit=document.elementFromPoint(m.left+m.width/2,m.top+m.height/2);
-      return {headTop:r.top,headHeight:r.height,shown:getComputedStyle(h).visibility==='visible'&&menu.contains(hit),
+      return {headTop:r.top,headHeight:r.height,shown:getComputedStyle(h).visibility==='visible'&&menu.contains(hit)&&m.top>=r.top&&m.bottom<=r.bottom,
         order:boxes[0].right<=boxes[1].left+1&&boxes[1].right<=boxes[2].left+1,menuWidth:m.width,menuHeight:m.height,
         languages:[...language.querySelectorAll('button')].map(b=>b.dataset.lang)};
     });

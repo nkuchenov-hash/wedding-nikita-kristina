@@ -147,7 +147,7 @@ css+=spacing_tokens('desktop')+'@media(max-width:700px){\n'+spacing_tokens('mobi
 css+=':root{--w-layout-content-max:'+str(manifest['layoutDimensions']['contentMax'])+'px;--w-layout-reading-max:'+str(manifest['layoutDimensions']['readingMax'])+'px;}\n'
 css+='html[data-w-page-kind="standard"] body{margin:0;background:var(--w-ui-page-background);color:var(--w-ui-page-ink);font-family:var(--w-type-body-font-family);font-size:var(--w-type-body-font-size);line-height:var(--w-type-body-line-height)}\n'
 css+=r'''
-html[data-w-page-kind="standard"] body>header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--w-ui-header-background);color:var(--w-ui-header-ink)}
+html[data-w-page-kind="standard"] body>header:not(.wedding-site-header){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--w-ui-header-background);color:var(--w-ui-header-ink)}
 html[data-w-page-kind="standard"] body>header:empty{display:none}
 html[data-w-page-kind="standard"] :focus-visible{outline:2px solid var(--w-ui-focus-ring);outline-offset:var(--w-space-xs)}
 [data-ui="card"]{background:var(--w-ui-card-background);border:1px solid var(--w-ui-card-border);border-radius:var(--w-ui-card-radius);padding:var(--w-space-lg)}
