@@ -613,3 +613,6 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
 
 #guest-rsvp .guest-registration-row>.guest-draft-note{grid-column:2/4;text-align:left!important;font-size:max(16px,var(--w-type-caption,16px))!important;line-height:1.4;opacity:.85;margin-top:4px}
 
+
+#guest-rsvp[hidden],.guest-response-summary[hidden]{display:none!important}
+.guest-response-summary{display:grid;gap:var(--w-space-gutter);margin-block:var(--w-space-gutter);text-align:center;max-width:100%;scroll-margin-top:var(--w-space-section)}

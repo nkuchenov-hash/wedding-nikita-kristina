@@ -1,0 +1,25 @@
+name: Guest invitation integration checks
+on:
+  pull_request:
+  push:
+    branches: [guest-site-production]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends php-cli php-sqlite3 php-mbstring
+          php -l backend/src/site-invitation.php
+          php -l backend/src/api.php
+          php -l mvp-site/invite-api.php
+          php backend/bin/test-site-invitation.php
+          php backend/bin/smoke.php
+          php backend/bin/test-guest-progress.php
+          node --check mvp-site/invite-context.js
+          node --check mvp-site/guest-rsvp.js
+          node --check mvp-site/programme.js
+          node --check src/admin-guests.js

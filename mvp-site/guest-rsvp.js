@@ -1,5 +1,5 @@
 
-;(()=>{
+;(async()=>{
   // Center the visible ink, not the transparent/white image bounds, at every viewport.
   const alignCityDivider=()=>{
     const img=document.querySelector('.welcome-program-divider');
@@ -47,9 +47,16 @@
   // Demo record only; real invite IDs, attendance permissions and responses will come from the backend.
   const demos=window.weddingGuestPreviews||{};
   const key=new URLSearchParams(location.search).get('guest');
-  const guest=Object.hasOwn(demos,key)?demos[key]:null;
+  const production=window.weddingLiveSite===true;
+  let live=production?await window.weddingInviteContext:null;
+  const personal=!!live?.guest;
+  const guest=production?(live?.guest?{...live.guest,
+    introRu:live.guest.address==='ty'?'Нам очень хочется разделить с тобой этот особенный день. Расскажи, получится ли приехать.':'Нам очень хочется разделить с вами этот особенный день. Расскажите, получится ли приехать.',
+    introEn:'We’d love to share this special day with you. Let us know if you can make it.',
+    endRu:'С нетерпением ждём встречи!',endEn:'We can’t wait to see you!',noRu:'Спасибо за ответ!',noEn:'Thank you for letting us know!'}:null):(Object.hasOwn(demos,key)?demos[key]:null);
+  const formal=personal&&guest.address==='vy';
   const draftKey='wedding-rsvp-draft:v1:'+ (key||'public');
-  const draftEnabled=!/(?:program|day-[0-9]+)\.html$/.test(location.pathname);
+  const draftEnabled=!production&&!/(?:program|day-[0-9]+)\.html$/.test(location.pathname);
   let restoringDraft=true;
   const welcome=document.querySelector('.welcome-text');
   const walker=document.createTreeWalker(welcome,NodeFilter.SHOW_TEXT);
@@ -112,6 +119,12 @@
     <p class="guest-personal-note"></p>
     <button class="guest-submit" type="submit" data-ru="Отправить ответ" data-en="Send response">Отправить ответ</button>
     <output aria-live="polite"></output></div>`;
+  if(production){
+    const choice=document.createElement('label');
+    choice.innerHTML='<input type="radio" name="attendance" value="maybe" required><span data-ru="Пока не знаю" data-en="Not sure yet"></span>';
+    form.querySelector('.guest-attendance').append(choice);
+    form.querySelector('.guest-delegated').setAttribute('inert','');
+  }
   const registration=form.querySelector('.guest-registration-row');
   const registrationMode=guest?.registration||'interest';
   if(registrationMode==='hidden')registration.remove();
@@ -141,6 +154,8 @@
     el.removeAttribute('aria-haspopup');el.removeAttribute('aria-controls');
   }
   const sectionHeading=section.querySelector('h2,h3');
+  if(production)form.id='guest-rsvp';
+  const maybe=form.querySelector('[name=attendance][value=maybe]');
   const none=form.querySelector('[value=none]'),yes=form.querySelector('[value=yes]'),extra=form.querySelector('.guest-extra'),finish=form.querySelector('.guest-finish'),events=[...form.querySelectorAll('[name=event]')],out=form.querySelector('output');
   const party=form.querySelector('.guest-party'),companion=form.querySelector('.guest-companion'),companionName=form.querySelector('[name=companion_name]'),companionEvents=[...form.querySelectorAll('[name=companion_event]')];
   function syncParty(){
@@ -154,14 +169,14 @@
     companionName.required=withGuest;
   }
   const delegated=form.querySelector('.guest-delegated'),picker=delegated.querySelector('select'),addPerson=delegated.querySelector('button'),personList=delegated.querySelector('.guest-delegated-list');
-  const directory=guest?(window.weddingGuestDirectory||[]).filter(x=>x.id!==key):[];
+  const directory=guest&&!production?(window.weddingGuestDirectory||[]).filter(x=>x.id!==key):[];
   const added=new Map();
   const comment=form.querySelector(".guest-comment"),commentInput=comment.querySelector("textarea");
   function syncResponseFields(){
     const attending=yes.checked;
     delegated.hidden=!attending||!directory.length;
     delegated.disabled=!attending||!directory.length;
-    comment.hidden=!(attending||none.checked);
+    comment.hidden=!(attending||none.checked||maybe?.checked);
     commentInput.disabled=comment.hidden;
   }
   syncResponseFields();
@@ -202,7 +217,7 @@
     if(none.checked)comment.querySelector('span').textContent=en?'If you’d like, tell us why you can’t make it (optional)':'Если хочешь, расскажи, почему не получится приехать (необязательно)';
     refreshPicker();
     if(greeting&&guest)greeting.nodeValue=en?guest.en:guest.ru;
-    const single=!!guest;
+    const single=!!guest&&!formal;
     const setWelcome=(selector,ru,eng)=>invitation.querySelector(selector).textContent=en?eng:ru;
     setWelcome('.welcome-call',single?'Приглашаем тебя на нашу свадьбу в Петербурге!':'Приглашаем вас на нашу свадьбу в Петербурге!',single?'Join us for our wedding in Saint Petersburg!':'Join us for our wedding in Saint Petersburg!');
     setWelcome('.welcome-period',registrationMode==='invited'?'С 17 по 20 июня — несколько летних дней вместе: регистрация, белые ночи, прогулки и встречи.':'С 17 по 20 июня — несколько летних дней вместе: белые ночи, прогулки и встречи.',registrationMode==='invited'?'17 to 20 June — a few summer days together: the wedding registration, White Nights, walks and get-togethers.':'17 to 20 June — a few summer days together: White Nights, walks and get-togethers.');
@@ -216,7 +231,7 @@
     setWelcome('.welcome-closing',single?'Очень ждём тебя!':'Очень ждём вас!',"We can't wait to see you!");
     setWelcome('.welcome-signature','Никита и Кристина','Nikita & Kristina');
     const detailUrl=new URL('program.html?day=17',location.href);
-    if(guest)detailUrl.searchParams.set('guest',key);
+    if(guest&&!production)detailUrl.searchParams.set('guest',key);
     detailUrl.searchParams.set('lang',en?'en':'ru');
     for(const link of document.querySelectorAll('.guest-day-link,.programme-day-link')){
       link.href=detailUrl.href;
@@ -241,6 +256,10 @@
       form.querySelector('.guest-attendance legend').hidden=true;
     }
     form.querySelector('.guest-personal-note').textContent=guest?(none.checked?(en?guest.noEn:guest.noRu):(en?guest.endEn:guest.endRu)):(en?'Thank you for your response!':'Спасибо за ответ!');
+    if(formal&&!en){
+      const formalText={ 'Сможешь ли ты быть с нами?':'Сможете ли вы быть с нами?', 'Отметь, когда получится присоединиться к нам.':'Отметьте, когда получится присоединиться к нам.', 'Как планируешь приехать?':'Как планируете приехать?', 'Имя и фамилия твоего +1':'Имя и фамилия вашего +1', 'Будем ждать тебя на регистрации.':'Будем ждать вас на регистрации.', 'Твои ответы сохранятся, когда ты вернёшься к анкете.':'Ваши ответы сохранятся, когда вы вернётесь к анкете.', 'Если хочешь, расскажи, почему не получится приехать (необязательно)':'Если хотите, расскажите, почему не получится приехать (необязательно)'};
+      for(const node of form.querySelectorAll('[data-ru]')){const t=node.textContent;node.textContent=formalText[t]||t.replace('Если тебе хочется','Если вам хочется').replace('отметь это тут','отметьте это тут').replace('прочитай, пожалуйста','прочитайте, пожалуйста');}
+    }
     if(out.dataset.state==='unavailable')out.textContent=en?'We couldn’t send your response. Please try again later.':'Не удалось отправить ответ. Попробуй позже.';
     if(out.dataset.state==='companion-missing')out.textContent=en?'Select at least one event for your guest.':'Отметь хотя бы одно мероприятие для +1.';
     if(out.dataset.state==='delegated-missing')out.textContent=en?'Select at least one day for each guest who will attend.':'Отметь хотя бы один день для каждого гостя, который будет присутствовать.';
@@ -248,7 +267,7 @@
   };
   function syncAttendance(){
     extra.hidden=!yes.checked;
-    finish.hidden=!(yes.checked||none.checked);
+    finish.hidden=!(yes.checked||none.checked||maybe?.checked);
     for(const el of extra.querySelectorAll('input,textarea'))el.disabled=!yes.checked;
     syncParty();syncResponseFields();
   }
@@ -279,13 +298,61 @@
   restoreDraft();
   syncAttendance();
   restoringDraft=false;
+  const summary=document.createElement('div');summary.className='guest-response-summary';summary.id='guest-response-summary';summary.hidden=true;form.after(summary);
+  const t=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+  function restoreResponse(){
+    const r=live?.response;if(!r)return;
+    const set=(name,value)=>{const input=form.elements.namedItem(name);if(input&&'value'in input)input.value=value??'';};
+    form.querySelector('[name=attendance][value="'+(r.attendance==='no'?'none':r.attendance)+'"]')?.click();
+    for(const input of events)input.checked=(r.events||[]).includes(input.value);
+    const interest=form.querySelector('[name=registration_interest]');if(interest)interest.checked=!!r.registration_interest;
+    form.querySelector('[name=party][value="'+(r.plus_one?'plus-one':'solo')+'"]')?.click();
+    set('companion_name',r.companion_name);for(const input of companionEvents)input.checked=(r.companion_events||[]).includes(input.value);
+    set('diet',r.dietary_notes);set('comment',r.other_notes);syncAttendance();
+  }
+  function showSummary(){
+    summary.replaceChildren();
+    if(!personal){
+      const p=document.createElement('p');p.textContent=live?.invalid?t('Не удалось открыть приглашение. Проверьте ссылку и обновите страницу.','Could not open your invitation. Check the link and reload.'):t('Чтобы ответить, откройте свою персональную ссылку-приглашение.','To RSVP, open your personal invitation link.');summary.append(p);return;
+    }
+    const r=live.response;if(!r)return;
+    const p=document.createElement('p');p.dataset.type='body';
+    p.textContent=r.attendance==='yes'?t(formal?'Как здорово, что вы будете!':'Как здорово, что ты будешь!','We’re so glad you can join us!'):r.attendance==='no'?t('Будем скучать! Спасибо за ответ.','We’ll miss you! Thank you for your response.'):t('Будем надеяться на встречу!','We hope to see you!');
+    summary.append(p);
+    if(r.attendance==='yes'){
+      const details=document.createElement('p');details.dataset.type='body';details.textContent=[...(r.events||[]),...(r.registration_interest?['17']:[])].sort().map(day=>day+' '+t('июня','June')).join(' · ');
+      if(details.textContent)summary.append(details);
+      if(r.plus_one&&r.companion_name){const companion=document.createElement('p');companion.textContent='+1: '+r.companion_name;summary.append(companion)}
+    }
+    const button=document.createElement('button');button.type='button';button.className='guest-submit';button.dataset.type='button';button.textContent=t('Изменить ответ','Edit response');button.onclick=()=>{summary.hidden=true;form.hidden=false;restoreResponse();form.scrollIntoView({block:'start'});};summary.append(button);
+  }
+  if(production){
+    form.querySelector('.guest-delegated').hidden=true;
+    if(!personal||live.response){form.hidden=true;summary.hidden=false;showSummary();if(personal)restoreResponse();if(location.hash==='#guest-rsvp')summary.scrollIntoView({block:'start'});}
+    if(personal&&!live.response)form.querySelector('[name=party][value=solo]').checked=true;
+    new MutationObserver(()=>{if(!summary.hidden)showSummary()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(!personal)return;
+      const fd=new FormData(form),att=fd.get('attendance');
+      const payload={action:'save',revision:live.revision,attendance:att==='none'?'no':att,events:fd.getAll('event'),
+        registration_interest:fd.has('registration_interest'),plus_one:fd.get('party')==='plus-one',
+        companion_name:String(fd.get('companion_name')||''),companion_events:fd.getAll('companion_event'),diet:String(fd.get('diet')||''),comment:String(fd.get('comment')||'')};
+      const submit=form.querySelector('[type=submit]');submit.disabled=true;
+      try{live=await window.weddingInviteRequest(payload,live.csrf);form.hidden=true;summary.hidden=false;showSummary();summary.scrollIntoView({block:'start'});}
+      catch(error){out.textContent=error.message||t('Не удалось отправить ответ.','Could not save your response.');}
+      finally{submit.disabled=false;}
+    });
+  }else{
   form.addEventListener('submit',e=>{e.preventDefault();const missingOther=yes.checked&&[...added.values()].some(b=>b.querySelector('input[type=radio][value=yes]').checked&&!b.querySelector('.guest-delegated-days input[type=checkbox]:checked'));out.dataset.state=missingOther?'delegated-missing':none.checked?'unavailable':!events.some(x=>x.checked)&&!form.querySelector('[name=registration_interest]')?.checked?'missing':!companion.hidden&&!companionEvents.some(x=>x.checked)?'companion-missing':'unavailable';syncLanguage()});
+  }
+
   document.addEventListener('click',e=>{
-    const button=e.target.closest('.hero-cta,.rsvp-cta,.mvp-compact-nav-link');
+    const button=e.target.closest('.hero-cta,.rsvp-cta,.mvp-compact-nav-link'+(production?',a[href*="#guest-rsvp"]':''));
     if(!button)return;
-    if(button.classList.contains('mvp-compact-nav-link')&&!['Ответить','RSVP'].includes(button.textContent.trim()))return;
+    if(production&&button.tagName==='A'){const target=new URL(button.href,location.href);const clean=p=>p.replace(/index\.html$/,'').replace(/\/$/,'');if(clean(target.pathname)!==clean(location.pathname))return;}
+    if(button.classList.contains('mvp-compact-nav-link')&&!['Ответить','RSVP','Моё приглашение','My invitation'].includes(button.textContent.trim()))return;
     e.preventDefault();e.stopImmediatePropagation();
-    form.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    (form.hidden?summary:form).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   },true);
   new MutationObserver(syncLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   syncLanguage();

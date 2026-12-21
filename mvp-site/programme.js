@@ -1,6 +1,6 @@
 
-;(()=>{
- const p=new URLSearchParams(location.search),key=p.get('guest'),guest=window.weddingGuestPreviews?.[key],mode=guest?.registration||'interest';
+;(async()=>{
+ const p=new URLSearchParams(location.search),key=p.get('guest'),guest=window.weddingLiveSite?(await window.weddingInviteContext)?.guest:window.weddingGuestPreviews?.[key],mode=guest?.registration||'interest';
  const program=document.querySelector('.program');if(!program)return;
  const page=location.pathname.endsWith('/program.html'),dates=mode==='hidden'?['18','19','20']:['17','18','19','20'];
  const lang=()=>document.documentElement.lang==='en'?'en':'ru',t=(ru,en)=>lang()==='en'?en:ru;

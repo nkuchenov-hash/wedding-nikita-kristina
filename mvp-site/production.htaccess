@@ -1,0 +1,11 @@
+# The built guest site has one physical directory; the main URL is canonical.
+RewriteEngine On
+# Keep the narrowly scoped API, editor and diagnostics compatible with old URLs.
+RewriteCond %{THE_REQUEST} "\s/+mvp(?:/|\s)" [NC]
+RewriteRule ^mvp/?$ / [R=302,L]
+RewriteCond %{THE_REQUEST} "\s/+mvp/" [NC]
+RewriteRule ^mvp/(index\.html|program\.html|petersburg-guide\.html|guests\.html|photos\.html|day-17\.html)$ /$1 [R=302,L]
+RewriteRule ^(?:index\.html)?$ mvp/index.html [L]
+RewriteRule ^(?:admin|preview|mvp|\.well-known)(?:/|$) - [L]
+RewriteCond %{DOCUMENT_ROOT}/mvp/$1 -f
+RewriteRule ^(.+)$ mvp/$1 [L]

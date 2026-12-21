@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Wedding;
 require_once __DIR__.'/core.php';
+require_once __DIR__.'/site-invitation.php';
 
 use PDO;
 use Throwable;
@@ -175,6 +176,7 @@ function adminCollections(): array {
     ];
 }
 function adminRoute(PDO $db,string $actor,string $route,string $method,array $cfg): never {
+    if($route==='admin/site-invitation' && in_array($method,['GET','POST'],true))siteAdmin($db,$actor,$method,$cfg);
     if(str_starts_with($route,'admin/gallery')){
         require_once __DIR__.'/gallery.php';
         adminGallery($db,$actor,$route,$method);
@@ -555,7 +557,7 @@ function adminRoute(PDO $db,string $actor,string $route,string $method,array $cf
             fail(404,'guest','Гость не найден');
         $profileFields=['name_en','relation_to_couple','seating_group','decision','base_count'];
         $guestFields=['first_name','last_name','display_name','side','relationship','city','country','origin_place','origin_country','birth_city','birth_country',
-            'email','phone','language','about','about_en','community','private_notes','children_count','planning_status','age_group'];
+            'email','phone','language','about','about_en','community','private_notes','children_count','planning_status','age_group','address_form','greeting_ru','greeting_en','registration_mode'];
         $setGuest=[];$argsGuest=[];$setProfile=[];$argsProfile=[];
         foreach($values as $key=>$value){
             if(!is_string($key)||!in_array($key,array_merge($guestFields,$profileFields),true))
@@ -563,6 +565,8 @@ function adminRoute(PDO $db,string $actor,string $route,string $method,array $cf
             if(is_bool($value))$value=$value?1:0;
             if(!is_string($value)&&!is_numeric($value))
                 fail(422,'field','Недопустимый тип значения');
+            if($key==='address_form'&&!in_array($value,['ty','vy'],true))fail(422,'field','Обращение: ты или вы');
+            if($key==='registration_mode'&&!in_array($value,['invited','interest','hidden'],true))fail(422,'field','Некорректный доступ к регистрации');
             if($key==='planning_status'&&!in_array($value,['main','reserve'],true))
                 fail(422,'field','Список: основной или резерв');
             if($key==='age_group'&&!in_array($value,['unknown','adult','child','infant'],true))

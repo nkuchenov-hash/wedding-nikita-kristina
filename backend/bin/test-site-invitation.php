@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+namespace Wedding;
+use PDO;
+require_once __DIR__.'/../src/core.php';
+require_once __DIR__.'/../src/site-invitation.php';
+$db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$db->exec(file_get_contents(__DIR__.'/../schema.sql'));
+function check(bool $test,string $message):void{if(!$test)throw new \RuntimeException($message);}
+$db->exec("INSERT INTO guests(id,first_name,display_name) VALUES('a','Test A','Test A'),('b','Test B','Test B')");
+$cfg=['pepper'=>str_repeat('a',64)];
+$token=siteToken('inv-a',$cfg);
+check(strlen($token)===64&&$token!==siteToken('inv-b',$cfg),'Independent tokens');
+statement($db,'INSERT INTO invitations(id,guest_id,token_hash) VALUES(?,?,?)',['inv-a','a',tokenHash($token,$cfg)]);
+$_SESSION=['site_invite_id'=>'inv-a','csrf'=>'test'];
+$guest=siteEligible($db,'a');
+check($guest['address_form']==='vy','Default formal');
+check(siteResponse($db,'a')['response']===null,'No RSVP by default');
+$data=['attendance'=>'yes','events'=>['18','20'],'plus_one'=>true,'companion_name'=>'Test Companion','companion_events'=>['20'],'diet'=>'Test','comment'=>'','revision'=>siteResponse($db,'a')['revision']];
+$yes=siteSave($db,$guest,$data);
+check($yes['response']['attendance']==='yes'&&$yes['response']['adults']==2&&$yes['response']['events']===['18','20'],'First RSVP with days and +1');
+check(siteResponse($db,'b')['response']===null,'Other guest unchanged');
+$data=['attendance'=>'no','revision'=>$yes['revision']];
+$no=siteSave($db,$guest,$data);
+check($no['response']['attendance']==='no'&&$no['response']['adults']==0,'Cancel attendance');
+$data=['attendance'=>'maybe','revision'=>$no['revision']];
+$maybe=siteSave($db,$guest,$data);
+check($maybe['response']['attendance']==='maybe','Uncertain');
+$data=['attendance'=>'yes','events'=>['20'],'revision'=>$maybe['revision']];
+$again=siteSave($db,$guest,$data);
+check($again['response']['attendance']==='yes'&&$again['response']['adults']==1&&$again['response']['events']===['20'],'Return and modify');
+check((int)$db->query("SELECT COUNT(*) FROM rsvps")->fetchColumn()===1,'One current answer');
+check((int)$db->query("SELECT COUNT(*) FROM audit_log WHERE entity_type='rsvp'")->fetchColumn()===4,'History recorded');
+$db->exec("UPDATE invitations SET revoked_at=datetime('now') WHERE id='inv-a'");
+check(siteInvite($db,'inv-a')===null,'Revocation');
+$db->exec("UPDATE guests SET planning_status='reserve' WHERE id='b'");
+check(siteEligible($db,'b')===null,'Reserve excluded');
+echo "SITE_INVITATION_TEST_OK\n";

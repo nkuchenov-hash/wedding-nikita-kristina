@@ -798,10 +798,37 @@ export async function activateGuestDirectory(root){
        ['side','Сторона','select',SIDES.filter(([v])=>v!=='all')],
        ['planning_status','Состав гостей','select',PLANNING],
        ['age_group','Возрастная категория','select',AGE],
-       ['decision','Решение о приглашении','select',decisionOptions]
+       ['decision','Решение о приглашении','select',decisionOptions],
+       ['address_form','Обращение','select',[['vy','На вы'],['ty','На ты']]],
+       ['greeting_ru','Обращение на русском','text'],
+       ['greeting_en','Обращение на английском','text'],
+       ['registration_mode','17 июня','select',[['interest','По желанию'],['invited','Приглашён'],['hidden','Не показывать']]]
      ],adminDetails);
 
 
+
+     const invitePanel=mk('div','ad-gb-field-group');
+     const inviteMessage=mk('p',''),inviteLink=mk('input','');inviteLink.readOnly=true;inviteLink.setAttribute('aria-label','Персональная ссылка');
+     const actions=mk('div','ad-gb-edit-grid');
+     const create=mk('button','ad-gb-light','Создать ссылку'),copy=mk('button','ad-gb-light','Скопировать'),rotate=mk('button','ad-gb-light','Заменить ссылку'),revoke=mk('button','ad-gb-light','Отозвать');
+     for(const b of [create,copy,rotate,revoke])b.type='button';
+     actions.append(create,copy,rotate,revoke);invitePanel.append(inviteMessage,inviteLink,actions);registration.append(invitePanel);
+     const inviteState=async(action)=>{
+       try{
+         const result=await request(action?'admin/site-invitation':'admin/site-invitation?guest_id='+encodeURIComponent(id),action?{method:'POST',csrf,body:{guest_id:id,action}}:{});
+         inviteLink.value=result.link||'';inviteLink.hidden=!result.link;copy.disabled=!result.link;
+         create.hidden=!!result.active;create.disabled=!result.eligible;rotate.hidden=!result.active;revoke.hidden=!result.active;
+         inviteMessage.textContent=result.link?'Ссылка готова. Отправьте её гостю самостоятельно.':result.active?'Старая ссылка активна. Замените её, чтобы получить новую.':'Персональная ссылка ещё не создана.';
+         const r=result.response;
+         if(r?.attendance==='yes')inviteMessage.textContent+=(r.events?.length?' · Дни: '+r.events.join(', '):'')+(r.plus_one&&r.companion_name?' · +1: '+r.companion_name:'');
+         if(r?.late)inviteMessage.textContent+=' · Ответ изменён после срока.';
+       }catch(error){inviteMessage.textContent=error.message;}
+     };
+     create.onclick=()=>inviteState('create');
+     copy.onclick=async()=>{try{await navigator.clipboard.writeText(inviteLink.value);showAdminToast('Ссылка скопирована');}catch{inviteLink.select();}};
+     rotate.onclick=()=>{if(confirm('Старая ссылка перестанет работать. Заменить?'))inviteState('rotate');};
+     revoke.onclick=()=>{if(confirm('Отозвать персональную ссылку?'))inviteState('revoke');};
+     inviteState();
      profile.append(form);
      form.addEventListener('submit',event=>{event.preventDefault();panelSave?.()});
      const household=section('Связи с гостями',{collapsed:true});
