@@ -37,6 +37,10 @@ $columns=$database->query('PRAGMA table_info(rsvps)')->fetchAll(PDO::FETCH_ASSOC
 if(!in_array('response_source',array_column($columns,'name'),true))
     $database->exec("ALTER TABLE rsvps ADD COLUMN response_source TEXT NOT NULL DEFAULT 'guest'");
 $guestColumns=$database->query('PRAGMA table_info(guests)')->fetchAll(PDO::FETCH_ASSOC);
+foreach(["address_form"=>"TEXT NOT NULL DEFAULT 'vy' CHECK(address_form IN ('ty','vy'))","greeting_ru"=>"TEXT NOT NULL DEFAULT ''","greeting_en"=>"TEXT NOT NULL DEFAULT ''","registration_mode"=>"TEXT NOT NULL DEFAULT 'interest' CHECK(registration_mode IN ('invited','interest','hidden'))"] as $field=>$definition)
+    if(!in_array($field,array_column($guestColumns,'name'),true))
+        $database->exec("ALTER TABLE guests ADD COLUMN ".$field." ".$definition);
+
 if(!in_array('about_en',array_column($guestColumns,'name'),true))
     $database->exec("ALTER TABLE guests ADD COLUMN about_en TEXT NOT NULL DEFAULT ''");
 if(!in_array('community',array_column($guestColumns,'name'),true))

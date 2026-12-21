@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Open durable photo storage branch
@@ -342,9 +342,10 @@ jobs:
           # Editor font assets are local, and only needed after a saved font change.
           # All typography assets are installed independently by the shared build.
           # Inline RSVP and personal greeting, isolated from the main site.
-          js+=Path('mvp-site/guest-previews.js').read_text()+'\n'+Path('mvp-site/guest-rsvp.js').read_text()
+          js+=Path('mvp-site/invite-context.js').read_text()+'\n'+Path('mvp-site/guest-previews.js').read_text()+'\n'+Path('mvp-site/guest-rsvp.js').read_text()
           import shutil
           shutil.copyfile('mvp-site/guest-previews.js','_mvp/guest-previews.js')
+          shutil.copyfile('mvp-site/invite-api.php','_mvp/invite-api.php')
           shutil.copyfile('mvp-site/day-17.html','_mvp/day-17.html')
           with css.open('a') as f:
               f.write(Path('mvp-site/guest-rsvp.css').read_text())
@@ -1601,6 +1602,39 @@ jobs:
           LIVE_ONLY=1 PAGE_ROOT="$GITHUB_WORKSPACE/_mvp" BASE_URL="$BASE" node check-all-pages.mjs
           EDITOR_URL="$BASE/editor/index.html?v=${GITHUB_SHA:0:12}" node visual-check.mjs
           echo ONLINE_MVP_VERIFIED
+
+      - name: Activate canonical domain after guest API is ready
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+        run: |
+          set -euo pipefail
+          : "${PORT:=22}"
+          test -n "$DESTINATION"
+          for attempt in $(seq 1 36); do
+            code=$(curl -sS --max-time 10 -o /tmp/invite-health -w '%{http_code}' https://nikitakristina.ru/mvp/invite-api.php || true)
+            if [[ "$code" == 401 ]] && grep -q '"error":"invite"' /tmp/invite-health; then break; fi
+            sleep 5
+          done
+          test "$code" = 401
+          grep -q '"error":"invite"' /tmp/invite-health
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "set -eu; if test -f '$DESTINATION/.htaccess'; then cp '$DESTINATION/.htaccess' '/var/www/u3728035/data/wedding-private/root-htaccess-backup'; fi"
+          scp -4 -i "$HOME/.ssh/wedding_deploy_key" -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes mvp-site/production.htaccess "$USERNAME@$HOST:$DESTINATION/.htaccess.next"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mv '$DESTINATION/.htaccess.next' '$DESTINATION/.htaccess'"
+          if ! (curl -fsSL --max-time 20 https://nikitakristina.ru/ -o /tmp/root-html && cmp /tmp/root-html _mvp/index.html &&
+            curl -fsSL --max-time 20 https://nikitakristina.ru/program.html -o /tmp/root-program && cmp /tmp/root-program _mvp/program.html &&
+            curl -fsSL --max-time 20 https://nikitakristina.ru/admin/ -o /tmp/root-admin && grep -q 'login' /tmp/root-admin); then
+            ssh $SSH_OPTS "$USERNAME@$HOST" "if test -f '/var/www/u3728035/data/wedding-private/root-htaccess-backup'; then cp '/var/www/u3728035/data/wedding-private/root-htaccess-backup' '$DESTINATION/.htaccess'; else rm '$DESTINATION/.htaccess'; fi"
+            exit 1
+          fi
+          echo CANONICAL_GUEST_SITE_ACTIVE
 
   portrait-preview:
     runs-on: ubuntu-latest

@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS guests (
   about TEXT NOT NULL DEFAULT '', about_en TEXT NOT NULL DEFAULT '', community TEXT NOT NULL DEFAULT '', private_notes TEXT NOT NULL DEFAULT '',
   planning_status TEXT NOT NULL DEFAULT 'main' CHECK(planning_status IN ('main','reserve')),
   age_group TEXT NOT NULL DEFAULT 'unknown' CHECK(age_group IN ('unknown','adult','child','infant')),
+  address_form TEXT NOT NULL DEFAULT 'vy' CHECK(address_form IN ('ty','vy')),
+  greeting_ru TEXT NOT NULL DEFAULT '', greeting_en TEXT NOT NULL DEFAULT '',
+  registration_mode TEXT NOT NULL DEFAULT 'interest' CHECK(registration_mode IN ('invited','interest','hidden')),
   profile_visible INTEGER NOT NULL DEFAULT 0,
   consent_at TEXT, invited INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','invited','registered','archived')),
@@ -228,3 +231,5 @@ CREATE TABLE IF NOT EXISTS gallery_assets (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_gallery_assets_category ON gallery_assets(category,created_at);
+
+CREATE TABLE IF NOT EXISTS site_rsvp_details (guest_id TEXT PRIMARY KEY REFERENCES guests(id) ON DELETE CASCADE, details_json TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL DEFAULT (datetime('now')));
