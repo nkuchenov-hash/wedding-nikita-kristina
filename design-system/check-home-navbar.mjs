@@ -12,6 +12,18 @@ const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:[
 const homes=['/?lang=ru','/index.html?lang=en','/index.html?lang=ru#guest-rsvp','/index.html?lang=ru&typographyPreview=1','/mvp/?lang=ru','/mvp/index.html?lang=en#guest-rsvp'];
 const other=[['/program.html?lang=ru',1],['/program.html?day=19&lang=en',1],['/day-17.html?lang=ru',1],
   ['/photos.html?lang=ru',2],['/guests.html?lang=ru',3],['/petersburg-guide.html?lang=en',4]];
+async function checkWelcomeSpacing(p,padding,regular,outer){
+  // These exact values are defaults for the staged fixture. Production may
+  // apply deliberate user-authored spacing, checked separately by check-pages.
+  if(new URL(base).hostname!=='127.0.0.1')return;
+  await p.waitForFunction(()=>document.documentElement.dataset.wTypographyReady==='true');
+  const box=await p.evaluate(()=>{
+    const welcome=getComputedStyle(document.querySelector('.welcome'));
+    const program=getComputedStyle(document.querySelector('.program'));
+    return {top:welcome.paddingTop,bottom:welcome.paddingBottom,outer:welcome.marginTop,program:program.paddingTop};
+  });
+  assert.deepEqual(box,{top:padding,bottom:regular,outer,program:regular});
+}
 try{
   const p=await browser.newPage();
   for(const [width,height] of [[320,660],[390,844],[430,844]]){
@@ -42,6 +54,7 @@ try{
         });
         assert.ok(hit,width+' '+route+': home invitation CTA receives the touch');
         if(route==='/?lang=ru'){
+          await checkWelcomeSpacing(p,'24px','56px','20px');
           await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));
           await p.waitForSelector('.wedding-site-header.is-scrolled',{visible:true});
           const fade=await p.$eval('.wedding-site-header.is-scrolled',header=>{
@@ -80,6 +93,7 @@ try{
   await p.setViewport({width:1366,height:900,deviceScaleFactor:1,isMobile:false,hasTouch:false});
   await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});
   await p.waitForSelector('.wedding-site-header');
+  await checkWelcomeSpacing(p,'80px','80px','32px');
   await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));
   await p.waitForSelector('.wedding-site-header.is-scrolled',{visible:true});
   assert.notEqual(await p.$eval('.wedding-site-header.is-scrolled',e=>getComputedStyle(e,'::after').bottom),'-14px',
