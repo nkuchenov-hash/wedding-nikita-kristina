@@ -17,7 +17,11 @@
 /* Element assignments are always shared; only token values are adaptive. */
 .spacing-field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-block:8px}
 .spacing-field select{min-width:0;width:100%}
+.spacing-field .field{grid-template-columns:minmax(0,1fr);margin:0;gap:3px}
 .spacing-field .field>span:last-child{white-space:normal;overflow-wrap:anywhere}
+.spacing-field button{min-width:0;overflow-wrap:anywhere;align-self:center;white-space:normal}
+.spacing-token-form .field{grid-template-columns:minmax(0,1fr)}
+.screen-label,.crumb,.usage-note{font-size:16px}
 .spacing-token-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));align-items:end;gap:12px;margin-block:12px;padding:12px;border:1px solid currentColor;border-radius:8px}
 .spacing-token-form h3{grid-column:1/-1;margin:0}
 .spacing-token-form input{width:100%;min-width:0}
