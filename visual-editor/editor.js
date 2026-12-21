@@ -52,6 +52,13 @@ const spacingRoles=registry.spacing||[],spacingById=Object.fromEntries(spacingRo
 const spacingProps=/^(margin|padding)(-|$)|^(gap|row-gap|column-gap)$/;
 const spacingBindings=registry.spacingBindings||[];
 const devs=['desktop','mobile'];
+const dateTimeVariants=registry.dateTime?.variants||{};
+const dateTimeById=Object.fromEntries((registry.dateTime?.bindings||[]).filter(binding=>binding.editable===true).map(binding=>[binding.id,binding]));
+const dateTimeDraftKey='wedding-shared-date-time-draft-v1';
+const savedDateTime=Object.fromEntries(Object.entries(liveState.dateTimeVariants||{}).filter(([id,value])=>Object.hasOwn(dateTimeById,id)&&Object.hasOwn(dateTimeVariants,value)));
+let dateTimeDraft={};
+try{dateTimeDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(dateTimeDraftKey)||'{}')).filter(([id,value])=>Object.hasOwn(dateTimeById,id)&&Object.hasOwn(dateTimeVariants,value)&&value!==(savedDateTime[id]??dateTimeById[id].variant)))}catch{}
+const currentDateTime=role=>dateTimeDraft[role.id]??savedDateTime[role.id]??role.variant;
 const spacingDraftKey='wedding-component-spacing-assignment-draft-v2',tokenDraftKey='wedding-spacing-token-draft-v1';
 const savedSpacing=liveState.spacingAssignments||{};
 const spacingFields=[...['margin','padding'].flatMap((category)=>[['top','Верх'],['right','Право'],['bottom','Низ'],['left','Лево']].map(([side,label])=>[category+'-'+side,(category==='margin'?'Снаружи · ':'Внутри · ')+label])),['row-gap','Между рядами'],['column-gap','Между колонками']];
@@ -131,9 +138,9 @@ for(const d of devs){
  $('zoom-auto-'+d).addEventListener('click',()=>setPreviewZoom(d,null));
 }
 new ResizeObserver(fit).observe($('canvas'));addEventListener('resize',fit);
-function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(weightDraftKey,JSON.stringify(weightDraft));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft))}catch{}$('save').disabled=!Object.keys(weightDraft).length&&!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
+function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(weightDraftKey,JSON.stringify(weightDraft));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft));localStorage.setItem(dateTimeDraftKey,JSON.stringify(dateTimeDraft))}catch{}$('save').disabled=!Object.keys(dateTimeDraft).length&&!Object.keys(weightDraft).length&&!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
 function css(d){const newTokens=Object.entries(tokenDraft).map(([id,t])=>'--w-space-'+id+':'+(changes['space.'+id]?.[d]?.value??t[d]+'px')+'!important;').join('');return (newTokens?':root{'+newTokens+'}\n':'')+Object.entries(changes).flatMap(([id,ds])=>{const props=id.startsWith('type.')&&roleById[id.slice(5)]?roleValues(id.slice(5),d):ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}
-function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingSpacing&&doc._wSpacingDraft!==spacingDraft){doc._wSpacingDraft=spacingDraft;doc.defaultView.previewWeddingSpacing(spacingDraft)}if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>familyOf(ds));let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
+function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingDateTime&&doc._wDateTimeDraft!==dateTimeDraft){doc._wDateTimeDraft=dateTimeDraft;doc.defaultView.previewWeddingDateTime({...savedDateTime,...dateTimeDraft})}if(doc.defaultView.previewWeddingSpacing&&doc._wSpacingDraft!==spacingDraft){doc._wSpacingDraft=spacingDraft;doc.defaultView.previewWeddingSpacing(spacingDraft)}if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>familyOf(ds));let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
 function applyAll(){for(const d of devs)try{apply(frame(d).contentDocument,d)}catch{}saveDraft()}
 function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0)}
 function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),out={};for(const p of ['font-family','font-size','font-weight','font-style','line-height','letter-spacing','color','text-align','background-color','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom','gap','width','max-width','height','opacity','border-color','border-width','border-style'])out[p]=c.getPropertyValue(p);return out}
@@ -424,15 +431,43 @@ function layoutMeasurements(e,fields){
  fields.append(box);
 }
 function knownSpacingId(key){return Object.hasOwn(spacingById,key)?key:null}
+function dateTimeFields(e,fields){
+ const scope=e.ownerDocument.defaultView.weddingDateTimeScope?.(e);
+ const binding=scope&&dateTimeById[scope.id];if(!binding)return false;
+ const box=document.createElement('fieldset');box.className='group';box.dataset.dateTimeRole=binding.id;
+ const title=document.createElement('legend');title.textContent='Дата и время · '+binding.label;
+ const note=document.createElement('p');note.className='usage-note';
+ note.textContent=binding.id==='programme.selected-day'
+   ?'Меняется только выделение выбранной вкладки, на всех днях и обоих экранах.'
+   :'Применяется ко всем элементам этой роли на сайте, на компьютере и телефоне.';
+ const label=document.createElement('label');label.className='field';
+ const caption=document.createElement('span');caption.textContent='Оформление';
+ const select=document.createElement('select');select.id='inspector-date-time-variant';
+ for(const [id,preset] of Object.entries(dateTimeVariants)){const op=document.createElement('option');op.value=id;op.textContent=preset.label;select.append(op)}
+ select.value=currentDateTime(binding);
+ const fallback=dateTimeVariants[binding.variant],reset=document.createElement('button');reset.type='button';
+ reset.textContent='Вернуть «'+fallback.label+'»';reset.disabled=select.value===binding.variant;
+ const choose=value=>{
+  if(!Object.hasOwn(dateTimeVariants,value))return;
+  dateTimeDraft={...dateTimeDraft};
+  if(value===(savedDateTime[binding.id]??binding.variant))delete dateTimeDraft[binding.id];
+  else dateTimeDraft[binding.id]=value;
+  select.value=value;reset.disabled=value===binding.variant;
+  applyAll();status('«'+dateTimeVariants[value].label+'» применено к общей роли: '+binding.label+'.');
+ };
+ select.onchange=()=>choose(select.value);reset.onclick=()=>choose(binding.variant);
+ label.append(caption,select);box.append(title,note,label,reset);fields.append(box);return true;
+}
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
 const picked=matchTarget()||selected.el;if(!picked.isConnected||!picked.ownerDocument.defaultView){selected=null;return renderSelection()}
 const s=selected.style,e=picked,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
 const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
 const label=media||selected.kind==='card'||selected.kind==='container'?kindLabel:role?role.label+' · '+role.name:(s?.label||kindLabel);
-const txt=(media?imageLabel(e):(e.innerText||e.textContent||e.getAttribute('aria-label')||e.tagName)).trim().replace(/\s+/g,' ').slice(0,100);
-host.innerHTML='<div class="crumb">'+esc(s?s.component.label+' / '+s.label:kindLabel)+(role?' / '+esc(role.label):'')+'</div><h2>'+esc(label)+'</h2><p>'+esc(role?.description||s?.description||'')+'</p><div class="selected-text">'+esc(txt)+'</div>';
+const imageCaption=media?imageLabel(e):null;
+host.innerHTML='<div class="crumb">'+esc(s?s.component.label+' / '+s.label:kindLabel)+(role?' / '+esc(role.label):'')+'</div><h2>'+esc(label)+'</h2><p>'+esc(role?.description||s?.description||'')+'</p>'+(imageCaption?'<p class="usage-note">'+esc(imageCaption)+'</p>':'');
 $('controls').hidden=false;$('open-style').hidden=!role;$('reset-style').hidden=!role&&!s;
 document.querySelectorAll('[data-target]').forEach(b=>(b.classList.toggle('active',b.dataset.target===target),b.setAttribute('aria-pressed',String(b.dataset.target===target))));
+dateTimeFields(e,fields);
 const layoutNode=selected.kind==='background'?e:layoutParent(e);
 if(layoutNode){const note=document.createElement('p');note.className='usage-note';note.textContent='Родитель: '+(containerStyle(layoutNode)?.component?.label||layoutNode.getAttribute('aria-label')||layoutNode.localName+(layoutNode.id?' #'+layoutNode.id:''));fields.append(note)}
 if(layoutNode&&(media||selected.kind==='container'||selected.kind==='card')){
@@ -456,17 +491,17 @@ if(media){
 if(selected.kind==='text'){
  const parts=e.ownerDocument.defaultView.getWeddingTextFragments?.(e)||[];
  if(parts.length){
-   const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>Текст</legend>';
+   const box=document.createElement('fieldset');box.className='group selected-copy-editor';box.innerHTML='<legend>Редактировать текст</legend>';
    const hint=document.createElement('p');hint.className='usage-note';
-   hint.textContent='Изменение только для этой надписи и языка ('+(parts[0].lang==='en'?'English':'русский')+'), на обоих экранах.';
+   hint.textContent='Текст меняется на обоих экранах. Язык: '+(parts[0].lang==='en'?'English':'русский')+'. Для публикации нажмите «Сохранить».';
    box.append(hint);
    for(const [i,part] of parts.entries()){
      const label=document.createElement('label'),caption=document.createElement('span'),field=document.createElement('textarea');
-     label.className='field wide';caption.textContent=parts.length===1?'Содержание':'Фрагмент '+(i+1);
+     label.className='field wide';caption.textContent=parts.length===1?'Текст на сайте':'Фрагмент текста '+(i+1);
      field.dataset.copyField=String(i);field.rows=parts.length===1?3:2;field.maxLength=1800;field.value=part.value;
      const update=edit=>{
        copyDraft={...copyDraft,[part.key]:edit};
-       applyAll();const shown=host.querySelector('.selected-text');if(shown)shown.textContent=(e.innerText||e.textContent).trim().slice(0,100);
+       applyAll();
        status('Текст изменён в предпросмотре. Сохраните изменения для публикации.');
      };
      field.oninput=()=>{
@@ -480,8 +515,29 @@ if(selected.kind==='text'){
      const reset=document.createElement('button');reset.type='button';reset.textContent=parts.length===1?'Вернуть исходный текст':'Вернуть фрагмент '+(i+1);
      reset.onclick=()=>{field.value=part.source;field.setCustomValidity('');update(null)};box.append(reset);
    }
-   fields.append(box);
+   fields.prepend(box);
+ }else{
+   const hint=document.createElement('p');hint.className='usage-note';hint.dataset.copyLocked='true';
+   hint.textContent='У этого элемента нет редактируемого текста. Служебные подписи и данные гостей здесь не меняются.';fields.prepend(hint);
  }
+}else if(selected.kind==='card'||selected.kind==='container'){
+ const readParts=e.ownerDocument.defaultView.getWeddingTextFragments;
+ const candidates=[];
+ if(readParts)for(const n of e.querySelectorAll('h1,h2,h3,h4,h5,h6,p,summary,a,li,[data-w-type]')){
+   if(n.parentElement.closest('h1,h2,h3,h4,h5,h6,p')||n.closest('form,nav')||!visible(n))continue;
+   const identified=identify(n);
+   if(identified?.kind==='text'&&identified.el===n&&readParts(n).length)candidates.push(n);
+   if(candidates.length===6)break;
+ }
+ const box=document.createElement('fieldset');box.className='group selected-copy-editor';box.innerHTML='<legend>Текст блока</legend>';
+ const hint=document.createElement('p');hint.className='usage-note';hint.textContent=candidates.length?'Выберите нужную надпись, чтобы изменить её отдельно.':'Нажмите на нужную надпись в предпросмотре, чтобы редактировать её отдельно.';box.append(hint);
+ for(const n of candidates){
+   const b=document.createElement('button');b.type='button';b.dataset.copyTarget='true';
+   b.textContent=(n.innerText||n.textContent).trim().replace(/\s+/g,' ').slice(0,65);
+   if(!b.textContent)continue;
+   b.onclick=()=>{const found=identify(n);if(found?.kind!=='text')return;pick(found,n.ownerDocument===frame('mobile').contentDocument?'mobile':'desktop');fields.querySelector('[data-copy-field]')?.focus();};box.append(b);
+ }
+ fields.prepend(box);
 }
 if(selected.headingKey){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
@@ -518,7 +574,7 @@ function renderCatalog(highlight=catalogHighlight){const q=$('search').value.toL
 const dateStyles=registry.dateTime?.variants;
 if(dateStyles){
  const panel=document.createElement('section');panel.className='component';panel.id='date-time-variants';
- panel.innerHTML='<h2>Дата и время</h2><p>Два общих варианта на всех экранах. Программа выделяет только выбранную вкладку; пояснения остаются обычным текстом.</p>';
+ panel.innerHTML='<h2>Дата и время</h2><p>Два общих варианта на всех экранах. Выберите дату или время в редакторе, чтобы изменить оформление общей роли. У вкладок меняется только выбранный день; пояснения остаются обычным текстом.</p>';
  for(const [id,preset] of Object.entries(dateStyles)){
   if(q&&!('дата время '+preset.label+' '+id).toLowerCase().includes(q))continue;
   const row=document.createElement('div');row.className='type-row';row.dataset.dateTimeVariant=id;
@@ -581,6 +637,7 @@ $('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalo
 $('save').onclick=async()=>{
  if(production&&liveState.typeFaceScope!=='shared'&&(Object.keys(weightDraft).length||Object.entries(changes).some(([id,ds])=>id.startsWith('type.')&&faceKeys.some(k=>fromBoth(ds,k)!==undefined)))){status('Сохранение общего шрифта ещё недоступно на сервере. Черновик сохранён.');return}
  if(!liveAvailable){status('Сохранение на сайте недоступно. Обновите редактор.');return}
+ if(Object.keys(dateTimeDraft).length&&production&&liveState.dateTimeScope!=='component'){status('Сохранение оформления дат ещё недоступно на сервере. Черновик сохранён.');return}
  if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens')||(Object.keys(spacingDraft).length&&liveState.spacingScope!=='component'))){status('Сохранение общих отступов ещё недоступно на сервере. Черновик сохранён; обновите редактор позже.');return}
  const btn=$('save');btn.disabled=true;
  try{
@@ -591,9 +648,9 @@ $('save').onclick=async()=>{
    if(auth.ok&&auth.headers.get('content-type')?.includes('application/json')){session=await auth.json();break}
   }
   if(!session?.csrf){window.open('/admin/','_blank','noopener');throw Error('Войдите в админку и повторите сохранение.')}
-  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft})});
+  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft,dateTimeVariants:dateTimeDraft})});
   const data=await result.json();if(!result.ok||!data.ok)throw Error(data.message||'Не удалось сохранить изменения');
-  changes={};weightDraft={};headingDraft={};copyDraft={};tokenDraft={};spacingDraft={};saveDraft();
+  changes={};weightDraft={};headingDraft={};copyDraft={};tokenDraft={};spacingDraft={};dateTimeDraft={};saveDraft();
   status('Изменения опубликованы на всём сайте.');
   location.reload();
  }catch(e){status(e.message);btn.disabled=false}
