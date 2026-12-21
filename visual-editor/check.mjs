@@ -112,7 +112,7 @@ try {
  console.log('GUIDE_SHARED_EDITOR_OK',JSON.stringify(guidePads));
  const body=await saveRequest();
  assert.equal(body.schema,3);
- assert.deepEqual(body.changes,{'type.h1':{mobile:{'line-height':'1.45'}},'space.section':{mobile:{value:newMobile+'px'}}});
+ assert.deepEqual(body.changes,{'type.h1':{mobile:{'line-height':'1.45'}},'space.section':{mobile:{value:newMobile+'px'}},'space.welcome-top':{mobile:{value:editedWelcome+'px'}}});
  console.log('REAL_SITE_GLOBAL_TYPOGRAPHY_INSPECTOR_OK');
  // Selecting the archived face applies real shared properties, not another font-family name.
  await p.click('#mode-system');
