@@ -82,14 +82,16 @@ function designMerge(array $state,array $patch,array $manifest): array {
     $typeProps=['font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
     $count=0;
     $dateBindings=[];
-    foreach($manifest['dateTime']['bindings']??[] as $binding)if(($binding['editable']??false)===true)$dateBindings[$binding['id']]=true;
+    foreach($manifest['dateTime']['bindings']??[] as $binding)if(($binding['editable']??false)===true)$dateBindings[$binding['id']]=$binding['variant'];
     $datePatch=$patch['dateTimeVariants']??[];
     if(!is_array($datePatch)||count($datePatch)>count($dateBindings))throw new \InvalidArgumentException('Invalid date and time variants');
     $state['dateTimeScope']='component';
     $state['dateTimeVariants']??=[];
     foreach($datePatch as $id=>$variant){
         if(!isset($dateBindings[$id])||!in_array($variant,['plain','spot'],true))throw new \InvalidArgumentException('Invalid shared date and time variant');
-        $state['dateTimeVariants'][$id]=$variant;
+        // A named reset drops the override so future system defaults inherit as usual.
+        if($variant===$dateBindings[$id])unset($state['dateTimeVariants'][$id]);
+        else $state['dateTimeVariants'][$id]=$variant;
         ++$count;
     }
     $state['spacingTokens']??=[];$state['spacingAssignments']??=[];$state['spacingScope']='component';$state['typeFamilyScope']='shared';

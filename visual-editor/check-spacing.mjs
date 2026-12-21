@@ -28,7 +28,12 @@ try{
     }
     const tokens={...saved.spacingTokens,...captured.spacingTokens};
     const css='@layer weddingLiveDesign{'+['desktop','mobile'].map((d,i)=>'@media('+(i?'max-width:700':'min-width:701')+'px){:root{'+Object.entries(tokens).map(([id,t])=>'--w-space-'+id+':'+t[d]+'px!important;').join('')+'}}').join('')+'}';
-    saved={...saved,revision:saved.revision+1,css,spacingTokens:tokens,spacingAssignments:all,dateTimeVariants:{...saved.dateTimeVariants,...captured.dateTimeVariants}};
+    const dateTimeVariants={...saved.dateTimeVariants};
+    const dateRules=JSON.parse(readFileSync(directory+'/components.json','utf8')).dateTime.bindings;
+    for(const [role,id] of Object.entries(captured.dateTimeVariants)){
+      if(dateRules.find(rule=>rule.id===role).variant===id)delete dateTimeVariants[role];else dateTimeVariants[role]=id;
+    }
+    saved={...saved,revision:saved.revision+1,css,spacingTokens:tokens,spacingAssignments:all,dateTimeVariants};
     return json({ok:true,state:saved});
   }
   if(['/', '/index.html','/program.html'].includes(u.pathname))return req.respond({status:200,contentType:'text/html',body:fixture});
@@ -182,6 +187,7 @@ try{
  assert.deepEqual(await paint('#active-day'),['plain','plain']);
  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();
  assert.deepEqual(captured.dateTimeVariants,{'schedule.card-date':'spot'});
+ assert.deepEqual(saved.dateTimeVariants,{'programme.selected-day':'plain'},'reset removes the persisted role override');
  assert.deepEqual(await paint('#date-a'),['spot','spot']);
  assert.deepEqual(await paint('#active-day'),['plain','plain']);
  console.log('DATE_TIME_PICKER_SHARED_ROLES_SAVE_RESET_AND_RELOAD_PASS');
