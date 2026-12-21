@@ -126,12 +126,15 @@ try{
   }
   await p.setViewport({width:1366,height:920,deviceScaleFactor:1});
   await open(p,'/editor/index.html','#mode-system');
+  // Do not change the page while the published bootstrap is still fetching
+  // design state and is about to set the initial home page itself.
+  await p.waitForFunction(()=>document.documentElement.dataset.editorReady==='true'&&['desktop','mobile'].every(id=>document.getElementById(id)?.contentDocument?.documentElement?.dataset.visualEditorReady==='true'));
   await p.select('#page','17');
   await p.waitForFunction(choices=>['desktop','mobile'].every(id=>{
     const f=document.getElementById(id),d=f?.contentDocument,w=f?.contentWindow;
     const date=d?.querySelector('.programme-description .pd-date'),clock=d?.querySelector('.pd-fact-clock');
     const active=d?.querySelector('.programme-tabs [aria-selected=true]');
-    return date&&clock&&active?.dataset.day==='17'&&[date,clock,active].every(e=>{const role=w.weddingDateTimeScope(e);return w.getComputedStyle(e).getPropertyValue('--w-date-time-variant').trim()===(choices[role.id]||role.defaultVariant)});
+    return date&&clock&&active?.dataset.day==='17'&&[date,clock,active].every(e=>{const role=w.weddingDateTimeScope?.(e);return role&&w.getComputedStyle(e).getPropertyValue('--w-date-time-variant').trim()===(choices[role.id]||role.defaultVariant)});
   }),{},deployedChoices);
   await p.click('#mode-system');
   await p.waitForSelector('#date-time-variants [data-date-time-variant=spot]',{visible:true});
