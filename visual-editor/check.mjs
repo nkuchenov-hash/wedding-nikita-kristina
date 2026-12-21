@@ -80,14 +80,19 @@ try {
  assert.deepEqual(await p.$$eval('.type-card[id^="style-"]',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
  // Both previews must actually use the section token. A draft must change real CSS,
  // not just the number displayed in the design-system inspector.
- const readSections=async d=>p.evaluate(d=>{const doc=document.getElementById(d).contentDocument;const token=doc.defaultView.getComputedStyle(doc.documentElement).getPropertyValue('--w-space-section').trim();return {token,paddings:[...doc.querySelectorAll('.welcome,.program,.rsvp')].map(e=>{const s=doc.defaultView.getComputedStyle(e);return [s.paddingTop,s.paddingBottom]})}},d);
- const verifySections=report=>assert.deepEqual(report.paddings,Array.from({length:3},()=>[report.token,report.token]));
+ const readSections=async d=>p.evaluate(d=>{const doc=document.getElementById(d).contentDocument;const css=doc.defaultView.getComputedStyle(doc.documentElement);const token=css.getPropertyValue('--w-space-section').trim(),welcome=css.getPropertyValue('--w-space-welcome-top').trim();return {token,welcome,paddings:[...doc.querySelectorAll('.welcome,.program,.rsvp')].map(e=>{const s=doc.defaultView.getComputedStyle(e);return [s.paddingTop,s.paddingBottom]})}},d);
+ const verifySections=report=>assert.deepEqual(report.paddings,[[report.welcome,report.token],[report.token,report.token],[report.token,report.token]]);
  const baseDesktop=await readSections('desktop'),baseMobile=await readSections('mobile');
  verifySections(baseDesktop);verifySections(baseMobile);
  assert.match(await p.$eval('#space-section [data-spacing-actual="mobile"]',e=>e.textContent),/Факт:/);
  const newMobile=baseMobile.token==='73px'?74:73;
  await p.$$eval('#space-section input[type=number]',(inputs,value)=>{inputs[1].value=String(value);inputs[1].dispatchEvent(new Event('input',{bubbles:true}))},newMobile);
  const updatedSection=await readSections('mobile');assert.equal(updatedSection.token,newMobile+'px');verifySections(updatedSection);
+ assert.equal(updatedSection.welcome,baseMobile.welcome,'changing normal section spacing must preserve the welcome top');
+ const editedWelcome=baseMobile.welcome==='29px'?30:29;
+ await p.$$eval('#space-welcome-top input[type=number]',(inputs,value)=>{inputs[1].value=String(value);inputs[1].dispatchEvent(new Event('input',{bubbles:true}))},editedWelcome);
+ const updatedWelcome=await readSections('mobile');
+ assert.equal(updatedWelcome.welcome,editedWelcome+'px');assert.equal(updatedWelcome.token,updatedSection.token);verifySections(updatedWelcome);
  assert.deepEqual(await readSections('desktop'),baseDesktop);
  assert.match(await p.$eval('#space-section [data-spacing-actual="mobile"]',e=>e.textContent),new RegExp('Факт: '+newMobile+'px'));
  console.log('REAL_SECTION_SPACING_EDITOR_OK',JSON.stringify({desktop:baseDesktop,mobile:baseMobile,draft:updatedSection}));
