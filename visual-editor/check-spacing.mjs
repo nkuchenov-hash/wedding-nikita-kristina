@@ -62,5 +62,16 @@ try{
  await page.click('#save');await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='2');
  assert.deepEqual(Object.values(captured.spacingAssignments),[{'padding-top':null}]);
  assert.deepEqual(await pair('#heading','padding-top'),standard);
- console.log('SPACING_CREATE_ASSIGN_BOTH_DEVICES_SAVE_RELOAD_RESET_PASS');
+ // Two elements share one token, so changing only the phone value must update
+ // both phone elements, neither desktop element, and no unrelated selector.
+ const pickSecond=()=>page.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('#second').click());
+ await pick();await page.select(select,custom);await pickSecond();await page.select(select,custom);
+ assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
+ assert.deepEqual(await pair('#second','padding-top'),['29px','17px']);
+ await page.click('#mode-system');
+ await page.$eval('#space-'+custom+' input',inputs=>{inputs[1].value='23';inputs[1].dispatchEvent(new Event('input',{bubbles:true}))});
+ assert.deepEqual(await pair('#heading','padding-top'),['29px','23px']);
+ assert.deepEqual(await pair('#second','padding-top'),['29px','23px']);
+ assert.deepEqual(await pair('#first','padding-top'),other);
+ console.log('SPACING_CREATE_ASSIGN_BOTH_DEVICES_SAVE_RELOAD_RESET_AND_PROPAGATE_PASS');
 }finally{await browser.close()}
