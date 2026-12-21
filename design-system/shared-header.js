@@ -89,7 +89,7 @@
    html.programme-view body .pd-sitebar{height:var(--w-header-height)}
  }
  `;
- style.textContent+="\n /* The programme uses the very same header DOM and layout as the homepage. */\n html body .wedding-site-header nav.nav a[aria-current=\"page\"]{background:#657c44!important;border-radius:999px}\n html.programme-view body .hero::before{display:none!important;content:none!important}\n @media(max-width:700px){\n   html.programme-view body:has(.programme-sticky:not([hidden])) .wedding-site-header{visibility:hidden!important;pointer-events:none!important}\n }\n";
+ style.textContent+="\n /* The programme uses the very same header DOM and layout as the homepage. */\n html body .wedding-site-header nav.nav a[aria-current=\"page\"]{background:#657c44!important;border-radius:999px}\n html.programme-view body .hero::before{display:none!important;content:none!important}\n";
  document.head.append(style);
 
  const existing=hero?.querySelector('nav.nav'),existingLanguage=hero?.querySelector('.mvp-language'),existingMenu=hero?.querySelector('button.menu');
@@ -112,7 +112,6 @@
  new MutationObserver(localizeHeader).observe(root,{attributes:true,attributeFilter:['lang']});
  const menuIcon='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7h18M3 12h18M9 17h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
  menu.innerHTML=menuIcon;
- const stickyMenu=document.querySelector('.pd-sticky-menu');if(stickyMenu)stickyMenu.innerHTML=menuIcon;
  const controls=document.createElement('style');controls.textContent=`
  /* Equal-size language segments and a matching, optically centered menu control. */
  html body .wedding-site-header .mvp-language,
@@ -136,22 +135,20 @@
  html body .wedding-site-header .mvp-language button[aria-pressed=true],
  html body #mobile-wedding-menu .mwm-languages button[aria-pressed=true]{background:#faf4e5!important;color:#30442e!important}
  @media(max-width:700px){
-   html body .wedding-site-header button.menu,
-   html body .programme-sticky button.pd-sticky-menu{
+   html body .wedding-site-header button.menu{
      box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:none!important;
      width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
      padding:0!important;border:1px solid #fff9ed80!important;border-radius:50%!important;
      background:transparent!important;color:inherit!important;box-shadow:none!important;
    }
-   html body .wedding-site-header button.menu::before,html body .wedding-site-header button.menu::after,
-   html body .programme-sticky button.pd-sticky-menu::before,html body .programme-sticky button.pd-sticky-menu::after{
+   html body .wedding-site-header button.menu::before,html body .wedding-site-header button.menu::after{
      content:none!important;display:none!important;
    }
-   html body .wedding-site-header button.menu svg,html body .programme-sticky button.pd-sticky-menu svg{
+   html body .wedding-site-header button.menu svg{
      display:block!important;width:24px!important;height:24px!important;margin:0!important;fill:none!important;
      transform:none!important;stroke:currentColor!important;
    }
-   html body .wedding-site-header button.menu svg path,html body .programme-sticky button.pd-sticky-menu svg path{
+   html body .wedding-site-header button.menu svg path{
      fill:none!important;stroke:currentColor!important;stroke-width:1.6!important;stroke-linecap:round!important;
    }
    html body .wedding-site-header .wedding-site-brand{overflow-wrap:normal;line-height:1.15!important}

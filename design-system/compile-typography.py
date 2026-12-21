@@ -81,7 +81,7 @@ for mark in date_time['bindings']:
         plain_selectors=[s+choice for s in mark_selectors]
         css+=','.join(plain_selectors)+'{--w-date-time-variant:plain;}\n'
         if layout=='tab':
-            css+=','.join(plain_selectors)+'{background:transparent!important;border-color:transparent!important;text-decoration:underline!important;text-underline-offset:.2em;color:var(--w-ui-header-ink)!important;}\n'
+            css+=','.join(plain_selectors)+'{background:transparent!important;border-color:transparent!important;text-decoration:underline!important;text-underline-offset:.2em;color:var(--w-date-time-tab-ink,var(--w-ui-header-ink))!important;}\n'
             css+=','.join(s+'::before' for s in plain_selectors)+'{content:none!important;}\n'
         override=':not('+choice+')' if mark['variant']=='spot' else '[data-w-date-time-choice=spot]'
         mark_selectors=[s+override for s in mark_selectors]

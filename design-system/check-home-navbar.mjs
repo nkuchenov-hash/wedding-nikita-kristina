@@ -105,6 +105,20 @@ try{
         }
       }
     }
+    const topBar=async()=>await p.$eval('.wedding-site-header',h=>{
+      const r=h.getBoundingClientRect(),brand=h.querySelector('.wedding-site-brand'),menu=h.querySelector('button.menu'),language=h.querySelector('.mvp-language');
+      const boxes=[brand,language,menu].map(x=>x.getBoundingClientRect());
+      const m=boxes[2],hit=document.elementFromPoint(m.left+m.width/2,m.top+m.height/2);
+      return {headTop:r.top,headHeight:r.height,shown:getComputedStyle(h).visibility==='visible'&&menu.contains(hit),
+        order:boxes[0].right<=boxes[1].left+1&&boxes[1].right<=boxes[2].left+1,menuWidth:m.width,menuHeight:m.height,
+        languages:[...language.querySelectorAll('button')].map(b=>b.dataset.lang)};
+    });
+    let sharedTopBar;
+    await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});
+    await p.waitForSelector('.wedding-site-header button.menu',{visible:true});
+    sharedTopBar=await topBar();
+    assert.ok(sharedTopBar.shown&&sharedTopBar.order);
+    assert.deepEqual(sharedTopBar.languages,['ru','en']);
     for(const [route,active] of other){
       await p.goto(base+route,{waitUntil:'domcontentloaded'});
       await p.waitForSelector('.wedding-bottom-nav a[aria-current="page"]',{visible:true,timeout:30000});
@@ -114,6 +128,8 @@ try{
         display:getComputedStyle(bar).display
       }));
       assert.deepEqual(result,{links:['index.html','program.html','photos.html','guests.html','petersburg-guide.html'],active,display:'grid'},width+' '+route);
+      await p.waitForSelector('.wedding-site-header button.menu',{visible:true});
+      const before=await topBar();assert.deepEqual(before,sharedTopBar,'shared top controls on '+route);
       if(active===1){
         await p.waitForSelector('.pd-main-title');
         const programme=await p.evaluate(()=>({
@@ -123,6 +139,19 @@ try{
           brand:!!document.querySelector('.wedding-site-header .wedding-site-brand')?.getClientRects().length
         }));
         assert.deepEqual(programme,{crossedBlock:false,tabs:4,title:true,brand:true});
+        await p.evaluate(()=>{const e=document.querySelector('.hero');window.scrollTo({top:e.getBoundingClientRect().bottom+scrollY+180,behavior:'instant'})});
+        await p.waitForSelector('.programme-sticky .pd-sticky-tabs',{visible:true});
+        assert.deepEqual(await topBar(),before,'top menu and RU/EN stay interactive after sticky programmes');
+        const row=await p.evaluate(()=>{
+          const h=document.querySelector('.wedding-site-header'),s=document.querySelector('.programme-sticky'),a=s.querySelector('[aria-pressed=true]');
+          return {offset:s.getBoundingClientRect().top-h.getBoundingClientRect().bottom,height:s.offsetHeight,count:s.querySelectorAll('.pd-sticky-tabs button').length,
+            active:a?.dataset.day,menu:s.querySelectorAll('.pd-sticky-menu,.pd-sticky-nav').length,topTitle:getComputedStyle(s.querySelector('.pd-sticky-green')).display,
+            primaryInert:document.querySelector('.hero .programme-tabs').inert,extraFade:getComputedStyle(s,'::after').display};
+        });
+        assert.ok(Math.abs(row.offset)<=1&&row.height<=62&&row.count===4&&row.active&&row.menu===0&&row.topTitle==='none'&&row.primaryInert&&row.extraFade==='none',JSON.stringify(row));
+        if(screenshots&&width===390&&route==='/program.html?day=19&lang=en')await p.screenshot({path:join(screenshots,'programme-sticky-shared-header.png')});
+        await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+        await p.waitForFunction(()=>document.querySelector('.programme-sticky').hidden&&!document.querySelector('.hero .programme-tabs').inert);
       }
     }
     console.log('HOME_DOCK_AFTER_COVER_AND_OTHER_ROUTES_RETAINED',width,height);
