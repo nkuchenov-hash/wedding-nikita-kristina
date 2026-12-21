@@ -1,0 +1,61 @@
+name: Restore isolated October guest preview
+on:
+  push:
+    paths: ['.github/workflows/archive-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: db6873ff338364be77e6eb8e2dddc67d4b1adde5
+      - name: Stage historical public frontend
+        run: |
+          mkdir -p _archive/src _archive/public/photos
+          cp index.html _archive/
+          cp src/app.js src/data.js src/styles.css src/editorial.js src/editorial.css src/replica.js src/replica.css _archive/src/
+          cp public/mark.svg _archive/public/
+          node --check _archive/src/app.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('_archive/index.html')
+          s=p.read_text()
+          p.write_text(s.replace('<head>', '<head><meta name="robots" content="noindex,nofollow">',1))
+          PY
+      - name: Restore original reference photos
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re,subprocess
+          from pathlib import Path
+          s=Path('.github/workflows/pages.yml').read_text()
+          for name,url in re.findall(r"fetch_photo (\w+) '([^']+)'",s):
+              subprocess.run(['curl','-fLsS','--retry','2','--max-time','45','-o',f'_archive/public/photos/{name}.jpg',url],check=False)
+          p=Path('_archive/public/photos/lake.jpg')
+          if p.exists(): Path('_archive/public/photos/bridge.jpg').write_bytes(p.read_bytes())
+          PY
+      - name: Publish isolated archive only
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          [[ "$DESTINATION" == /var/www/* ]]
+          PORT=${PORT:-22}
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/archive_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/archive_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/archive_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mkdir -p '$DESTINATION/archive-preview'"
+          rsync --archive --no-perms --omit-dir-times --rsh "ssh $SSH_OPTS" _archive/ "$USERNAME@$HOST:$DESTINATION/archive-preview/"
+          curl -fsSL --retry 3 https://nikitakristina.ru/archive-preview/ -o /tmp/archive.html
+          cmp /tmp/archive.html _archive/index.html
