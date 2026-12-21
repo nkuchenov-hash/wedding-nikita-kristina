@@ -283,6 +283,7 @@ try {
  await hit('desktop','.guide-card img',/Изображение/);
  await p.$eval('#inspector-select-image-block',e=>e.click());
  assert.equal(await p.evaluate(()=>document.getElementById('desktop').contentDocument.querySelector('.guide-card figure').hasAttribute('data-editor-selected')),true);
+ await p.click('[data-spacing-side="margin-top"]');
  assert.match(await p.$eval('[data-spacing-role="none"]',e=>e.textContent),/Общий токен/);
  await p.$eval('[data-spacing-role="none"]',e=>e.click());
  assert.equal(await p.$eval('#system-view',e=>e.hidden),false);
@@ -301,7 +302,7 @@ try {
  const standard=await measure('.welcome h2','padding-top');
  const unrelated=await measure('.program>h2','padding-top');
  const input='[data-spacing-property="padding-top"]';
- await click('mobile','.welcome h2');await p.select(input,custom);
+ await click('mobile','.welcome h2');await p.click('[data-spacing-side="padding-top"]');await p.select(input,custom);
  assert.deepEqual(await measure('.welcome h2','padding-top'),['29px','17px']);
  assert.deepEqual(await measure('.program>h2','padding-top'),unrelated);
  assert.match(await p.$eval('[data-layout-measure="padding-top"]',e=>e.textContent),/ПК: 29px · Телефон: 17px/);
@@ -310,7 +311,7 @@ try {
  assert.equal(post.spacingTokens[custom].desktop,29);assert.equal(post.spacingTokens[custom].mobile,17);
  await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome h2');
  assert.deepEqual(await measure('.welcome h2','padding-top'),['29px','17px']);
- await click('desktop','.welcome h2');await p.select(input,'');
+ await click('desktop','.welcome h2');await p.click('[data-spacing-side="padding-top"]');await p.select(input,'');
  assert.deepEqual(await measure('.welcome h2','padding-top'),standard);
  // Verify fresh browsers consume a saved revision without relying on editor localStorage.
  published={revision:2,changes:{},headingRoles:{},textContent:{},spacingTokens:post.spacingTokens,spacingAssignments:post.spacingAssignments,css:'@layer weddingLiveDesign{@media(min-width:701px){:root{--w-space-'+custom+':29px!important}}@media(max-width:700px){:root{--w-space-'+custom+':17px!important}}}'};
@@ -319,7 +320,7 @@ try {
   await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument.documentElement.dataset.wDesignRevision==='2'));
   assert.deepEqual(await measure('.welcome h2','padding-top'),['29px','17px']);
   assert.deepEqual(await measure('.program>h2','padding-top'),unrelated);
-  await click('desktop','.welcome h2');await p.select(input,'');
+  await click('desktop','.welcome h2');await p.click('[data-spacing-side="padding-top"]');await p.select(input,'');
   assert.deepEqual(await measure('.welcome h2','padding-top'),standard);
   const reset=await saveRequest();assert.equal(reset.spacingAssignments[id]['padding-top'],null);
  }

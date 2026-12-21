@@ -5,7 +5,7 @@ import {existsSync, readFileSync} from 'node:fs';
 const directory=process.env.QA_SITE;
 const canonical='https://nikitakristina.ru';
 const browser=await puppeteer.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--disable-dev-shm-usage']});
-const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section><h2 data-type=h1>Другой раздел</h2></section></main></body></html>';
+const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 data-type=h1>Другой раздел</h2></section></main></body></html>';
 const mime={html:'text/html',css:'text/css',js:'application/javascript',txt:'text/plain'};
 let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},css:''};
 let captured=null;
@@ -41,6 +41,8 @@ try{
  const pair=(q,p)=>page.evaluate(({q,p})=>['desktop','mobile'].map(d=>{const f=document.getElementById(d);return f.contentWindow.getComputedStyle(f.contentDocument.querySelector(q)).getPropertyValue(p)}),{q,p});
  await page.goto(canonical+'/editor/index.html',{waitUntil:'domcontentloaded'});await ready();
  const select='[data-spacing-property="padding-top"]';
+ const side='[data-spacing-side="padding-top"]';
+ const openSide=async()=>{await page.waitForSelector(side,{visible:true});await page.click(side);await page.waitForSelector(select,{visible:true})};
  await page.click('#mode-system');
  await page.$eval('.spacing-token-form',form=>{
    for(const [k,v] of Object.entries({label:'Новый общий',description:'Изолированный тест',desktop:'29',mobile:'17'}))form.elements.namedItem(k).value=v;
@@ -51,13 +53,33 @@ try{
  const pick=()=>page.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('#heading').click());
  const standard=await pair('#heading','padding-top');
  const other=await pair('#second','padding-top');
- await pick();await page.select(select,custom);
+ await pick();
+ const geometry=await page.$eval('#inspector-layout-measurements',box=>{
+   const rect=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom}};
+   const outer=rect(box.querySelector('.box-model-frame.outside')),inner=rect(box.querySelector('.box-model-frame.inside'));
+   const fields=[...document.querySelectorAll('#fields legend')].map(e=>e.textContent);
+   return {contains:outer.left<inner.left&&outer.right>inner.right&&outer.top<inner.top&&outer.bottom>inner.bottom,
+     outside:box.querySelectorAll('.box-model-frame.outside > button').length,inside:box.querySelectorAll('.box-model-frame.inside > button').length,
+     fields,placeholder:/по умолчанию/i.test(document.getElementById('fields').innerText)};
+ });
+ assert.deepEqual([geometry.contains,geometry.outside,geometry.inside,geometry.placeholder],[true,4,4,false]);
+ assert.ok(geometry.fields.indexOf('Текст')<geometry.fields.indexOf('Отступы элемента')&&geometry.fields.includes('Текст'));
+ const mobileActual=standard[1],desktopActual=standard[0];
+ assert.equal(await page.$eval(side,e=>e.querySelector('span').textContent),mobileActual);
+ await page.click('[data-target="desktop"]');
+ assert.equal(await page.$eval(side,e=>e.querySelector('span').textContent),desktopActual);
+ await page.focus(side);await page.keyboard.press('Enter');await page.waitForSelector(select,{visible:true});
+ assert.equal(await page.$eval(select,e=>e===document.activeElement),true);
+ assert.match(await page.$eval(select,e=>e.options[0].textContent),/Система.*ПК: .*Телефон:/);
+ await page.select(select,custom);
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
  assert.deepEqual(await pair('#second','padding-top'),other);
  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='1');
  assert.deepEqual(Object.values(captured.spacingAssignments),[{'padding-top':custom}]);
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
- await pick();await page.select(select,'');
+ await pick();await openSide();
+ assert.ok((await page.$eval(select,e=>e.options[0].textContent)).includes('ПК: '+standard[0]+' · Телефон: '+standard[1]));
+ await page.select(select,'');
  assert.deepEqual(await pair('#heading','padding-top'),standard);
  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='2');
  assert.deepEqual(Object.values(captured.spacingAssignments),[{'padding-top':null}]);
@@ -65,7 +87,9 @@ try{
  // Two elements share one token, so changing only the phone value must update
  // both phone elements, neither desktop element, and no unrelated selector.
  const pickSecond=()=>page.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('#second').click());
- await pick();await page.select(select,custom);await pickSecond();await page.select(select,custom);
+ await pick();await openSide();await page.select(select,custom);
+ await pickSecond();await openSide();await page.select(select,custom);
+ for(const gap of ['row-gap','column-gap'])assert.equal(await page.$eval('.box-model-gaps [data-spacing-side="'+gap+'"]',b=>b.disabled),false);
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
  assert.deepEqual(await pair('#second','padding-top'),['29px','17px']);
  await page.click('#mode-system');
@@ -73,5 +97,5 @@ try{
  assert.deepEqual(await pair('#heading','padding-top'),['29px','23px']);
  assert.deepEqual(await pair('#second','padding-top'),['29px','23px']);
  assert.deepEqual(await pair('#first','padding-top'),other);
- console.log('SPACING_CREATE_ASSIGN_BOTH_DEVICES_SAVE_RELOAD_RESET_AND_PROPAGATE_PASS');
+ console.log('SPACING_BOX_PHYSICAL_KEYBOARD_COMPUTED_VALUES_AFTER_TEXT_AND_ADAPTIVE_PERSISTENCE_PASS');
 }finally{await browser.close()}

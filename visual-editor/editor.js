@@ -38,7 +38,7 @@ try{
 }catch{}
 const sizes={desktop:[1366,860],mobile:[390,844]};
 const loaded=new WeakSet(), selectedSamples={}, unmatchedSamples={};
-let page='home',view='both',selected=null,target='desktop',changes={},mode='edit',catalogHighlight=null;
+let page='home',view='both',selected=null,target='desktop',changes={},mode='edit',catalogHighlight=null,spacingSide=null;
 const key='wedding-visual-editor-draft-v2';
 const headingDraftKey='wedding-visual-heading-draft-v1';
 let headingDraft={};
@@ -172,7 +172,7 @@ setInterval(()=>{for(const d of devs)try{const f=frame(d),doc=f.contentDocument;
 function load(p){page=p;$('page').value=p;selected?.el?.removeAttribute('data-editor-selected');selected=null;renderSelection();for(const d of devs)frame(d).src=url(p).href}
 window.showWeddingPage=(path,day,hash)=>{const file=new URL(path,location.href).pathname.split('/').pop();load(discovered.some(x=>x.file===file&&!['index.html','program.html','day-17.html'].includes(file))?file:path.includes('program')?(day||'20'):hash?.includes('rsvp')?'rsvp':'home')};
 window.syncWeddingDay=(day,source)=>{if(page===day)return;if(selected?.el?.closest('#programme-panel')){selected.el.removeAttribute('data-editor-selected');selected=null;renderSelection()}page=day;$('page').value=day;for(const d of devs){const w=frame(d).contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}};
-function pick(found,d){selected?.el?.removeAttribute('data-editor-selected');selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
+function pick(found,d){selected?.el?.removeAttribute('data-editor-selected');spacingSide=null;selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
 function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card'||selected.kind==='container')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
 const typography=[['font-family','Шрифт','font'],['font-size','Размер, px','px'],['font-weight','Насыщенность','weight'],['font-style','Начертание','style'],['line-height','Межстрочный, %','line'],['letter-spacing','Межбуквенный, em','em']];
 const layout=[['color','Цвет текста','color'],['text-align','Выравнивание','align'],['max-width','Макс. ширина','max'],['background-color','Фон','color'],['border-radius','Скругление','px0'],['opacity','Прозрачность, %','opacity']];
@@ -231,34 +231,83 @@ function editSpacingToken(id){
  requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}));
 }
 function layoutMeasurements(e,fields){
-
  const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);
  const box=document.createElement('fieldset');box.className='group';box.id='inspector-layout-measurements';
- box.innerHTML='<legend>Отступы элемента</legend><p class="usage-note">Назначение общее для двух экранов. Ниже — фактические значения браузера, без учёта масштаба предпросмотра.</p>';
+ box.innerHTML='<legend>Отступы элемента</legend><p class="usage-note">Нажмите на сторону прямоугольника. Значение на схеме — для выбранного экрана; назначение действует на обоих.</p>';
  const nodes=Object.fromEntries(devs.map(d=>[d,nodeForDevice(e,d,key)]));
  const css=e.ownerDocument.defaultView.getComputedStyle(e);
- for(const [prop,label] of spacingFields){
-  const gap=prop.endsWith('gap');
-  if(gap&&!/(grid|flex)/.test(css.display)&&!devs.some(d=>nodes[d]&&/(grid|flex)/.test(nodes[d].ownerDocument.defaultView.getComputedStyle(nodes[d]).display)))continue;
-  const row=document.createElement('div');row.className='spacing-field';
-  const field=document.createElement('label');field.className='field';
-  const caption=document.createElement('span');caption.textContent=label;
-  const select=document.createElement('select');select.dataset.spacingProperty=prop;
-  const standard=css.getPropertyValue('--w-bound-'+prop).trim();
-  select.add(new Option(standard&&spacingById[standard]?'По системе · '+spacingById[standard].label:'По умолчанию',''));
-  for(const t of spacingRoles)select.add(new Option(t.label+' · '+expectedSpacing(t.id,'desktop')+' / '+expectedSpacing(t.id,'mobile'),t.id));
-  const assigned=key?currentSpace(key,prop):null;
-  select.value=assigned||'';select.disabled=!key;
-  select.onchange=()=>editSpaceAssignment(key,prop,select.value||null);
-  const measured=document.createElement('span');measured.className='usage-note';measured.dataset.layoutMeasure=prop;
-  measured.textContent=devs.map(d=>(d==='desktop'?'ПК: ':'Телефон: ')+(nodes[d]?measuredSpacing(nodes[d],prop):'—')).join(' · ');
-  field.append(caption,select,measured);row.append(field);
-  const token=assigned||standard;
-  if(spacingById[token]){const link=document.createElement('button');link.type='button';link.textContent='Общий токен';link.dataset.spacingRole=token;link.onclick=()=>editSpacingToken(token);row.append(link)}
-  box.append(row);
+ const labels=Object.fromEntries(spacingFields);
+ const showGap=devs.some(d=>nodes[d]&&/(grid|flex)/.test(nodes[d].ownerDocument.defaultView.getComputedStyle(nodes[d]).display))||/(grid|flex)/.test(css.display);
+ const active=spacingSide&&spacingSide.key===key&&(showGap||!spacingSide.prop.endsWith('gap'))?spacingSide.prop:null;
+ const prefix={desktop:'ПК: ',mobile:'Телефон: '};
+ const read=(node,prop)=>node?measuredSpacing(node,prop):'не отображается';
+ const describe=a=>devs.map(d=>prefix[d]+a[d]).join(' · ');
+ const labelSide=(prop)=>labels[prop];
+ const outer=document.createElement('div'),inner=document.createElement('div');
+ for(const [frame,style,caption] of [[outer,'outside','Внешние отступы'],[inner,'inside','Внутренние отступы']]){
+   frame.className='box-model-frame '+style;frame.setAttribute('role','group');frame.setAttribute('aria-label',caption);
+ }
+ const legend=document.createElement('div');legend.className='box-model-key';
+ for(const [className,title] of [['outside','Снаружи'],['inside','Внутри']]){
+   const label=document.createElement('span');label.className=className;label.textContent=title;legend.append(label);
+ }
+ box.append(legend);
+ function side(prop){
+   const b=document.createElement('button');b.type='button';b.className='box-model-side';b.dataset.spacingSide=prop;
+   const val=Object.fromEntries(devs.map(d=>[d,read(nodes[d],prop)]));
+   const span=document.createElement('span');
+   span.textContent=nodes[target]?val[target]:'—';b.append(span);
+   const full=document.createElement('span');full.className='box-model-a11y';full.dataset.layoutMeasure=prop;full.textContent=describe(val);b.append(full);
+   b.setAttribute('aria-label',labelSide(prop)+'; '+describe(val));
+   b.setAttribute('aria-controls','spacing-token-editor');
+   b.setAttribute('aria-expanded',String(active===prop));b.disabled=!key;
+   b.onclick=()=>{spacingSide={key,prop};renderSelection();document.querySelector('[data-spacing-property="'+prop+'"]')?.focus()};
+   return b;
+ }
+ for(const name of ['top','right','bottom','left']){
+   const m=side('margin-'+name),p=side('padding-'+name);m.style.gridArea=name;p.style.gridArea=name;outer.append(m);inner.append(p);
+ }
+ const center=document.createElement('span');center.className='box-model-element';center.textContent='Блок';inner.append(center);
+ outer.append(inner);box.append(outer);
+ if(showGap){
+   const gaps=document.createElement('div');gaps.className='box-model-gaps';
+   for(const prop of ['row-gap','column-gap']){
+     const field=document.createElement('div');field.className='box-model-gap';
+     const caption=document.createElement('span');caption.textContent=labelSide(prop);field.append(caption,side(prop));gaps.append(field);
+   }
+   box.append(gaps);
+ }
+ const editor=document.createElement('div');editor.id='spacing-token-editor';editor.className='spacing-token-editor';editor.hidden=!active;box.append(editor);
+ if(active){
+   const standard=knownSpacingId(css.getPropertyValue('--w-bound-'+active).trim());
+   const use=key?currentSpace(key,active):null;
+   const liveValues=Object.fromEntries(devs.map(d=>[d,read(nodes[d],active)]));
+   function systemValue(node){
+     if(!node)return 'не отображается';
+     const attr='data-w-space-'+active,assignment=node.getAttribute(attr);
+     if(assignment===null)return read(node,active);
+     // Measure the actual CSS cascade without this side’s assignment. Do not
+     // reset any other side or publish anything; restore within the same task.
+     node.removeAttribute(attr);
+     try{return read(node,active)}finally{node.setAttribute(attr,assignment)}
+   }
+   const system=Object.fromEntries(devs.map(d=>[d,systemValue(nodes[d])]));
+   const field=document.createElement('label');field.className='field';
+   const cap=document.createElement('span');cap.textContent=labelSide(active);
+   const select=document.createElement('select');select.dataset.spacingProperty=active;
+   select.add(new Option('Система'+(standard?' · '+spacingById[standard].label:'')+' · '+describe(system),''));
+   for(const t of spacingRoles)select.add(new Option(t.label+' · '+expectedSpacing(t.id,'desktop')+' / '+expectedSpacing(t.id,'mobile'),t.id));
+   select.value=use||'';select.disabled=!key;
+   select.onchange=()=>{editSpaceAssignment(key,active,select.value||null);document.querySelector('[data-spacing-property="'+active+'"]')?.focus()};
+   select.onkeydown=ev=>{if(ev.key==='Escape'){ev.preventDefault();spacingSide=null;renderSelection();document.querySelector('[data-spacing-side="'+active+'"]')?.focus()}};
+   const actual=document.createElement('p');actual.className='usage-note';actual.textContent=describe(liveValues);
+   field.append(cap,select,actual);editor.append(field);
+   const token=use||standard;
+   if(spacingById[token]){const link=document.createElement('button');link.type='button';link.textContent='Общий токен';link.dataset.spacingRole=token;link.onclick=()=>editSpacingToken(token);editor.append(link)}
  }
  fields.append(box);
 }
+function knownSpacingId(key){return Object.hasOwn(spacingById,key)?key:null}
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
 const s=selected.style,e=matchTarget()||selected.el,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
 const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
@@ -274,7 +323,6 @@ if(layoutNode&&(media||selected.kind==='container'||selected.kind==='card')){
  parentButton.textContent=media?'Выбрать блок изображения':'Выбрать внешний блок';
  parentButton.onclick=()=>pick(!media&&layoutNode.matches(cardSelector)?cardSelection(layoutNode):blockSelection(layoutNode,media),target);fields.append(parentButton);
 }
-layoutMeasurements(e,fields);
 const enclosingCard=cardFor(e);
 if(enclosingCard&&selected.kind!=='card'){
  const button=document.createElement('button');button.type='button';button.id='inspector-select-card';button.textContent='Выбрать карточку';button.onclick=()=>pick(cardSelection(enclosingCard),target);fields.append(button);
@@ -318,11 +366,13 @@ if(selected.kind==='text'){
    fields.append(box);
  }
 }
+layoutMeasurements(e,fields);
 if(selected.headingKey){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent='Стиль элемента';select.id='heading-role-select';
  const headingKey=selected.headingKey;
- select.add(new Option('По умолчанию',''));
+ const declared=roleById[e.dataset.wHeadingDefault];
+ select.add(new Option(declared?'Система · '+declared.label+' · '+declared.name:'Стиль в разметке · '+(role?.label||e.localName),''));
  for(const t of roles.filter(t=>t.id!=='h0'))select.add(new Option(t.label+' · '+t.name,t.id));
  select.value=(Object.hasOwn(headingDraft,headingKey)?headingDraft[headingKey]:savedHeadings[headingKey])||'';
  select.onchange=()=>{
