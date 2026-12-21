@@ -1521,11 +1521,13 @@ jobs:
                 assert.equal(await p.$eval('.pd-sticky-tabs [aria-pressed=true]',e=>e.dataset.day),day);
                 assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.pd-sticky-tabs button,.pd-sticky-kicker,.pd-sticky-day')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=16&&e.getBoundingClientRect().right<=innerWidth)),'sticky typography minimum');
                 if(name==='mobile'){
-                await p.click('.pd-sticky-menu');
-                assert.equal(await p.$eval('.pd-sticky-nav',e=>e.hidden),false);
-                assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.pd-sticky-nav a')].map(a=>a.textContent)),['Главная','Программа','Ответить','Гид (EN)']);
+                await p.click('.wedding-site-header button.menu');
+                await p.waitForSelector('#mobile-wedding-menu[open]',{visible:true});
+                assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#mobile-wedding-menu .mwm-link')].map(a=>a.firstElementChild.textContent.trim())),['Главная','Программа','Ответить','Гид (EN)']);
+                assert.equal(await p.$eval('.wedding-site-header button.menu',e=>e.getAttribute('aria-expanded')),'true');
                 await p.keyboard.press('Escape');
-                assert.equal(await p.$eval('.pd-sticky-nav',e=>e.hidden),true);
+                await p.waitForFunction(()=>!document.querySelector('#mobile-wedding-menu').open);
+                assert.ok(await p.$eval('.wedding-site-header button.menu',e=>e===document.activeElement&&e.getAttribute('aria-expanded')==='false'),'dismissal returns focus to the actual shared hamburger');
                 }else{assert.ok(await p.$eval('.wedding-site-header',e=>getComputedStyle(e).position==='fixed'&&Math.abs(e.getBoundingClientRect().top)<1&&getComputedStyle(e).backgroundColor==='rgba(38, 53, 17, 0.65)'));}
                 assert.equal(await p.$eval('.pd-main-title',e=>getComputedStyle(e,'::after').display),'none');
                 assert.ok(await p.evaluate(()=>{const s=document.querySelector('.programme-sticky'),g=s.querySelector('.pd-sticky-green'),c=s.querySelector('.pd-sticky-content').getBoundingClientRect(),h=document.querySelector('.wedding-site-header'),r=s.getBoundingClientRect(),hr=h.getBoundingClientRect();return innerWidth>700?c.right<=s.querySelector('.pd-sticky-tabs').getBoundingClientRect().left+1:getComputedStyle(g).display==='none'&&!s.querySelector('.pd-sticky-nav,.pd-sticky-menu')&&Math.abs(r.top-hr.bottom)<=1&&getComputedStyle(h).visibility==='visible'&&getComputedStyle(h.querySelector('button.menu')).visibility==='visible'&&r.height<=62}),'shared header stays visible above the compact dates-only row');
