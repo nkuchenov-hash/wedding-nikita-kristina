@@ -54,12 +54,12 @@ try{
  await pick();await page.select(select,custom);
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
  assert.deepEqual(await pair('#second','padding-top'),other);
- await page.click('#save');await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='1');
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='1');
  assert.deepEqual(Object.values(captured.spacingAssignments),[{'padding-top':custom}]);
  assert.deepEqual(await pair('#heading','padding-top'),['29px','17px']);
  await pick();await page.select(select,'');
  assert.deepEqual(await pair('#heading','padding-top'),standard);
- await page.click('#save');await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='2');
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();await page.waitForFunction(()=>document.getElementById('mobile')?.contentDocument?.documentElement?.dataset.wDesignRevision==='2');
  assert.deepEqual(Object.values(captured.spacingAssignments),[{'padding-top':null}]);
  assert.deepEqual(await pair('#heading','padding-top'),standard);
  // Two elements share one token, so changing only the phone value must update
