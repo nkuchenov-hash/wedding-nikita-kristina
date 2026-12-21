@@ -667,7 +667,10 @@
         "letter-spacing": "0.015em"
       },
       "mobile": {
-        "font-size": "44px"
+        "font-size": "44px",
+        "font-style": "italic",
+        "letter-spacing": "-0.02em",
+        "line-height": "1.041"
       },
       "name": "Заголовок раздела"
     },
@@ -708,8 +711,8 @@
       },
       "desktop": {
         "font-size": "30px",
-        "font-family": "\"Literata\",serif",
-        "font-style": "normal",
+        "font-family": "\"PT Serif\",serif",
+        "font-style": "italic",
         "font-weight": "500",
         "line-height": "1.5"
       },
@@ -1459,6 +1462,8 @@
     "index.html~all~id-guest-rsvp.div1.div1.h31": "h2",
     "index.html~all~id-locations.div2.div2.h21": "h1",
     "index.html~all~id-guest-rsvp-heading": "h1",
-    "index.html~all~id-program.h21": "h1"
+    "index.html~all~id-program.h21": "h1",
+    "program.html~17~id-programme-panel.section2.h41": "h1",
+    "program.html~17~id-programme-panel.section1.h41": "h1"
   }
 }
