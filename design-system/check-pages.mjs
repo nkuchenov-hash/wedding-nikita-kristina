@@ -76,11 +76,21 @@ try {
  for(const width of [320,390,1366]){
   const p=await b.newPage();await p.setViewport({width,height:844,deviceScaleFactor:1});
   for(const r of routes){
+   // Observe exactly the public design response this page applied, rather
+   // than assuming that a successfully published page has factory defaults.
+   const liveResponse=liveOnly?p.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/design-state.php')&&response.ok(),{timeout:20000}):null;
    await p.goto(base+'/'+r.file+'?'+r.query,{waitUntil:'domcontentloaded'});
+   const liveState=liveOnly?(await (await liveResponse).json()).state:null;
+   if(liveOnly){
+    assert.ok(Number.isInteger(liveState?.revision),'Expected a public design revision');
+    await p.waitForFunction(rev=>document.documentElement.dataset.wDesignRevision===String(rev),{timeout:20000},liveState.revision);
+   }
    await p.waitForFunction(()=>document.documentElement.dataset.wTypographyReady==='true'&&(!document.querySelector('.wedding-boot')||document.documentElement.dataset.weddingBoot==='ready'),{timeout:20000});
    if(r.file==='program.html'||r.file==='day-17.html')await p.waitForSelector('.programme-detail .pd-section',{visible:true,timeout:20000});
    await p.evaluate(()=>document.fonts.ready);
-   if(r.file==='index.html'){
+   // The pre-activation /mvp guest alias redirects to the previous canonical site.
+   // Assert new card geometry in the local build and after canonical activation.
+   if(r.file==='index.html'&&(!liveOnly||new URL(base).pathname.replace(/\/$/,'')==='')){
     const locations=await p.$$eval('.program .day-copy small',nodes=>nodes.map(el=>{
      const icon=el.querySelector('svg').getBoundingClientRect();
      const label=el.querySelector('span:not([aria-hidden])');
@@ -92,19 +102,51 @@ try {
     assert.ok(locations.every(x=>Math.abs(x.offset)<=0.5),`Location pin must center on the first line at ${width}px: ${JSON.stringify(locations)}`);
    }
    await verifyPaintedFonts(p,`${width} ${r.file}?${r.query}`);
-   const report=await p.evaluate(({roles,nav,headingRoles})=>{
+   const report=await p.evaluate(({roles,nav,headingRoles,liveState})=>{
     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none';
     const sections=[...document.querySelectorAll('[data-w-layout~=section]')].filter(visible);
+    const spacingProps=['margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','row-gap','column-gap'];
+    const assignments=liveState?.spacingAssignments||{};
+    const exclusions='svg,script,style,iframe,canvas,template,.material-symbols-rounded,.material-symbols-outlined,.material-icons,.pd-transport-icon,.pd-fact-icon,[aria-hidden="true"]';
+    const spacingErrors=[];
+    const visibleBody=[...document.querySelectorAll('body *')].filter(e=>visible(e)&&!e.closest(exclusions));
+    const spacingTargets=[];
+    const sectionSet=new Set(sections);
+    for(const e of visibleBody){
+     const key=window.weddingSpacingScope?.(e)?.key;
+     const legacyKey=window.weddingElementIdentity?.(e);
+     const expected={...assignments[legacyKey],...assignments[key]};
+     const targets=sectionSet.has(e)?['padding-top','padding-bottom']:[];
+     for(const prop of spacingProps){
+      const assigned=Object.hasOwn(expected,prop)?expected[prop]:null;
+      const attr=e.getAttribute('data-w-space-'+prop);
+      if(attr!==assigned)spacingErrors.push({key,legacyKey,prop,expected:assigned,actual:attr});
+      if(typeof assigned==='string'&&!targets.includes(prop))targets.push(prop);
+     }
+     if(targets.length)spacingTargets.push({e,key,expected,targets});
+    }
     const token=()=>getComputedStyle(document.documentElement).getPropertyValue('--w-space-section').trim();
-    const read=()=>sections.map(e=>{const c=getComputedStyle(e);return [c.paddingTop,c.paddingBottom]});
-    const before={token:token(),values:read()};
-    const probe=document.createElement('style');probe.textContent=':root{--w-space-section:93px!important}';document.head.append(probe);
-    const after={token:token(),values:read()};probe.remove();
+    const read=()=>spacingTargets.flatMap(({e,key,expected,targets})=>{
+      const c=getComputedStyle(e);
+      return targets.map(prop=>{
+       const role=expected[prop]||c.getPropertyValue('--w-bound-'+prop).trim()||'section';
+       const wanted=c.getPropertyValue('--w-space-'+role).trim(),actual=c.getPropertyValue(prop);
+       return {key,prop,role,wanted,actual};
+      });
+    });
+    const beforeValues=read();
+    const probe=document.createElement('style');
+    // Match Cascade Layer precedence even when a live revision already edits
+    // this global token with !important.
+    probe.textContent='@layer weddingVisualDraft{:root{--w-space-section:93px!important}}';document.head.append(probe);
+    const probedToken=token(),afterValues=read();probe.remove();
+    for(const [stage,values] of [['baseline',beforeValues],['probe',afterValues]])
+      for(const row of values)if(!row.wanted||row.actual!==row.wanted)spacingErrors.push({...row,stage});
+    const sectionProbe=afterValues.filter(row=>row.role==='section').length;
     const type=[...document.querySelectorAll('[data-w-type]')].filter(visible);
     const h0Roots=type.filter(e=>e.dataset.wType==='h0'&&!e.parentElement?.closest('[data-w-type=h0]'));
     if(h0Roots.some(e=>!e.matches('html:not(.programme-view) .hero .hero-text h1'))||h0Roots.length>1)throw Error('H0 reserved for homepage hero title');
     const errors=type.flatMap(e=>{const c=getComputedStyle(e),role=e.dataset.wType;if(!roles.includes(role))return [role];const token=parseFloat(c.getPropertyValue('--w-type-'+role+'-font-size')),scale=1;const expected=innerWidth<=700&&e.matches(nav.bottomCaptionSelector)?nav.bottomCaptionValue:innerWidth>700&&nav.desktopHeaderSelector&&e.matches(nav.desktopHeaderSelector)?Math.max(nav.desktopHeaderMin,Math.min(nav.desktopHeaderMax,innerWidth*nav.desktopHeaderFluidVw/100)):innerWidth<=700&&e.matches(nav.compactSelector)?nav.compactValue:e.matches(nav.selector)?Math.max(nav.value,parseFloat(c.getPropertyValue('--w-type-button-font-size'))*scale):token*scale;const failures=[];if(!Number.isFinite(expected)||Math.abs(expected-parseFloat(c.fontSize))>=.1)failures.push({property:'font-size',expected,actual:c.fontSize});const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;';for(const prop of ['font-family','font-weight','font-style','line-height','letter-spacing'])probe.style.setProperty(prop,c.getPropertyValue('--w-type-'+role+'-'+prop).trim());probe.style.fontSize=c.fontSize;document.body.append(probe);const reference=getComputedStyle(probe);for(const prop of ['font-family','font-weight','font-style','line-height','letter-spacing']){const actual=c.getPropertyValue(prop),wanted=reference.getPropertyValue(prop);if(actual!==wanted)failures.push({property:prop,expected:wanted,actual});}probe.remove();return failures.map(f=>({...f,role,selector:e.className?.toString().slice(0,100)}))});
-    const exclusions='svg,script,style,iframe,canvas,template,.material-symbols-rounded,.material-symbols-outlined,.material-icons,.pd-transport-icon,.pd-fact-icon,[aria-hidden="true"]';
     const owning=[...document.querySelectorAll('body *')].filter(e=>visible(e)&&!e.closest(exclusions)&&([...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())||e.matches('input[placeholder],textarea[placeholder]')));
     const unbound=owning.filter(e=>!roles.includes(e.dataset.wType)).map(e=>[e.tagName,e.id,String(e.className)]);
     const samples=[...document.querySelectorAll('[data-ui]')].map(e=>{
@@ -112,14 +154,18 @@ try {
     });
     const headings=[...document.querySelectorAll('[data-w-heading-key]')];
     const roleKeys=headings.map(e=>e.dataset.wHeadingKey);
-    const headingErrors=headings.filter(e=>e.dataset.wType!==(headingRoles[e.dataset.wHeadingKey]||e.dataset.wHeadingDefault)).map(e=>e.dataset.wHeadingKey);
-    const dates=[...document.querySelectorAll('.day-copy h3')].filter(e=>visible(e)&&!headingRoles[e.dataset.wHeadingKey]).map(e=>({role:e.dataset.wType,font:getComputedStyle(e).fontFamily}));
-    return {sections:sections.length,before,after,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
-   },{roles:manifest.typography.map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{}});
+    const liveHeadings=liveState?.headingRoles||{};
+    const savedHeading=key=>Object.hasOwn(liveHeadings,key)?liveHeadings[key]:headingRoles[key];
+    const headingErrors=headings.filter(e=>e.dataset.wType!==(savedHeading(e.dataset.wHeadingKey)||e.dataset.wHeadingDefault)).map(e=>e.dataset.wHeadingKey);
+    const dates=[...document.querySelectorAll('.day-copy h3')].filter(e=>visible(e)&&!savedHeading(e.dataset.wHeadingKey)).map(e=>({role:e.dataset.wType,font:getComputedStyle(e).fontFamily}));
+    return {sections:sections.length,spacingChecked:beforeValues.length,sectionProbe,probedToken,spacingErrors,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
+   },{roles:manifest.typography.map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{},liveState});
    console.log('CANONICAL_PAGE',width,r.file,r.query,JSON.stringify(report));
    assert.ok(report.sections>0&&report.typed>0,JSON.stringify(report));
-   for(const a of [report.before,report.after])assert.ok(a.values.every(x=>x[0]===a.token&&x[1]===a.token),JSON.stringify(report));
-   assert.equal(report.after.token,'93px');
+   assert.ok(report.spacingChecked>=report.sections*2,JSON.stringify(report));
+   assert.deepEqual(report.spacingErrors,[],JSON.stringify(report));
+   assert.equal(report.probedToken,'93px');
+   if(!liveOnly)assert.ok(report.sectionProbe>0,'predeployment fixtures must exercise shared section padding');
    assert.deepEqual(report.errors,[],JSON.stringify(report));
    assert.deepEqual(report.unbound,[],JSON.stringify(report));
    assert.deepEqual(report.headingErrors,[],JSON.stringify(report));
