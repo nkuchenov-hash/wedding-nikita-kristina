@@ -69,3 +69,7 @@ JS-идентификатор (маршрут, день и DOM-ключ) и пр
 а не восстанавливает старое локальное исключение. Новые локальные
 назначения сервер не принимает. API редактора сообщает готовность через
 `spacingScope: "component"`.
+
+### Shared font families
+
+Use one `properties.font-family` for each typography role. The `desktop` and `mobile` blocks may override only responsive metrics and face properties (size, weight, style, line-height and letter-spacing). The editor exposes the same family in both tabs; tapping or swiping on the device selector changes which responsive values are edited. Legacy saved font values resolve to the desktop choice when both exist, otherwise to the only saved choice. The schema-3 `desktop.font-family` slot is canonical storage for that shared value and is emitted outside media queries. Other saved values are unaffected.

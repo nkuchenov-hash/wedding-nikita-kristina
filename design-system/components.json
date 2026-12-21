@@ -910,7 +910,7 @@
       "description": "Главный заголовок страницы",
       "sample": "Белые ночи и приключения",
       "properties": {
-        "font-family": "\"Cormorant Garamond\",serif",
+        "font-family": "\"Great Vibes\",cursive",
         "font-weight": "500",
         "font-style": "normal",
         "line-height": "1.08",
@@ -918,13 +918,11 @@
       },
       "desktop": {
         "font-size": "88px",
-        "font-family": "\"Great Vibes\",cursive",
         "letter-spacing": "0.015em",
         "font-weight": "500"
       },
       "mobile": {
         "font-size": "60px",
-        "font-family": "\"Great Vibes\",cursive",
         "letter-spacing": "0.035em",
         "line-height": "0.953",
         "font-weight": "800"
@@ -937,7 +935,7 @@
       "description": "Заголовок крупного раздела",
       "sample": "Программа",
       "properties": {
-        "font-family": "\"Cormorant Garamond\",serif",
+        "font-family": "\"Great Vibes\",cursive",
         "font-weight": "500",
         "font-style": "normal",
         "line-height": "1.12",
@@ -945,7 +943,6 @@
       },
       "desktop": {
         "font-size": "62px",
-        "font-family": "\"Great Vibes\",cursive",
         "font-style": "italic",
         "font-weight": "400",
         "line-height": "1.12",
@@ -973,7 +970,6 @@
       },
       "desktop": {
         "font-size": "36px",
-        "font-family": "\"Cormorant Garamond\",serif",
         "font-style": "normal",
         "font-weight": "900"
       },
@@ -988,7 +984,7 @@
       "description": "Название карточки, вопрос, небольшой заголовок",
       "sample": "Свадебный банкет",
       "properties": {
-        "font-family": "\"Cormorant Garamond\",serif",
+        "font-family": "\"PT Serif\",serif",
         "font-weight": "600",
         "font-style": "normal",
         "line-height": "1.2",
@@ -996,7 +992,6 @@
       },
       "desktop": {
         "font-size": "30px",
-        "font-family": "\"PT Serif\",serif",
         "font-style": "italic",
         "font-weight": "500",
         "line-height": "1.5"
