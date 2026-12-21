@@ -57,13 +57,17 @@ try{
  const geometry=await page.$eval('#inspector-layout-measurements',box=>{
    const rect=e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom}};
    const outer=rect(box.querySelector('.box-model-frame.outside')),inner=rect(box.querySelector('.box-model-frame.inside'));
-   const fields=[...document.querySelectorAll('#fields legend')].map(e=>e.textContent);
+   const content=document.querySelector('#fields [data-copy-field]');
+   const style=document.querySelector('#fields #heading-role-select');
+   const type=document.querySelector('#fields [data-property="font-family"]');
+   const line=document.querySelector('#fields [data-property="line-height"]');
+   const ordered=[content,style,type,line,box].every((item,i,items)=>item&&(i===0||Boolean(items[i-1].compareDocumentPosition(item)&Node.DOCUMENT_POSITION_FOLLOWING)));
    return {contains:outer.left<inner.left&&outer.right>inner.right&&outer.top<inner.top&&outer.bottom>inner.bottom,
      outside:box.querySelectorAll('.box-model-frame.outside > button').length,inside:box.querySelectorAll('.box-model-frame.inside > button').length,
-     fields,placeholder:/по умолчанию/i.test(document.getElementById('fields').innerText)};
+     ordered,placeholder:/по умолчанию/i.test(document.getElementById('fields').innerText)};
  });
  assert.deepEqual([geometry.contains,geometry.outside,geometry.inside,geometry.placeholder],[true,4,4,false]);
- assert.ok(geometry.fields.indexOf('Текст')<geometry.fields.findIndex(t=>t.startsWith('Отступы ·'))&&geometry.fields.includes('Текст'));
+ assert.ok(geometry.ordered,'Spacing must follow text content, style, font and line-height controls');
  const mobileActual=standard[1],desktopActual=standard[0];
  assert.equal(await page.$eval(side,e=>e.querySelector('span').textContent),mobileActual);
  await page.click('[data-target="desktop"]');
