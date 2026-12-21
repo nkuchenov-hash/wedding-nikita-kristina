@@ -1,0 +1,29 @@
+name: Verify shared component spacing
+on:
+  pull_request:
+    paths:
+      - 'design-system/**'
+      - 'backend/src/live-design.php'
+      - 'backend/bin/test-live-design.php'
+      - '.github/workflows/wedding-component-spacing.yml'
+  push:
+    branches: [dot/wedding-component-spacing]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          php -l backend/src/live-design.php
+          php backend/bin/test-live-design.php
+          php backend/bin/test-live-design.php --spacing-fixture > /tmp/wedding-spacing-states.json
+          python3 design-system/compile-typography.py /tmp/wedding-spacing-site
+          node --check /tmp/wedding-spacing-site/typography-bindings.js
+          mkdir -p /tmp/wedding-spacing-test
+          cd /tmp/wedding-spacing-test
+          npm install --no-save --no-package-lock puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/design-system/check-shared-spacing.mjs" .
+          QA_SITE=/tmp/wedding-spacing-site QA_STATE_FILE=/tmp/wedding-spacing-states.json node check-shared-spacing.mjs

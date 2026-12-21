@@ -14,6 +14,29 @@ for component in manifest['components']:
     for style in component['styles']:
         assert style['typography'] in ids,style['id']
         bindings.append([style['id'],style['typography'],style['selectors']])
+# Scope selectors are defined by the site registry, never by a saved edit.
+scope_config=manifest['spacingScopes']
+def component_scope(id,label,selectors):
+    return {'id':'component.'+id,'label':label,'selectors':selectors}
+def valid_scope(scope):
+    assert isinstance(scope['id'],str) and scope['id'].startswith('component.')
+    assert scope['label'] and isinstance(scope['selectors'],list) and all(scope['selectors'])
+    return scope
+spacing_scopes=[]
+for component in manifest['components']:
+    for style in component['styles']:
+        spacing_scopes.append(component_scope(style['id'],component['label']+' · '+style['label'],style['selectors']))
+for component in manifest['components']:
+    # The catch-all content layout already uses the generic shared layout scopes.
+    if component['id']=='content':continue
+    labels=scope_config['layoutLabels'][component['id']]
+    assert len(labels)==len(component['selectors']),component['id']
+    for i,selector in enumerate(component['selectors']):
+        spacing_scopes.append(component_scope(component['id']+'.layout.'+str(i),labels[i],[selector]))
+for group in ('named','layouts','text'):
+    spacing_scopes.extend(scope_config[group])
+spacing_scopes=[valid_scope(s) for s in spacing_scopes]
+assert len({s['id'] for s in spacing_scopes})==len(spacing_scopes),'Duplicate spacing scope'
 def values(role,device):
     result={**role['properties'],**role[device]}
     assert set(result)==set(keys),role['id']
@@ -93,6 +116,7 @@ css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
+js+='const spacingScopes='+json.dumps(spacing_scopes,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const spacingProps='+json.dumps(spacing_properties,separators=(',',':'))+';\n'
 heading_roles=manifest.get('headingRoles',{})
 assert isinstance(heading_roles,dict)
@@ -138,25 +162,43 @@ function headingKey(e){
  return file+'~'+day+'~'+path.join('.');
 }
 let spacingDraft=Object.create(null),liveSpacing=Object.create(null),spaced=new Set();
+const spacingScopeById=new Map(spacingScopes.map(s=>[s.id,s]));
+function spacingScope(e){
+ if(!e?.matches||e.closest(excluded))return null;
+ const scope=spacingScopes.find(s=>s.selectors.some(q=>e.matches(q)));
+ return scope?{key:scope.id,label:scope.label}:null;
+}
 function refreshSpacing(){
- const combined=new Map();
+ const shared=new Map(),legacy=new Map();
  for(const source of [liveSpacing,spacingDraft])for(const [id,props] of Object.entries(source)){
-  if(props&&typeof props==='object')combined.set(id,{...combined.get(id),...props});
+  if(!props||typeof props!=='object')continue;
+  const target=spacingScopeById.has(id)?shared:id.startsWith('component.')?null:legacy;
+  if(target)target.set(id,{...target.get(id),...props});
  }
+ let candidates=[];
+ if(legacy.size)candidates=document.body.querySelectorAll('*');
+ else if(shared.size)candidates=document.body.querySelectorAll([...shared].flatMap(([id])=>spacingScopeById.get(id).selectors).join(','));
  const next=new Set(),rules=new Set();
- if(combined.size)for(const e of document.body.querySelectorAll('*')){
+ const applied=new Map();
+ for(const e of candidates){
   if(e.closest(excluded))continue;
-  const props=combined.get(headingKey(e));if(!props)continue;
+  const legacyProps=legacy.size?legacy.get(headingKey(e)):undefined;
+  const sharedProps=shared.size?shared.get(spacingScope(e)?.key):undefined;
+  if(!legacyProps&&!sharedProps)continue;
+  // A shared override or explicit shared reset takes precedence only for its
+  // property. Untouched legacy values remain preserved and readable.
+  const props={...legacyProps,...sharedProps};
+  applied.set(e,props);
   for(const p of spacingProps){
    const id=Object.hasOwn(props,p)?props[p]:null;
    if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,46}$/.test(id))continue;
-   const attr='data-w-space-'+p;e.setAttribute(attr,id);next.add(e);
+   const attr='data-w-space-'+p;if(e.getAttribute(attr)!==id)e.setAttribute(attr,id);next.add(e);
    rules.add('['+attr+'="'+id+'"]{'+p+':var(--w-space-'+id+')!important;}');
   }
  }
  for(const e of spaced)for(const p of spacingProps){
   const attr='data-w-space-'+p, id=e.getAttribute(attr);if(!id)continue;
-  if(!next.has(e)||combined.get(headingKey(e))?.[p]!==id)e.removeAttribute(attr);
+  if(!next.has(e)||applied.get(e)?.[p]!==id)e.removeAttribute(attr);
  }
  spaced=next;
  let style=document.getElementById('wedding-element-spacing');
@@ -165,6 +207,7 @@ function refreshSpacing(){
  if(style.textContent!==css)style.textContent=css;
 }
 window.weddingElementIdentity=headingKey;
+window.weddingSpacingScope=spacingScope;
 window.previewWeddingSpacing=draft=>{spacingDraft=draft||Object.create(null);if(document.body)refreshSpacing()};
 // Copy edits replace text nodes only. They never replace markup, links or
 // RSVP data. The original source and language must match before applying.
@@ -260,7 +303,7 @@ function refresh(){
 }
 function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
-new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData'||(r.type==='attributes'&&(r.attributeName==='class'||r.attributeName==='style'||r.attributeName==='lang'))))schedule()}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','lang']});
+new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData'||(r.type==='attributes'&&(['class','style','lang','aria-hidden','data-layout','data-ui','data-type'].includes(r.attributeName)))))schedule()}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','lang','aria-hidden','data-layout','data-ui','data-type']});
 window.refreshWeddingTypography=refresh;
 window.previewWeddingHeadingRoles=draft=>{headingDraft=draft||Object.create(null);refresh()};
 // Live settings are independent of deploys and affect all guest pages, including open tabs.
