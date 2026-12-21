@@ -303,12 +303,12 @@ window.previewWeddingSpacing=draft=>{spacingDraft=draft||Object.create(null);if(
 // Copy edits replace text nodes only. They never replace markup, links or
 // RSVP data. The original source and language must match before applying.
 const copyContext='main,.guide-hero,.hero,.program,.rsvp';
-const copyProtected='form,dialog,nav,time,iframe,[aria-hidden="true"],[role="tab"],[role="tablist"],.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.day-card-hit,.programme-sticky,.hero-cta,.guest-day-link,.programme-day-link';
+const copyProtected='form,dialog,nav,time,iframe,script,style,noscript,svg,[data-guest-id],[data-guest-name],.guest-person-select,.guest-auth,.guest-session,[aria-hidden="true"],[role="tab"],[role="tablist"],.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.day-card-hit,.programme-sticky,.hero-cta,.guest-day-link,.programme-day-link';
 let copyDraft=Object.create(null),copyTouched=false;
 const copyApplied=new WeakMap();
 function eligibleCopy(node){
  const e=node.parentElement;
- return !!e&&e.closest(copyContext)&&!e.closest(copyProtected)&&!!node.data.trim();
+ return !!e&&!['guests','guests.html'].includes(location.pathname.split('/').filter(Boolean).at(-1))&&e.closest(copyContext)&&!e.closest(copyProtected)&&!!node.data.trim();
 }
 function copyPart(node){
  const e=node.parentElement,original=copyApplied.get(node);
