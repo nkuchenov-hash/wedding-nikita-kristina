@@ -69,20 +69,31 @@ html[data-w-page-kind="standard"] :focus-visible{outline:2px solid var(--w-ui-fo
 [data-ui="button"]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:var(--w-ui-action-min-height);border:0;border-radius:var(--w-ui-action-radius);padding:var(--w-space-control) var(--w-space-lg);background:var(--w-ui-action-background);color:var(--w-ui-action-ink);text-decoration:none}
 [data-ui="field"]{box-sizing:border-box;width:100%;min-height:var(--w-ui-field-min-height);background:var(--w-ui-field-background);color:var(--w-ui-field-ink);border:1px solid var(--w-ui-field-border);border-radius:var(--w-ui-field-radius);padding:var(--w-space-control)}
 '''
-css+='@layer weddingGlobalSpacing{\n[data-w-layout~="content"]{box-sizing:border-box;max-width:var(--w-layout-content-max)!important;margin-inline:auto!important}\n'
+css+='@layer weddingElementSpacing;\n@layer weddingGlobalSpacing{\n[data-w-layout~="content"]{box-sizing:border-box;max-width:var(--w-layout-content-max)!important;margin-inline:auto!important}\n'
 
+spacing_properties=('margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','row-gap','column-gap')
+def expanded_spacing(prop):
+    if prop in spacing_properties:return (prop,)
+    if prop=='gap':return ('row-gap','column-gap')
+    kind=prop.split('-')[0]
+    suffix=prop[len(kind):]
+    sides={'':('top','right','bottom','left'),'-block':('top','bottom'),'-inline':('left','right'),'-inline-start':('left',),'-inline-end':('right',)}
+    return tuple(kind+'-'+side for side in sides[suffix])
+css+=':where(*){'+''.join('--w-bound-'+p+':initial;' for p in spacing_properties)+'}\n'
 for binding in manifest.get('spacingBindings',[]):
     css+=binding['selector']+'{'
     for prop,role in binding['properties'].items():
         assert role in spacing_ids,(binding['selector'],prop,role)
         assert prop in ('gap','row-gap','column-gap','margin','margin-top','margin-bottom','margin-inline','margin-block','margin-inline-start','margin-inline-end','padding','padding-top','padding-bottom','padding-inline','padding-block','padding-inline-start','padding-inline-end'),prop
         css+=prop+':var(--w-space-'+role+')!important;'
+        css+=''.join('--w-bound-'+p+':'+role+'!important;' for p in expanded_spacing(prop))
     css+='}\n'
-css+='@media(max-width:700px){html.programme-view body :is(.hero .programme-tabs,.programme-sticky .pd-sticky-tabs){gap:var(--w-space-tabs-compact-gap)!important}}\n'
+css+='@media(max-width:700px){html.programme-view body :is(.hero .programme-tabs,.programme-sticky .pd-sticky-tabs){gap:var(--w-space-tabs-compact-gap)!important;--w-bound-row-gap:tabs-compact-gap!important;--w-bound-column-gap:tabs-compact-gap!important}}\n'
 css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
+js+='const spacingProps='+json.dumps(spacing_properties,separators=(',',':'))+';\n'
 heading_roles=manifest.get('headingRoles',{})
 assert isinstance(heading_roles,dict)
 assert all(isinstance(k,str) and v in ids for k,v in heading_roles.items())
@@ -126,6 +137,35 @@ function headingKey(e){
  }
  return file+'~'+day+'~'+path.join('.');
 }
+let spacingDraft=Object.create(null),liveSpacing=Object.create(null),spaced=new Set();
+function refreshSpacing(){
+ const combined=new Map();
+ for(const source of [liveSpacing,spacingDraft])for(const [id,props] of Object.entries(source)){
+  if(props&&typeof props==='object')combined.set(id,{...combined.get(id),...props});
+ }
+ const next=new Set(),rules=new Set();
+ if(combined.size)for(const e of document.body.querySelectorAll('*')){
+  if(e.closest(excluded))continue;
+  const props=combined.get(headingKey(e));if(!props)continue;
+  for(const p of spacingProps){
+   const id=Object.hasOwn(props,p)?props[p]:null;
+   if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,46}$/.test(id))continue;
+   const attr='data-w-space-'+p;e.setAttribute(attr,id);next.add(e);
+   rules.add('['+attr+'="'+id+'"]{'+p+':var(--w-space-'+id+')!important;}');
+  }
+ }
+ for(const e of spaced)for(const p of spacingProps){
+  const attr='data-w-space-'+p, id=e.getAttribute(attr);if(!id)continue;
+  if(!next.has(e)||combined.get(headingKey(e))?.[p]!==id)e.removeAttribute(attr);
+ }
+ spaced=next;
+ let style=document.getElementById('wedding-element-spacing');
+ if(!style){style=document.createElement('style');style.id='wedding-element-spacing';document.head.append(style)}
+ const css='@layer weddingElementSpacing{'+[...rules].join('')+'}';
+ if(style.textContent!==css)style.textContent=css;
+}
+window.weddingElementIdentity=headingKey;
+window.previewWeddingSpacing=draft=>{spacingDraft=draft||Object.create(null);if(document.body)refreshSpacing()};
 // Copy edits replace text nodes only. They never replace markup, links or
 // RSVP data. The original source and language must match before applying.
 const copyContext='main,.guide-hero,.hero,.program,.rsvp';
@@ -212,6 +252,7 @@ function refresh(){
  if(!document.body)return;
  refreshCopy();
  document.body.querySelectorAll('*').forEach(assign);
+ refreshSpacing();
  document.documentElement.dataset.wTypographyReady='true';
 }
 function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
@@ -225,10 +266,10 @@ async function syncLiveDesign(){
  if(livePending||!['nikitakristina.ru','www.nikitakristina.ru'].includes(location.hostname))return;
  livePending=true;
  try{
-  const response=await fetch('/mvp/design-state.php',{cache:'no-store',credentials:'omit'});
+  const response=await fetch(new URL('design-state.php',location.href),{cache:'no-store',credentials:'omit'});
   if(!response.ok)return;
   const {state}=await response.json();if(!state||!Number.isInteger(state.revision)||state.revision===liveRevision)return;
-  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveCopy=state.textContent||{};
+  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};
   let style=document.getElementById('wedding-live-design');
   if(!style){style=document.createElement('style');style.id='wedding-live-design';document.head.prepend(style)}
   style.textContent=state.css||'';refresh();

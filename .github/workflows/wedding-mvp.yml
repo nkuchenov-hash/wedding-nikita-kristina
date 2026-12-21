@@ -1638,6 +1638,22 @@ jobs:
           fi
           echo CANONICAL_GUEST_SITE_ACTIVE
 
+      - name: Verify the canonical editor and guest pages in Chromium
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          base=https://nikitakristina.ru
+          for i in {1..30}; do
+            if curl -fsSL --max-time 10 "$base/design-state.php" -o /tmp/wedding-design-health.json && jq -e '.ok and (.state|has("spacingTokens") and has("spacingAssignments"))' /tmp/wedding-design-health.json >/dev/null; then break; fi
+            sleep 5
+          done
+          jq -e '.ok and (.state|has("spacingTokens") and has("spacingAssignments"))' /tmp/wedding-design-health.json >/dev/null
+          test "$(curl -fsSL "$base/editor/version.txt?v=${GITHUB_SHA:0:12}")" = "${GITHUB_SHA:0:12}"
+          cd /tmp/wedding-mvp-qa
+          LIVE_ONLY=1 PAGE_ROOT="$GITHUB_WORKSPACE/_mvp" BASE_URL="$base" node check-all-pages.mjs
+          EDITOR_URL="$base/editor/index.html?v=${GITHUB_SHA:0:12}" node visual-check.mjs
+          echo CANONICAL_EDITOR_AND_SYSTEM_BROWSER_OK
+
   portrait-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 3

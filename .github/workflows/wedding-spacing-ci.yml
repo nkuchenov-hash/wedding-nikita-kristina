@@ -1,0 +1,34 @@
+name: Verify wedding spacing system without publishing
+on:
+  pull_request:
+    paths:
+      - 'visual-editor/**'
+      - 'design-system/**'
+      - 'backend/src/live-design.php'
+      - '.github/workflows/wedding-spacing-ci.yml'
+  push:
+    branches: [dot/wedding-shared-spacing]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate persisted tokens and element roles
+        run: |
+          php -l backend/src/live-design.php
+          php backend/bin/test-live-design.php
+          python3 design-system/compile-typography.py /tmp/wedding-test
+          python3 visual-editor/package.py /tmp/wedding-test/editor /tmp/wedding-test/components.json "$GITHUB_SHA"
+          node --check /tmp/wedding-test/typography-bindings.js
+          node --check visual-editor/editor.js
+          node --check visual-editor/check.mjs
+      - name: Exercise canonical editor against disposable intercepted state
+        run: |
+          mkdir -p /tmp/wedding-ui
+          cd /tmp/wedding-ui
+          npm install --no-save --no-package-lock puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/visual-editor/check-spacing.mjs" .
+          QA_SITE=/tmp/wedding-test node check-spacing.mjs
