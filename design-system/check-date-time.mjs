@@ -42,6 +42,7 @@ const inspect=async(p,selector,variant,pseudo=null,min=1)=>await p.evaluate(({se
 },{selector,variant,pseudo,min});
 try{
   const p=await browser.newPage();
+  await p.setCacheEnabled(false);
   await p.setRequestInterception(true);
   p.on('request',req=>['GET','HEAD','OPTIONS'].includes(req.method())?req.continue():req.abort());
   for(const [width,height] of [[320,660],[390,844],[1366,920]]){
@@ -66,7 +67,8 @@ try{
           const clocks=await inspect(p,'.pd-fact-clock','spot');
           assert.match(clocks[0],day==='17'?/^14:00$/:/^16:00–23:00$/);
         }else await inspect(p,'.pd-fact-time','plain');
-        const timeline=await p.$$('.pd-steps time[data-date-time-kind=clock]');
+        if(day==='17')assert.equal(await p.$eval('.pd-steps time[data-date-time-kind=clock]',e=>e.textContent.trim()),'~13:00');
+        const timeline=await p.$('.pd-steps time[data-date-time-kind=clock]');
         if(timeline.length)await inspect(p,'.pd-steps time[data-date-time-kind=clock]','spot',null,timeline.length);
         const prose=await p.$$('.pd-steps time:not([data-date-time-kind=clock])');
         if(prose.length)await inspect(p,'.pd-steps time:not([data-date-time-kind=clock])','plain',null,prose.length);
