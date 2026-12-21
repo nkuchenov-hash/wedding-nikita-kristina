@@ -27,18 +27,18 @@ const spacingRoles=registry.spacing||[],spacingById=Object.fromEntries(spacingRo
 const spacingProps=/^(margin|padding)(-|$)|^(gap|row-gap|column-gap)$/;
 const spacingBindings=registry.spacingBindings||[];
 const devs=['desktop','mobile'];
-const spacingDraftKey='wedding-spacing-assignment-draft-v1',tokenDraftKey='wedding-spacing-token-draft-v1';
+const spacingDraftKey='wedding-component-spacing-assignment-draft-v2',tokenDraftKey='wedding-spacing-token-draft-v1';
 const savedSpacing=liveState.spacingAssignments||{};
 const spacingFields=[...['margin','padding'].flatMap((category)=>[['top','Верх'],['right','Право'],['bottom','Низ'],['left','Лево']].map(([side,label])=>[category+'-'+side,(category==='margin'?'Снаружи · ':'Внутри · ')+label])),['row-gap','Между рядами'],['column-gap','Между колонками']];
 let spacingDraft={},tokenDraft={};
 try{
  tokenDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(tokenDraftKey)||'{}')).filter(([id,t])=>/^custom-[a-z0-9][a-z0-9-]{0,39}$/.test(id)&&!Object.hasOwn(spacingById,id)&&t&&typeof t.label==='string'&&typeof t.description==='string'&&devs.every(d=>Number.isInteger(t[d])&&t[d]>=0&&t[d]<=240)));
  for(const [id,t] of Object.entries(tokenDraft)){const token={id,...t};spacingById[id]=token;spacingRoles.push(token)}
- spacingDraft=JSON.parse(localStorage.getItem(spacingDraftKey)||'{}')||{};
+ spacingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(spacingDraftKey)||'{}')||{}).filter(([id,props])=>/^component\.[a-z][a-z0-9._-]*$/.test(id)&&props&&typeof props==='object'&&!Array.isArray(props)));
 }catch{}
 const sizes={desktop:[1366,860],mobile:[390,844]};
 const loaded=new WeakSet(), selectedSamples={}, unmatchedSamples={};
-let page='home',view='both',selected=null,target='desktop',changes={},mode='edit',catalogHighlight=null;
+let page='home',view='both',selected=null,target='desktop',changes={},mode='edit',catalogHighlight=null,spacingSide=null;
 const key='wedding-visual-editor-draft-v2';
 const headingDraftKey='wedding-visual-heading-draft-v1';
 let headingDraft={};
@@ -169,10 +169,10 @@ const ob=new MutationObserver(records=>{if(records.some(x=>x.type==='childList'&
 doc.documentElement.dataset.visualEditorReady='true';refreshInspectorMode();}collect(d);doc.fonts.ready.then(()=>{collect(d);if(mode==='system')renderCatalog()});if(page==='rsvp')setTimeout(()=>doc.querySelector('.rsvp')?.scrollIntoView(),100)}
 for(const d of devs)frame(d).onload=()=>bindFrame(frame(d),d);
 setInterval(()=>{for(const d of devs)try{const f=frame(d),doc=f.contentDocument;if(doc?.documentElement?.dataset.wTypographyReady&&!loaded.has(doc))bindFrame(f,d)}catch{}},150);
-function load(p){page=p;$('page').value=p;selected?.el?.removeAttribute('data-editor-selected');selected=null;renderSelection();for(const d of devs)frame(d).src=url(p).href}
+function load(p){page=p;$('page').value=p;$('copy-language').options[0].textContent='Язык страницы · '+(p==='petersburg-guide.html'?'English':'Русский');selected?.el?.removeAttribute('data-editor-selected');selected=null;renderSelection();for(const d of devs)frame(d).src=url(p).href}
 window.showWeddingPage=(path,day,hash)=>{const file=new URL(path,location.href).pathname.split('/').pop();load(discovered.some(x=>x.file===file&&!['index.html','program.html','day-17.html'].includes(file))?file:path.includes('program')?(day||'20'):hash?.includes('rsvp')?'rsvp':'home')};
 window.syncWeddingDay=(day,source)=>{if(page===day)return;if(selected?.el?.closest('#programme-panel')){selected.el.removeAttribute('data-editor-selected');selected=null;renderSelection()}page=day;$('page').value=day;for(const d of devs){const w=frame(d).contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}};
-function pick(found,d){selected?.el?.removeAttribute('data-editor-selected');selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
+function pick(found,d){selected?.el?.removeAttribute('data-editor-selected');spacingSide=null;selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
 function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card'||selected.kind==='container')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
 const typography=[['font-family','Шрифт','font'],['font-size','Размер, px','px'],['font-weight','Насыщенность','weight'],['font-style','Начертание','style'],['line-height','Межстрочный, %','line'],['letter-spacing','Межбуквенный, em','em']];
 const layout=[['color','Цвет текста','color'],['text-align','Выравнивание','align'],['max-width','Макс. ширина','max'],['background-color','Фон','color'],['border-radius','Скругление','px0'],['opacity','Прозрачность, %','opacity']];
@@ -221,44 +221,113 @@ function nodeForDevice(e,d,key){
 function currentSpace(id,prop){return Object.hasOwn(spacingDraft[id]||{},prop)?spacingDraft[id][prop]:savedSpacing[id]?.[prop]}
 function editSpaceAssignment(id,prop,value){
  const draft={...spacingDraft[id]};
- if((savedSpacing[id]?.[prop]??null)===value)delete draft[prop];else draft[prop]=value;
+ const previous=savedSpacing[id]||{};
+ if(Object.hasOwn(previous,prop)&&previous[prop]===value)delete draft[prop];else draft[prop]=value;
  spacingDraft={...spacingDraft};
  if(Object.keys(draft).length)spacingDraft[id]=draft;else delete spacingDraft[id];
- applyAll();renderSelection();status('Назначение меняется только у этого элемента, на обоих экранах.');
+ applyAll();renderSelection();status('Отступ изменён у всех элементов этого компонента, на обоих экранах.');
 }
 function editSpacingToken(id){
  catalogHighlight=null;showMode('system');
  requestAnimationFrame(()=>document.getElementById('space-'+id)?.scrollIntoView({block:'center'}));
 }
+// The box diagram does not own persistence. A shared role can use the
+// same control with a different scope resolver and reset measurement.
+function spacingScopeFor(e){
+ const scope=e.ownerDocument.defaultView.weddingSpacingScope?.(e);
+ const key=scope?.key?.startsWith('component.')?scope.key:null;
+ return {
+   key, label:scope?.label?'Отступы · '+scope.label:'Отступы элемента', shared:!!key,
+   current:prop=>{
+     if(!key)return null;
+     if(Object.hasOwn(spacingDraft[key]||{},prop)||Object.hasOwn(savedSpacing[key]||{},prop))return currentSpace(key,prop);
+     return e.getAttribute('data-w-space-'+prop);
+   },
+   apply:(prop,token)=>{if(key)editSpaceAssignment(key,prop,token)},
+   systemValue(node,prop){
+     if(!node)return 'не отображается';
+     const attr='data-w-space-'+prop,assignment=node.getAttribute(attr);
+     if(assignment===null)return measuredSpacing(node,prop);
+     // Measure the actual CSS cascade without this side’s assignment. Do not
+     // reset any other side or publish anything; restore within the same task.
+     node.removeAttribute(attr);
+     try{return measuredSpacing(node,prop)}finally{node.setAttribute(attr,assignment)}
+   },
+ };
+}
 function layoutMeasurements(e,fields){
-
  const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);
+ const scope=spacingScopeFor(e);
  const box=document.createElement('fieldset');box.className='group';box.id='inspector-layout-measurements';
- box.innerHTML='<legend>Отступы элемента</legend><p class="usage-note">Назначение общее для двух экранов. Ниже — фактические значения браузера, без учёта масштаба предпросмотра.</p>';
+ const title=document.createElement('legend');title.textContent=scope.label;
+ const help=document.createElement('p');help.className='usage-note';
+ help.textContent='Нажмите на сторону прямоугольника. Значение на схеме — для выбранного экрана. '+(scope.shared?'Назначение действует на все элементы этого стиля, на обоих экранах.':'Для этого блока нет отдельного стиля отступов. Выберите его общий компонент.');
+ box.append(title,help);
  const nodes=Object.fromEntries(devs.map(d=>[d,nodeForDevice(e,d,key)]));
  const css=e.ownerDocument.defaultView.getComputedStyle(e);
- for(const [prop,label] of spacingFields){
-  const gap=prop.endsWith('gap');
-  if(gap&&!/(grid|flex)/.test(css.display)&&!devs.some(d=>nodes[d]&&/(grid|flex)/.test(nodes[d].ownerDocument.defaultView.getComputedStyle(nodes[d]).display)))continue;
-  const row=document.createElement('div');row.className='spacing-field';
-  const field=document.createElement('label');field.className='field';
-  const caption=document.createElement('span');caption.textContent=label;
-  const select=document.createElement('select');select.dataset.spacingProperty=prop;
-  const standard=css.getPropertyValue('--w-bound-'+prop).trim();
-  select.add(new Option(standard&&spacingById[standard]?'По системе · '+spacingById[standard].label:'По умолчанию',''));
-  for(const t of spacingRoles)select.add(new Option(t.label+' · '+expectedSpacing(t.id,'desktop')+' / '+expectedSpacing(t.id,'mobile'),t.id));
-  const assigned=key?currentSpace(key,prop):null;
-  select.value=assigned||'';select.disabled=!key;
-  select.onchange=()=>editSpaceAssignment(key,prop,select.value||null);
-  const measured=document.createElement('span');measured.className='usage-note';measured.dataset.layoutMeasure=prop;
-  measured.textContent=devs.map(d=>(d==='desktop'?'ПК: ':'Телефон: ')+(nodes[d]?measuredSpacing(nodes[d],prop):'—')).join(' · ');
-  field.append(caption,select,measured);row.append(field);
-  const token=assigned||standard;
-  if(spacingById[token]){const link=document.createElement('button');link.type='button';link.textContent='Общий токен';link.dataset.spacingRole=token;link.onclick=()=>editSpacingToken(token);row.append(link)}
-  box.append(row);
+ const labels=Object.fromEntries(spacingFields);
+ const showGap=devs.some(d=>nodes[d]&&/(grid|flex)/.test(nodes[d].ownerDocument.defaultView.getComputedStyle(nodes[d]).display))||/(grid|flex)/.test(css.display);
+ const active=spacingSide&&spacingSide.key===scope.key&&(showGap||!spacingSide.prop.endsWith('gap'))?spacingSide.prop:null;
+ const prefix={desktop:'ПК: ',mobile:'Телефон: '};
+ const read=(node,prop)=>node?measuredSpacing(node,prop):'не отображается';
+ const describe=a=>devs.map(d=>prefix[d]+a[d]).join(' · ');
+ const labelSide=(prop)=>labels[prop];
+ const outer=document.createElement('div'),inner=document.createElement('div');
+ for(const [frame,style,caption] of [[outer,'outside','Внешние отступы'],[inner,'inside','Внутренние отступы']]){
+   frame.className='box-model-frame '+style;frame.setAttribute('role','group');frame.setAttribute('aria-label',caption);
+ }
+ const legend=document.createElement('div');legend.className='box-model-key';
+ for(const [className,title] of [['outside','Снаружи'],['inside','Внутри']]){
+   const label=document.createElement('span');label.className=className;label.textContent=title;legend.append(label);
+ }
+ box.append(legend);
+ function side(prop){
+   const b=document.createElement('button');b.type='button';b.className='box-model-side';b.dataset.spacingSide=prop;
+   const val=Object.fromEntries(devs.map(d=>[d,read(nodes[d],prop)]));
+   const span=document.createElement('span');
+   span.textContent=nodes[target]?val[target]:'—';b.append(span);
+   const full=document.createElement('span');full.className='box-model-a11y';full.dataset.layoutMeasure=prop;full.textContent=describe(val);b.append(full);
+   b.setAttribute('aria-label',labelSide(prop)+'; '+describe(val));
+   b.setAttribute('aria-controls','spacing-token-editor');
+   b.setAttribute('aria-expanded',String(active===prop));b.disabled=!scope.key;
+   b.onclick=()=>{spacingSide={key:scope.key,prop};renderSelection();document.querySelector('[data-spacing-property="'+prop+'"]')?.focus()};
+   return b;
+ }
+ for(const name of ['top','right','bottom','left']){
+   const m=side('margin-'+name),p=side('padding-'+name);m.style.gridArea=name;p.style.gridArea=name;outer.append(m);inner.append(p);
+ }
+ const center=document.createElement('span');center.className='box-model-element';center.textContent='Блок';inner.append(center);
+ outer.append(inner);box.append(outer);
+ if(showGap){
+   const gaps=document.createElement('div');gaps.className='box-model-gaps';
+   for(const prop of ['row-gap','column-gap']){
+     const field=document.createElement('div');field.className='box-model-gap';
+     const caption=document.createElement('span');caption.textContent=labelSide(prop);field.append(caption,side(prop));gaps.append(field);
+   }
+   box.append(gaps);
+ }
+ const editor=document.createElement('div');editor.id='spacing-token-editor';editor.className='spacing-token-editor';editor.hidden=!active;box.append(editor);
+ if(active){
+   const standard=knownSpacingId(css.getPropertyValue('--w-bound-'+active).trim());
+   const use=scope.current(active);
+   const liveValues=Object.fromEntries(devs.map(d=>[d,read(nodes[d],active)]));
+   const system=Object.fromEntries(devs.map(d=>[d,scope.systemValue(nodes[d],active)]));
+   const field=document.createElement('label');field.className='field';
+   const cap=document.createElement('span');cap.textContent=labelSide(active);
+   const select=document.createElement('select');select.dataset.spacingProperty=active;
+   select.add(new Option('Система'+(standard?' · '+spacingById[standard].label:'')+' · '+describe(system),''));
+   for(const t of spacingRoles)select.add(new Option(t.label+' · '+expectedSpacing(t.id,'desktop')+' / '+expectedSpacing(t.id,'mobile'),t.id));
+   select.value=use||'';select.disabled=!scope.key;
+   select.onchange=()=>{scope.apply(active,select.value||null);document.querySelector('[data-spacing-property="'+active+'"]')?.focus()};
+   select.onkeydown=ev=>{if(ev.key==='Escape'){ev.preventDefault();spacingSide=null;renderSelection();document.querySelector('[data-spacing-side="'+active+'"]')?.focus()}};
+   const actual=document.createElement('p');actual.className='usage-note';actual.textContent=describe(liveValues);
+   field.append(cap,select,actual);editor.append(field);
+   const token=use||standard;
+   if(spacingById[token]){const link=document.createElement('button');link.type='button';link.textContent='Общий токен';link.dataset.spacingRole=token;link.onclick=()=>editSpacingToken(token);editor.append(link)}
  }
  fields.append(box);
 }
+function knownSpacingId(key){return Object.hasOwn(spacingById,key)?key:null}
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
 const s=selected.style,e=matchTarget()||selected.el,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
 const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
@@ -274,7 +343,6 @@ if(layoutNode&&(media||selected.kind==='container'||selected.kind==='card')){
  parentButton.textContent=media?'Выбрать блок изображения':'Выбрать внешний блок';
  parentButton.onclick=()=>pick(!media&&layoutNode.matches(cardSelector)?cardSelection(layoutNode):blockSelection(layoutNode,media),target);fields.append(parentButton);
 }
-layoutMeasurements(e,fields);
 const enclosingCard=cardFor(e);
 if(enclosingCard&&selected.kind!=='card'){
  const button=document.createElement('button');button.type='button';button.id='inspector-select-card';button.textContent='Выбрать карточку';button.onclick=()=>pick(cardSelection(enclosingCard),target);fields.append(button);
@@ -318,11 +386,13 @@ if(selected.kind==='text'){
    fields.append(box);
  }
 }
+layoutMeasurements(e,fields);
 if(selected.headingKey){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent='Стиль элемента';select.id='heading-role-select';
  const headingKey=selected.headingKey;
- select.add(new Option('По умолчанию',''));
+ const declared=roleById[e.dataset.wHeadingDefault];
+ select.add(new Option(declared?'Система · '+declared.label+' · '+declared.name:'Стиль в разметке · '+(role?.label||e.localName),''));
  for(const t of roles.filter(t=>t.id!=='h0'))select.add(new Option(t.label+' · '+t.name,t.id));
  select.value=(Object.hasOwn(headingDraft,headingKey)?headingDraft[headingKey]:savedHeadings[headingKey])||'';
  select.onchange=()=>{
@@ -384,7 +454,7 @@ $('page').onchange=e=>load(e.target.value);$('copy-language').onchange=()=>load(
 $('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role)delete changes['type.'+selected.role]?.[target];if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
 $('save').onclick=async()=>{
  if(!liveAvailable){status('Сохранение на сайте недоступно. Обновите редактор.');return}
- if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens'))){status('Сохранение отступов ещё недоступно на сервере. Черновик сохранён; обновите редактор позже.');return}
+ if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens')||(Object.keys(spacingDraft).length&&liveState.spacingScope!=='component'))){status('Сохранение общих отступов ещё недоступно на сервере. Черновик сохранён; обновите редактор позже.');return}
  const btn=$('save');btn.disabled=true;
  try{
   let session=null;

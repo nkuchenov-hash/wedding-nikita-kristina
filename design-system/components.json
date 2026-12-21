@@ -1,4 +1,289 @@
 {
+  "spacingScopes": {
+    "layoutLabels": {
+      "hero": [
+        "Первый экран"
+      ],
+      "navigation": [
+        "Меню",
+        "Переключатель языка",
+        "Вкладки дней",
+        "Закреплённая шапка программы",
+        "Шапка сайта",
+        "Навигация программы"
+      ],
+      "welcome": [
+        "Секция приглашения"
+      ],
+      "schedule": [
+        "Секция карточек программы",
+        "Карточка программы",
+        "Содержимое карточки программы"
+      ],
+      "programme": [
+        "Секция программы",
+        "Подробности программы",
+        "Секция дня программы"
+      ],
+      "rsvp": [
+        "Секция анкеты",
+        "Диалог анкеты",
+        "Форма анкеты"
+      ],
+      "content": [
+        "Секция контента",
+        "Контейнер с полями",
+        "Текстовая карточка",
+        "Сетка контента"
+      ]
+    },
+    "named": [
+      {
+        "id": "component.generic.block.schedule-photo",
+        "label": "Фотоблок карточки программы",
+        "selectors": [
+          ".day-photo"
+        ]
+      },
+      {
+        "id": "component.generic.image.schedule-photo",
+        "label": "Фотография карточки программы",
+        "selectors": [
+          ".day-photo img"
+        ]
+      },
+      {
+        "id": "component.generic.block.schedule-copy",
+        "label": "Текстовый блок карточки программы",
+        "selectors": [
+          ".day-copy"
+        ]
+      },
+      {
+        "id": "component.generic.block.guide-card",
+        "label": "Карточка гида",
+        "selectors": [
+          ".guide-card"
+        ]
+      },
+      {
+        "id": "component.generic.block.guide-photo",
+        "label": "Фотоблок карточки гида",
+        "selectors": [
+          ".guide-card figure"
+        ]
+      },
+      {
+        "id": "component.generic.image.guide-photo",
+        "label": "Фотография карточки гида",
+        "selectors": [
+          ".guide-card figure img"
+        ]
+      },
+      {
+        "id": "component.generic.block.programme-activity",
+        "label": "Карточка события программы",
+        "selectors": [
+          ".pd-activity"
+        ]
+      },
+      {
+        "id": "component.generic.block.programme-transport",
+        "label": "Карточка транспорта",
+        "selectors": [
+          ".pd-transport-card"
+        ]
+      },
+      {
+        "id": "component.generic.block.programme-fact",
+        "label": "Карточка факта программы",
+        "selectors": [
+          ".pd-fact"
+        ]
+      },
+      {
+        "id": "component.generic.block.programme-item",
+        "label": "Информационная карточка программы",
+        "selectors": [
+          ".pd-item"
+        ]
+      },
+      {
+        "id": "component.generic.block.programme-photos",
+        "label": "Фотоблок события программы",
+        "selectors": [
+          ".pd-activity-photos"
+        ]
+      },
+      {
+        "id": "component.generic.block.programme-photo",
+        "label": "Фотоблок программы",
+        "selectors": [
+          ".pd-photo"
+        ]
+      },
+      {
+        "id": "component.generic.block.welcome-collage",
+        "label": "Коллаж приглашения",
+        "selectors": [
+          ".welcome-collage"
+        ]
+      },
+      {
+        "id": "component.generic.block.guide-hero",
+        "label": "Первый экран гида",
+        "selectors": [
+          ".guide-hero"
+        ]
+      },
+      {
+        "id": "component.generic.ui.card",
+        "label": "Универсальная карточка",
+        "selectors": [
+          "[data-ui=\"card\"]"
+        ]
+      },
+      {
+        "id": "component.generic.ui.button",
+        "label": "Универсальная кнопка",
+        "selectors": [
+          "[data-ui=\"button\"]"
+        ]
+      },
+      {
+        "id": "component.generic.ui.field",
+        "label": "Универсальное поле",
+        "selectors": [
+          "[data-ui=\"field\"]"
+        ]
+      },
+      {
+        "id": "component.generic.media.figure",
+        "label": "Универсальный фотоблок",
+        "selectors": [
+          "figure,.photo-shell,.photo-frame"
+        ]
+      },
+      {
+        "id": "component.generic.media.image",
+        "label": "Универсальное изображение",
+        "selectors": [
+          "img"
+        ]
+      }
+    ],
+    "layouts": [
+      {
+        "id": "component.generic.layout.card",
+        "label": "Универсальный блок карточки",
+        "selectors": [
+          "[data-w-layout~=\"card\"]"
+        ]
+      },
+      {
+        "id": "component.generic.layout.grid",
+        "label": "Универсальная сетка",
+        "selectors": [
+          "[data-w-layout~=\"grid\"]"
+        ]
+      },
+      {
+        "id": "component.generic.layout.section",
+        "label": "Универсальная секция",
+        "selectors": [
+          "[data-w-layout~=\"section\"]"
+        ]
+      },
+      {
+        "id": "component.generic.layout.gutter",
+        "label": "Универсальные боковые поля",
+        "selectors": [
+          "[data-w-layout~=\"gutter\"]"
+        ]
+      },
+      {
+        "id": "component.generic.layout.content",
+        "label": "Универсальный контейнер",
+        "selectors": [
+          "[data-w-layout~=\"content\"]"
+        ]
+      }
+    ],
+    "text": [
+      {
+        "id": "component.generic.text.h0",
+        "label": "Текст H0",
+        "selectors": [
+          "[data-w-heading-default=\"h0\"]",
+          "[data-w-type=\"h0\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.h1",
+        "label": "Текст H1",
+        "selectors": [
+          "[data-w-heading-default=\"h1\"]",
+          "[data-w-type=\"h1\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.h2",
+        "label": "Текст H2",
+        "selectors": [
+          "[data-w-heading-default=\"h2\"]",
+          "[data-w-type=\"h2\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.h3",
+        "label": "Текст H3",
+        "selectors": [
+          "[data-w-heading-default=\"h3\"]",
+          "[data-w-type=\"h3\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.h4",
+        "label": "Текст H4",
+        "selectors": [
+          "[data-w-heading-default=\"h4\"]",
+          "[data-w-type=\"h4\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.body",
+        "label": "Текст Body",
+        "selectors": [
+          "[data-w-heading-default=\"body\"]",
+          "[data-w-type=\"body\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.caption",
+        "label": "Текст Caption",
+        "selectors": [
+          "[data-w-heading-default=\"caption\"]",
+          "[data-w-type=\"caption\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.button",
+        "label": "Текст Button",
+        "selectors": [
+          "[data-w-heading-default=\"button\"]",
+          "[data-w-type=\"button\"]:not([data-w-heading-default])"
+        ]
+      },
+      {
+        "id": "component.generic.text.label",
+        "label": "Текст Label",
+        "selectors": [
+          "[data-w-heading-default=\"label\"]",
+          "[data-w-type=\"label\"]:not([data-w-heading-default])"
+        ]
+      }
+    ]
+  },
   "schema": 2,
   "components": [
     {

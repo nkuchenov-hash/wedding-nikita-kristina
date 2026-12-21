@@ -25,6 +25,29 @@
 .spacing-token-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));align-items:end;gap:12px;margin-block:12px;padding:12px;border:1px solid currentColor;border-radius:8px}
 .spacing-token-form h3{grid-column:1/-1;margin:0}
 .spacing-token-form input{width:100%;min-width:0}
-@media(max-width:470px){.spacing-field{grid-template-columns:minmax(0,1fr)}}
 
 .computed-type-line{display:block;overflow-wrap:anywhere}
+
+/* CSS box model: the diagram shows the active viewport; the side field shows both. */
+#inspector-layout-measurements{min-width:0}
+#inspector-layout-measurements .usage-note{font-size:16px!important}
+.box-model-key{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px;font-size:16px}
+.box-model-key span{display:inline-flex;align-items:center;gap:5px}
+.box-model-key span::before{content:"";width:12px;height:12px;border:1px solid currentColor}
+.box-model-key .outside::before,.box-model-frame.outside{background:#f0eadc;color:#554634}
+.box-model-key .inside::before,.box-model-frame.inside{background:#e2ebdc;color:#324834}
+.box-model-frame{min-width:0;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;grid-template-areas:". top ." "left area right" ". bottom .";gap:2px;align-items:center;border:1px solid currentColor;border-radius:4px;padding:2px}
+.box-model-frame.inside,.box-model-element{grid-area:area}
+.box-model-side{min-width:0;width:100%;min-height:44px;padding:0 2px;text-align:center;line-height:1.2;font-size:16px;overflow-wrap:anywhere;border-color:transparent;background:transparent}
+.box-model-side:hover,.box-model-side[aria-expanded=true]{background:#fff;border-color:#496846}
+.box-model-side:focus-visible{outline:2px solid #405b3b;outline-offset:-2px}
+.box-model-side:disabled{cursor:default}
+.box-model-element{min-width:0;background:#fff;border:1px solid #aebda8;min-height:44px;display:grid;place-items:center;overflow-wrap:anywhere;text-align:center;padding:2px}
+.box-model-a11y{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.box-model-gaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:8px}
+.box-model-gap{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.box-model-gap>.box-model-side{width:auto;min-width:44px;border-color:#cfd5c9}
+.spacing-token-editor{border:1px solid #d5d9cd;border-radius:6px;padding:8px;margin-top:8px}
+.spacing-token-editor .field{grid-template-columns:minmax(0,1fr);margin:0}
+.spacing-token-editor p{margin:0;overflow-wrap:anywhere}
+@media(max-width:440px){.box-model-gaps{grid-template-columns:minmax(0,1fr)}}

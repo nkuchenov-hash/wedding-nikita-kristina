@@ -11,19 +11,44 @@ if($s['revision']!==2||$s['changes']['type.h1']['mobile']['font-size']!=='32px')
 foreach([['schema'=>3,'changes'=>['type.h1'=>['mobile'=>['font-family'=>'"x";bad',]]]],['schema'=>3,'changes'=>[],'headingRoles'=>['index.html~all~main1.h21'=>'h0']]] as $bad){
  try{designMerge($s,$bad,$m);throw new Exception('Invalid input accepted');}catch(InvalidArgumentException $expected){}
 }
-$key='index.html~all~main1.h21';
+$legacy='one.html~all~id-card-a';
+$scope='component.schedule.layout.1';
+$generic='component.generic.ui.card';
 $token=['label'=>'Тестовый отступ','description'=>'Только изолированный тест','desktop'=>31,'mobile'=>19];
-$s=designMerge($s,['schema'=>3,'changes'=>[],'spacingTokens'=>['custom-test'=>$token],'spacingAssignments'=>[$key=>['margin-top'=>'custom-test']]],$m);
-if($s['spacingAssignments'][$key]['margin-top']!=='custom-test'||!str_contains($s['css'],'--w-space-custom-test:31px!important')||!str_contains($s['css'],'--w-space-custom-test:19px!important'))throw new Exception('Missing adaptive custom token or shared binding');
-$s=designMerge($s,['schema'=>3,'changes'=>['space.custom-test'=>['mobile'=>['value'=>'23px']]],'spacingAssignments'=>[$key=>['margin-top'=>null]]],$m);
-if(isset($s['spacingAssignments'][$key])||!str_contains($s['css'],'--w-space-custom-test:23px!important')||!str_contains($s['css'],'--w-space-custom-test:31px!important'))throw new Exception('Reset or adaptive edit did not stay isolated');
+if(designEmpty()['spacingScope']!=='component')throw new Exception('Missing rollout marker');
+// A historical element value survives shared writes but never takes precedence over them.
+$s['spacingAssignments'][$legacy]=['padding-top'=>'sm','margin-bottom'=>'lg'];
+$s=designMerge($s,['schema'=>3,'changes'=>[],'spacingTokens'=>['custom-test'=>$token],
+ 'spacingAssignments'=>[$scope=>['padding-top'=>'custom-test'],$generic=>['padding-top'=>'custom-test']]],$m);
+if($s['spacingAssignments'][$scope]['padding-top']!=='custom-test'||$s['spacingAssignments'][$legacy]['padding-top']!=='sm'||
+   !str_contains($s['css'],'--w-space-custom-test:31px!important')||!str_contains($s['css'],'--w-space-custom-test:19px!important'))
+    throw new Exception('Missing shared scope or preserved legacy value');
+$first=$s;
+$s=designMerge($s,['schema'=>3,'changes'=>['space.custom-test'=>['mobile'=>['value'=>'23px']]]],$m);
+if(!str_contains($s['css'],'--w-space-custom-test:23px!important')||!str_contains($s['css'],'--w-space-custom-test:31px!important'))
+    throw new Exception('Adaptive edit did not stay isolated');
+$second=$s;
+$s=designMerge($s,['schema'=>3,'changes'=>[],'spacingAssignments'=>[$scope=>['padding-top'=>null]]],$m);
+if(!array_key_exists('padding-top',$s['spacingAssignments'][$scope])||$s['spacingAssignments'][$scope]['padding-top']!==null||
+   $s['spacingAssignments'][$legacy]['padding-top']!=='sm'||$s['spacingAssignments'][$generic]['padding-top']!=='custom-test')
+    throw new Exception('Shared reset was not preserved independently');
+$third=$s;
+$s=designMerge($s,['schema'=>3,'changes'=>[],'spacingAssignments'=>[$legacy=>['padding-top'=>null]]],$m);
+if(isset($s['spacingAssignments'][$legacy]['padding-top'])||$s['spacingAssignments'][$legacy]['margin-bottom']!=='lg')
+    throw new Exception('Legacy cleanup removed an unrelated property');
 foreach([
- [$key=>['padding-left'=>'999px']],
- [$key=>['desktop'=>['padding-left'=>'lg']]],
- [$key=>['color'=>'lg']],
- [$key=>['margin-left'=>'unknown']],
- ['x.html~all~main1"}'=>['margin-left'=>'lg']],
+ [$scope=>['padding-left'=>'999px']],
+ [$scope=>['desktop'=>['padding-left'=>'lg']]],
+ [$scope=>['color'=>'lg']],
+ [$scope=>['margin-left'=>'unknown']],
+ [$legacy=>['padding-top'=>'lg']],
+ ['two.html~all~id-card-b'=>['padding-top'=>'lg']],
+ ['component.custom.injected'=>['padding-top'=>'lg']],
+ ['component.schedule.layout.99'=>['padding-top'=>null]],
+ ['component.schedule.layout.1"}'=>['padding-top'=>'lg']],
 ] as $unsafe){
  try{designMerge($s,['schema'=>3,'changes'=>[],'spacingAssignments'=>$unsafe],$m);throw new Exception('Invalid spacing accepted');}catch(InvalidArgumentException $expected){}
 }
-echo "LIVE_DESIGN_VALIDATION_OK\n";
+if(in_array('--spacing-fixture',$argv??[],true)){
+ echo json_encode([$first,$second,$third],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),"\n";
+}else echo "LIVE_DESIGN_VALIDATION_OK\n";
