@@ -639,6 +639,19 @@ jobs:
               -webkit-mask-image:none!important;
               mask-image:none!important;
             }
+            /* The common mobile header clears content sooner. Keep the
+               programme's independent sticky day bar on its existing fade. */
+            html body .wedding-site-header.wedding-site-header.is-scrolled::before,
+            html body .wedding-site-header.wedding-site-header.is-scrolled::after{
+              inset:0 0 calc(-1 * var(--w-ui-header-scrolled-fade-size))!important;
+            }
+            html body .wedding-site-header.wedding-site-header.is-scrolled::before{
+              -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.91) 24%,rgba(0,0,0,.64) 49%,rgba(0,0,0,.26) 72%,rgba(0,0,0,.06) 90%,transparent 100%)!important;
+              mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.91) 24%,rgba(0,0,0,.64) 49%,rgba(0,0,0,.26) 72%,rgba(0,0,0,.06) 90%,transparent 100%)!important;
+            }
+            html body .wedding-site-header.wedding-site-header.is-scrolled::after{
+              background:linear-gradient(to bottom,rgb(var(--w-ui-header-fade-color) / var(--w-ui-header-scrolled-fade-alpha-start)) 0%,rgb(var(--w-ui-header-fade-color) / var(--w-ui-header-scrolled-fade-alpha-control)) 32%,rgb(var(--w-ui-header-fade-color) / var(--w-ui-header-scrolled-fade-alpha-middle)) 56%,rgb(var(--w-ui-header-fade-color) / var(--w-ui-header-scrolled-fade-alpha-low)) 77%,rgb(var(--w-ui-header-fade-color) / var(--w-ui-header-scrolled-fade-alpha-end)) 94%,transparent 100%)!important;
+            }
           }
           CSS
           cat >> _mvp/style.css <<'CSS'

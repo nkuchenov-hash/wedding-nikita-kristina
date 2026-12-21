@@ -34,6 +34,23 @@ try{
           return cta.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
         });
         assert.ok(hit,width+' '+route+': home invitation CTA receives the touch');
+        if(route==='/?lang=ru'){
+          await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));
+          await p.waitForSelector('.wedding-site-header.is-scrolled',{visible:true});
+          const fade=await p.$eval('.wedding-site-header.is-scrolled',header=>{
+            const blur=getComputedStyle(header,'::before'),tint=getComputedStyle(header,'::after');
+            const css=getComputedStyle(header);
+            return {blurBottom:blur.bottom,tintBottom:tint.bottom,blurMask:blur.maskImage,
+              tintBackground:tint.backgroundImage,menu:getComputedStyle(header.querySelector('button.menu')).visibility,
+              oldTail:css.getPropertyValue('--w-ui-header-fade-size').trim()};
+          });
+          assert.equal(fade.blurBottom,'-14px');
+          assert.equal(fade.tintBottom,'-14px');
+          assert.equal(fade.oldTail,'28px','the independent programme fade token remains unchanged');
+          assert.match(fade.blurMask,/linear-gradient.*0\.26.*72%.*100%/);
+          assert.match(fade.tintBackground,/linear-gradient.*0\.42.*56%.*0\.14.*77%.*0\.02.*94%.*100%/);
+          assert.equal(fade.menu,'visible');
+        }
       }
     }
     for(const [route,active] of other){

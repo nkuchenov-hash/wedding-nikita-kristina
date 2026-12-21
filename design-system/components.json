@@ -1743,7 +1743,13 @@
     "header-fade-alpha-start": ".72",
     "header-fade-alpha-mid": ".68",
     "header-fade-alpha-low": ".46",
-    "header-fade-alpha-end": ".12"
+    "header-fade-alpha-end": ".12",
+    "header-scrolled-fade-size": "14px",
+    "header-scrolled-fade-alpha-start": ".78",
+    "header-scrolled-fade-alpha-control": ".68",
+    "header-scrolled-fade-alpha-middle": ".42",
+    "header-scrolled-fade-alpha-low": ".14",
+    "header-scrolled-fade-alpha-end": ".02"
   },
   "headingRoles": {
     "index.html~all~id-guest-rsvp.div1.div1.h31": "h2",
