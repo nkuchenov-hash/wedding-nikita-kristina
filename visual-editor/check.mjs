@@ -94,7 +94,9 @@ try {
  const updatedWelcome=await readSections('mobile');
  assert.equal(updatedWelcome.welcome,editedWelcome+'px');assert.equal(updatedWelcome.token,updatedSection.token);verifySections(updatedWelcome);
  assert.deepEqual(await readSections('desktop'),baseDesktop);
- assert.match(await p.$eval('#space-section [data-spacing-actual="mobile"]',e=>e.textContent),new RegExp('Факт: '+newMobile+'px'));
+ const measuredSection=await p.$eval('#space-section [data-spacing-actual="mobile"]',e=>e.textContent);
+ assert.match(measuredSection,new RegExp('Факт: '+newMobile+'px'));assert.doesNotMatch(measuredSection,/расхождение/);
+ assert.match(await p.$eval('#space-welcome-top [data-spacing-actual="mobile"]',e=>e.textContent),new RegExp('Факт: '+editedWelcome+'px'));
  console.log('REAL_SECTION_SPACING_EDITOR_OK',JSON.stringify({desktop:baseDesktop,mobile:baseMobile,draft:updatedSection}));
  await p.click('#mode-edit');
  await p.$eval('#page',e=>{e.value='19';e.dispatchEvent(new Event('change',{bubbles:true}))});
