@@ -1524,9 +1524,15 @@ jobs:
             await comparison.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/compare-1440.png'});
             const old=await comparison.$eval('#desktop',e=>e.src);
             await comparison.click('#refresh');
-            await comparison.waitForFunction(old=>document.getElementById('desktop').src!==old,{},old);
+            const compareReady=(selector,previous=null)=>comparison.waitForFunction(({selector,previous})=>['desktop','mobile'].every(id=>{
+              const frame=document.getElementById(id),doc=frame.contentDocument;
+              if(!doc||!frame.src||frame.src===previous)return false;
+              const desired=new URL(frame.src),shown=new URL(doc.URL);
+              return shown.pathname===desired.pathname&&shown.searchParams.get('preview')===desired.searchParams.get('preview')&&doc.readyState!=='loading'&&doc.querySelector(selector);
+            }),{timeout:30000},{selector,previous});
+            await compareReady('.mvp-compact-nav-link',old);
             await comparison.evaluate(()=>document.getElementById('desktop').contentDocument.querySelectorAll('.mvp-compact-nav-link')[1].click());
-            await comparison.waitForFunction(()=>['desktop','mobile'].every(id=>document.getElementById(id).contentDocument?.querySelector('.programme-tabs')));
+            await compareReady('.programme-tabs');
             await comparison.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.programme-tabs [data-day="18"]').click());
             await comparison.waitForFunction(()=>['desktop','mobile'].every(id=>document.getElementById(id).contentDocument?.querySelector('.programme-tabs [aria-selected=true]')?.dataset.day==='18'));
             await comparison.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/compare-programme.png'});
