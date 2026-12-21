@@ -578,7 +578,7 @@ html:not(.programme-view) body .welcome .welcome-text .welcome-invitation :is(.w
 }
 html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{max-width:48ch}
 html:not(.programme-view) body .welcome .welcome-text .welcome-main-day{
- border-top:1px solid #9fa58c!important;border-bottom:0!important
+ border-top:1px solid #9fa58c!important;border-bottom:1px solid #9fa58c!important
 }
 @media(max-width:700px){
  html:not(.programme-view) body .welcome .welcome-text .welcome-invitation .welcome-period{max-width:34ch}

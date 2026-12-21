@@ -66,7 +66,7 @@ jobs:
             s=re.sub(r'((?:href|src)="(?:style\.css|typography-global\.css|typography-bindings\.js))(?:\?[^"]*)?"',lambda m:m[1]+'?v='+rev+'"',s)
             q.write_text(s)
           css=p/'style.css'
-          css.write_text(css.read_text()+'\n.welcome .welcome-main-day{border-bottom:1px solid var(--w-ui-welcome-rule-color,rgba(63,77,51,.30))!important;padding-bottom:var(--w-space-lg)!important}\n')
+          css.write_text(css.read_text()+'\nhtml:not(.programme-view) body .welcome .welcome-text .welcome-main-day{border-top:1px solid #9fa58c!important;border-bottom:1px solid #9fa58c!important;padding-bottom:var(--w-space-lg)!important}\n')
           PY
           python3 visual-editor/package.py "$patch/editor" "$patch/components.json" "$GITHUB_SHA"
           rm "$patch/page-list.txt"
@@ -84,7 +84,13 @@ jobs:
           python3 -c 'import json; d=json.load(open("/tmp/live-design.json")); assert d["ok"] and isinstance(d["state"]["revision"],int)'
           curl -fsSL "$base/editor/index.html?v=${GITHUB_SHA:0:12}" -o /tmp/editor-live.html
           cmp "$patch/editor/index.html" /tmp/editor-live.html
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/admin/index.php?api=admin/design-system")" = 401
+          code=0
+          for attempt in 0 1 2 3 4; do
+            code=$(curl -sS -c /tmp/design-cookies -b /tmp/design-cookies -o /tmp/design-denied.json -w '%{http_code}' "$base/admin/index.php?api=admin/design-system&attempt=$attempt")
+            if [[ "$code" == 401 ]] && grep -q 'login_required' /tmp/design-denied.json; then break; fi
+          done
+          test "$code" = 401
+          grep -q 'login_required' /tmp/design-denied.json
           test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/mvp/design-state.php")" = 405
           echo LIVE_DESIGN_PUBLIC_READ_AND_PROTECTED_WRITE_VERIFIED
       - name: Browser-check heading roles and the two venue separators

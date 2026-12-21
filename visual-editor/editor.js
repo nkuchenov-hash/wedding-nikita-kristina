@@ -317,10 +317,13 @@ $('save').onclick=async()=>{
  if(!liveAvailable){status('Сохранение на сайте недоступно. Обновите редактор.');return}
  const btn=$('save');btn.disabled=true;
  try{
-  const auth=await fetch('/admin/index.php?api=auth/session',{credentials:'same-origin',cache:'no-store'});
-  if(auth.status===401){window.open('/admin/','_blank','noopener');throw Error('Войдите в админку и повторите сохранение.')}
-  if(!auth.ok)throw Error('Не удалось проверить вход в админку.');const session=await auth.json();
-  if(!session.csrf)throw Error('Войдите в админку и повторите сохранение.');
+  let session=null;
+  for(let attempt=0;attempt<5;attempt++){
+   const auth=await fetch('/admin/index.php?api=auth/session&attempt='+attempt,{credentials:'same-origin',cache:'no-store'});
+   if(auth.status===401)break;
+   if(auth.ok&&auth.headers.get('content-type')?.includes('application/json')){session=await auth.json();break}
+  }
+  if(!session?.csrf){window.open('/admin/','_blank','noopener');throw Error('Войдите в админку и повторите сохранение.')}
   const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,headingRoles:headingDraft,textContent:copyDraft})});
   const data=await result.json();if(!result.ok||!data.ok)throw Error(data.message||'Не удалось сохранить изменения');
   changes={};headingDraft={};copyDraft={};saveDraft();
