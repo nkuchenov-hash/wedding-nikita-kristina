@@ -1,0 +1,90 @@
+name: Promote verified guest site to canonical domain
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/guest-site-promote.yml']
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Published guest release to verify before promotion
+        required: true
+        default: dda2c90f3b07
+permissions:
+  contents: read
+concurrency:
+  group: wedding-mvp-only
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the exact deployed release and protected guest API
+        env:
+          EXPECTED: ${{ inputs.revision || 'dda2c90f3b07' }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/guest-live
+          base=https://nikitakristina.ru/mvp
+          curl -fsSL --retry 2 "$base/version.json" -o /tmp/guest-live/version.json
+          python3 -c 'import json,os;assert json.load(open("/tmp/guest-live/version.json"))["revision"]==os.environ["EXPECTED"]'
+          for path in index.html program.html petersburg-guide.html guests.html photos.html site-pages.json components.json; do
+            curl -fsSL --retry 2 "$base/$path" -o "/tmp/guest-live/$path"
+          done
+          code=$(curl -sS -o /tmp/guest-live/unauth.json -w '%{http_code}' "$base/invite-api.php")
+          test "$code" = 401
+          grep -q '"error":"invite"' /tmp/guest-live/unauth.json
+          code=$(curl -sS -o /tmp/guest-live/invalid.json -w '%{http_code}' -H 'Content-Type: application/json' --data '{"action":"open","token":"invalid"}' "$base/invite-api.php")
+          test "$code" = 401
+          grep -q '"error":"invite"' /tmp/guest-live/invalid.json
+      - name: Run real browser checks against the published release
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/guest-promotion-qa
+          cd /tmp/guest-promotion-qa
+          npm install --no-save --no-package-lock puppeteer-core@24
+          cp "$GITHUB_WORKSPACE/design-system/check-pages.mjs" ./check-all-pages.mjs
+          cp "$GITHUB_WORKSPACE/visual-editor/check.mjs" ./visual-check.mjs
+          LIVE_ONLY=1 PAGE_ROOT=/tmp/guest-live BASE_URL=https://nikitakristina.ru/mvp node check-all-pages.mjs
+          EDITOR_URL=https://nikitakristina.ru/mvp/editor/index.html node visual-check.mjs
+      - name: Switch canonical guest domain and verify or roll back
+        env:
+          HOST: ${{ secrets.WEDDING_SFTP_HOST }}
+          USERNAME: ${{ secrets.WEDDING_SFTP_USER }}
+          SSH_KEY: ${{ secrets.WEDDING_SFTP_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.WEDDING_SFTP_KNOWN_HOSTS }}
+          PORT: ${{ secrets.WEDDING_SFTP_PORT }}
+          DESTINATION: ${{ secrets.WEDDING_SFTP_PATH }}
+        run: |
+          set -euo pipefail
+          : "${PORT:=22}"
+          test -n "$HOST" && test -n "$USERNAME" && test -n "$SSH_KEY" && test -n "$HOST_KEYS" && test -n "$DESTINATION"
+          [[ "$DESTINATION" == /var/www/* ]]
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/wedding_deploy_key"
+          printf '%s\n' "$HOST_KEYS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/wedding_deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS="-4 -i $HOME/.ssh/wedding_deploy_key -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          base=https://nikitakristina.ru
+          curl -fsSL "$base/mvp/version.json" -o /tmp/guest-live/current.json
+          cmp /tmp/guest-live/current.json /tmp/guest-live/version.json
+          backup="/var/www/u3728035/data/wedding-private/guest-root-${GITHUB_RUN_ID}.htaccess"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "if test -f '$DESTINATION/.htaccess'; then cp '$DESTINATION/.htaccess' '$backup'; fi"
+          scp -4 -i "$HOME/.ssh/wedding_deploy_key" -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes mvp-site/production.htaccess "$USERNAME@$HOST:$DESTINATION/.htaccess.next"
+          ssh $SSH_OPTS "$USERNAME@$HOST" "mv '$DESTINATION/.htaccess.next' '$DESTINATION/.htaccess'"
+          rollback(){ ssh $SSH_OPTS "$USERNAME@$HOST" "if test -f '$backup'; then cp '$backup' '$DESTINATION/.htaccess'; else rm '$DESTINATION/.htaccess'; fi"; }
+          if ! (
+            curl -fsSL --retry 2 "$base/" -o /tmp/guest-live/root.html &&
+            cmp /tmp/guest-live/root.html /tmp/guest-live/index.html &&
+            for path in program.html petersburg-guide.html guests.html photos.html version.json; do
+              curl -fsSL --retry 2 "$base/$path" -o "/tmp/guest-live/root-$path" &&
+              cmp "/tmp/guest-live/root-$path" "/tmp/guest-live/$path" || exit 1
+            done &&
+            curl -fsSL "$base/admin/" -o /tmp/guest-live/admin.html &&
+            grep -q 'login' /tmp/guest-live/admin.html &&
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/mvp/invite-api.php")" = 401 &&
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/mvp/index.html")" = 302
+          ); then rollback; exit 1; fi
+          echo CANONICAL_GUEST_SITE_ACTIVE
