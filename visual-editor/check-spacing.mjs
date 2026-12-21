@@ -40,6 +40,27 @@ try{
  }
  const pair=(q,p)=>page.evaluate(({q,p})=>['desktop','mobile'].map(d=>{const f=document.getElementById(d);return f.contentWindow.getComputedStyle(f.contentDocument.querySelector(q)).getPropertyValue(p)}),{q,p});
  await page.goto(canonical+'/editor/index.html',{waitUntil:'domcontentloaded'});await ready();
+ const setZoom=async(device,value)=>page.$eval('#zoom-'+device,(field,n)=>{field.value=String(n);field.dispatchEvent(new Event('change',{bubbles:true}))},value);
+ const preview=()=>page.evaluate(()=>['desktop','mobile'].map(id=>{
+   const f=document.getElementById(id);
+   return [new DOMMatrixReadOnly(getComputedStyle(f).transform).a,f.contentWindow.innerWidth];
+ }));
+ await setZoom('desktop',85);await setZoom('mobile',125);
+ assert.deepEqual(await preview(),[[.85,1366],[1.25,390]]);
+ await setZoom('desktop',75);assert.deepEqual(await preview(),[[.75,1366],[1.25,390]]);
+ await page.setViewport({width:390,height:900});
+ await page.waitForFunction(()=>{const c=document.getElementById('canvas');return c.scrollWidth>c.clientWidth&&document.documentElement.scrollWidth===innerWidth});
+ assert.deepEqual(await preview(),[[.75,1366],[1.25,390]]);
+ await page.reload({waitUntil:'domcontentloaded'});await ready();
+ assert.deepEqual(await preview(),[[.75,1366],[1.25,390]]);
+ await page.click('#zoom-auto-desktop');
+ assert.equal(await page.$eval('#zoom-auto-desktop',b=>b.getAttribute('aria-pressed')),'true');
+ assert.deepEqual((await preview())[1],[1.25,390]);
+ await page.click('#zoom-auto-mobile');
+ assert.equal(await page.$eval('#zoom-auto-mobile',b=>b.getAttribute('aria-pressed')),'true');
+ assert.equal(await page.$eval('#save',b=>b.disabled),true);
+ await page.setViewport({width:1920,height:1080});
+ console.log('INDEPENDENT_PREVIEW_ZOOM_PERSISTS_WITH_FIXED_VIEWPORTS_OK');
  const select='[data-spacing-property="padding-top"]';
  const side='[data-spacing-side="padding-top"]';
  const openSide=async()=>{await page.waitForSelector(side,{visible:true});await page.click(side);await page.waitForSelector(select,{visible:true})};

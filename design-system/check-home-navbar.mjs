@@ -1,9 +1,12 @@
 // Read-only Chromium smoke on locally staged or canonical public guest routes.
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,mkdirSync} from 'node:fs';
+import {join} from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const base=process.env.BASE_URL||'https://nikitakristina.ru';
+const screenshots=process.env.QA_SCREENSHOTS;
+if(screenshots)mkdirSync(screenshots,{recursive:true});
 const chrome=[process.env.CHROME_BIN,'/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(x=>x&&existsSync(x));
 const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const homes=['/?lang=ru','/index.html?lang=en','/index.html?lang=ru#guest-rsvp','/index.html?lang=ru&typographyPreview=1','/mvp/?lang=ru','/mvp/index.html?lang=en#guest-rsvp'];
@@ -27,11 +30,15 @@ try{
       });
       assert.deepEqual(result,{lower:0,menu:true,cta:true},width+' '+route);
       if(!route.includes('#')){
+        if(screenshots&&width===390&&route==='/?lang=ru')await p.screenshot({path:join(screenshots,'home-mobile.png')});
         const hit=await p.evaluate(()=>{
           const cta=document.querySelector('.hero-cta');
-          cta.scrollIntoView({block:'center',behavior:'instant'});
-          const r=cta.getBoundingClientRect();
-          return cta.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+          let r=cta.getBoundingClientRect(),mid=r.top+r.height/2;
+          if(mid<0||mid>=innerHeight){
+            cta.scrollIntoView({block:'center',behavior:'instant'});
+            r=cta.getBoundingClientRect();mid=r.top+r.height/2;
+          }
+          return cta.contains(document.elementFromPoint(r.left+r.width/2,mid));
         });
         assert.ok(hit,width+' '+route+': home invitation CTA receives the touch');
         if(route==='/?lang=ru'){
@@ -50,6 +57,11 @@ try{
           assert.match(fade.blurMask,/linear-gradient.*0\.26.*72%.*100%/);
           assert.match(fade.tintBackground,/linear-gradient.*0\.42.*56%.*0\.14.*77%.*0\.02.*94%.*100%/);
           assert.equal(fade.menu,'visible');
+          if(screenshots&&width===390){
+            await p.evaluate(()=>{const invitation=document.querySelector('.welcome-invitation .welcome-call');
+              if(invitation)window.scrollBy({top:invitation.getBoundingClientRect().top-85,behavior:'instant'});});
+            await p.screenshot({path:join(screenshots,'home-mobile-scrolled.png')});
+          }
         }
       }
     }
@@ -65,4 +77,11 @@ try{
     }
     console.log('HOME_BOTTOM_NAV_REMOVED_OTHER_ROUTES_RETAINED',width,height);
   }
+  await p.setViewport({width:1366,height:900,deviceScaleFactor:1,isMobile:false,hasTouch:false});
+  await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});
+  await p.waitForSelector('.wedding-site-header');
+  await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));
+  await p.waitForSelector('.wedding-site-header.is-scrolled',{visible:true});
+  assert.notEqual(await p.$eval('.wedding-site-header.is-scrolled',e=>getComputedStyle(e,'::after').bottom),'-14px',
+    'the scoped mobile fade must not change the desktop header');
 }finally{await browser.close()}

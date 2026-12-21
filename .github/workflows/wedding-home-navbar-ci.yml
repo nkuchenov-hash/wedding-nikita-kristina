@@ -59,4 +59,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/design-system/check-home-navbar.mjs" .
           python3 -m http.server 4178 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE/_mvp" >/tmp/wedding-nav-http.log 2>&1 &
           trap 'kill $! || true' EXIT
-          BASE_URL=http://127.0.0.1:4178 node check-home-navbar.mjs
+          BASE_URL=http://127.0.0.1:4178 QA_SCREENSHOTS="$RUNNER_TEMP/wedding-home-nav-screens" node check-home-navbar.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wedding-home-mobile-browser
+          path: ${{ runner.temp }}/wedding-home-nav-screens
+          if-no-files-found: ignore
