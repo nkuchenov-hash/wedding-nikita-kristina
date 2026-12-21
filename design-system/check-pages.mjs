@@ -80,7 +80,9 @@ try {
    await p.waitForFunction(()=>document.documentElement.dataset.wTypographyReady==='true'&&(!document.querySelector('.wedding-boot')||document.documentElement.dataset.weddingBoot==='ready'),{timeout:20000});
    if(r.file==='program.html'||r.file==='day-17.html')await p.waitForSelector('.programme-detail .pd-section',{visible:true,timeout:20000});
    await p.evaluate(()=>document.fonts.ready);
-   if(r.file==='index.html'){
+   // The pre-activation /mvp guest alias redirects to the previous canonical site.
+   // Assert new card geometry in the local build and after canonical activation.
+   if(r.file==='index.html'&&(!liveOnly||new URL(base).pathname.replace(/\/$/,'')==='')){
     const locations=await p.$$eval('.program .day-copy small',nodes=>nodes.map(el=>{
      const icon=el.querySelector('svg').getBoundingClientRect();
      const label=el.querySelector('span:not([aria-hidden])');
