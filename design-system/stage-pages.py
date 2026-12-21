@@ -48,7 +48,6 @@ elif phase=='bind':
     rev=json.loads(version.read_text()).get('revision','') if version.exists() else ''
     assert not rev or re.fullmatch(r'[0-9a-f]{12,40}',rev), 'Invalid release revision'
     query='?v='+rev if rev else ''
-    shared_header = """<header class="wedding-site-header is-scrolled"><a class="wedding-site-brand" href="index.html">Nikita &amp; Kristina <span>Wedding</span></a><nav class="nav" aria-label="Navigation"><a href="index.html">Главная</a><a href="program.html">План</a><a href="photos.html">Фото</a><a href="guests.html">Гости</a><a href="petersburg-guide.html">Гид</a></nav></header>"""
     for entry in pages:
         p=root/entry['file'];s=p.read_text()
         # A redirect is still inventoried and browser-checked at its destination.
@@ -73,8 +72,6 @@ elif phase=='bind':
             GuestPagePolicy(p.name).feed(s)
         if entry['kind']=='standard':
             s=re.sub(r'<header\b[^>]*>.*?</header>','',s,count=1,flags=re.S|re.I)
-            s=re.sub(r'<body\b[^>]*>',lambda m:m.group(0)+shared_header,s,count=1,flags=re.I)
-            s=re.sub(r'</head>',lambda _:'<link rel="stylesheet" href="style.css'+query+'"><link rel="stylesheet" href="standard-header.css'+query+'"></head>',s,count=1,flags=re.I)
         # Normalize shared asset references, once, on every page, after all staging.
         shared=('fonts/fonts.css','typography-global.css','typography-bindings.js')
         for asset in shared:
@@ -83,15 +80,10 @@ elif phase=='bind':
         if entry['kind']=='standard':
             s=re.sub(r'<link\b(?=[^>]*\bhref=["\']navigation-shared\.css(?:\?[^"\']*)?["\'])[^>]*>','',s,flags=re.I)
             s=re.sub(r'</head>',lambda _:'<link rel="stylesheet" href="navigation-shared.css"></head>',s,count=1,flags=re.I)
-        assets=f'<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css{query}"><script defer src="typography-bindings.js{query}"></script>'
+        assets=f'<script defer src="shared-header.js{query}"></script><link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="typography-global.css{query}"><script defer src="typography-bindings.js{query}"></script>'
         s,n=re.subn(r'</head>',lambda _:assets+'</head>',s,count=1,flags=re.I);assert n==1,p
         p.write_text(s)
-    (root/'standard-header.css').write_text("""
-html[data-w-page-kind=standard] body>.wedding-site-header{position:sticky;top:0;z-index:90;display:flex;align-items:center;justify-content:space-between;gap:var(--w-space-sm,8px);padding:12px var(--w-space-gutter,20px);background:var(--w-ui-header-background);color:var(--w-ui-header-ink)}
-html[data-w-page-kind=standard] .wedding-site-header .nav{display:flex;gap:var(--w-space-md,16px);align-items:center}
-html[data-w-page-kind=standard] .wedding-site-header a{color:inherit;text-decoration:none}
-@media(max-width:700px){html[data-w-page-kind=standard] .wedding-site-header .nav{display:none!important}}
-""")
+    shutil.copyfile('design-system/shared-header.js',root/'shared-header.js')
     manifest=json.loads((root/'components.json').read_text());manifest['sitePages']=pages
     (root/'components.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     print('GUEST_PAGES_BOUND',json.dumps(pages,ensure_ascii=False))
