@@ -657,7 +657,9 @@ jobs:
               font-family:inherit;font-size:var(--w-type-nav,18px)!important;line-height:1.15!important;
               white-space:nowrap;transition:transform .18s ease,color .2s ease;-webkit-tap-highlight-color:transparent
             }
-            .wedding-bottom-nav a{flex-direction:column;gap:3px;min-height:56px}
+            html body nav.wedding-bottom-nav.wedding-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:auto!important;grid-auto-flow:column!important}
+            html body nav.wedding-bottom-nav.wedding-bottom-nav>a{display:flex!important;flex-direction:column!important;gap:3px;min-height:56px;min-width:0!important}
+            html body nav.wedding-bottom-nav.wedding-bottom-nav>a>span{font-size:12px!important;line-height:1.2!important}
             .wedding-bottom-nav a svg{display:block;width:24px;height:24px;flex:none}
             .wedding-bottom-nav a span{display:block;font-size:12px!important;line-height:1.2!important;text-align:center;white-space:nowrap}
             .wedding-bottom-nav{transition:background .35s ease,backdrop-filter .35s ease,opacity .35s ease}
@@ -771,14 +773,14 @@ jobs:
                 await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))) });
                 const report=await page.evaluate(()=>{
                   const n=document.querySelector('.wedding-bottom-nav'),r=n.getBoundingClientRect(),cs=getComputedStyle(n),a=[...n.querySelectorAll('a')],g=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-gutter'));
-                  const items=a.map(x=>{const box=x.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(x);range.selectNodeContents(x.querySelector('span'));const label=range.getBoundingClientRect();return {left:box.left,right:box.right,center:(box.left+box.right)/2,labelLeft:label.left,labelRight:label.right,labelCenter:(label.left+label.right)/2,font:parseFloat(getComputedStyle(x.querySelector('span')).fontSize),height:box.height}});
+                  const items=a.map(x=>{const box=x.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(x);range.selectNodeContents(x.querySelector('span'));const label=range.getBoundingClientRect();return {left:box.left,right:box.right,top:box.top,center:(box.left+box.right)/2,labelLeft:label.left,labelRight:label.right,labelCenter:(label.left+label.right)/2,font:parseFloat(getComputedStyle(x.querySelector('span')).fontSize),height:box.height}});
                   const current=a.findIndex(x=>x.getAttribute('aria-current')==='page'),shape=getComputedStyle(a[current],'::before').borderRadius;
                   return {g,left:r.left,right:innerWidth-r.right,items,current,shape,display:cs.display};
                 });
                 console.log('BOTTOM_NAV_REPORT',width,file,lang,JSON.stringify(report));
                 assert.equal(report.display,'grid');
                 assert.ok(Number.isFinite(report.g)&&Math.abs(report.left-report.g)<1&&Math.abs(report.right-report.g)<1,'nav follows shared page gutter');
-                assert.equal(report.items.length,5);assert.equal(report.current,active);
+                assert.equal(report.items.length,5);assert.ok(report.items.every(x=>Math.abs(x.top-report.items[0].top)<1),'all five items on one row');assert.equal(report.current,active);
                 for(const [i,x] of report.items.entries()){
                   assert.ok(x.font>=11&&x.height>=44,'readable, touch-sized nav');
                   assert.ok(Math.abs(x.center-x.labelCenter)<1,'label centered');
