@@ -225,13 +225,19 @@ jobs:
           cp hero-test/compare.html _pages/hero-test/compare.html
       - name: Always include the shared typography editor
         run: bash typography-lab/build-pages.sh
+      - name: Stage canonical guest redirect for GitHub Pages
+        run: |
+          cat > _pages/index.html <<'HTML'
+          <!doctype html>
+          <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Никита и Кристина</title><link rel="canonical" href="https://nikitakristina.ru/"><script>location.replace("https://nikitakristina.ru/"+location.search+location.hash)</script><meta http-equiv="refresh" content="0;url=https://nikitakristina.ru/"></head><body><a href="https://nikitakristina.ru/">Открыть свадебное приглашение</a></body></html>
+          HTML
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _pages
       - id: deployment
         uses: actions/deploy-pages@v4
-      - name: Verify Pages is in maintenance mode
+      - name: Verify Pages redirects to the canonical invitation
         if: success()
         shell: bash
         run: |
@@ -242,11 +248,11 @@ jobs:
             if curl --fail --silent --show-error --max-time 15 --output /tmp/wedding-pages-build.json "$BASE/build-info.json?revision=$VERSION" &&
                node -e 'const fs=require("fs"); const v=JSON.parse(fs.readFileSync("/tmp/wedding-pages-build.json","utf8")); process.exit(v.revision===process.argv[1]?0:1)' "$VERSION" &&
                curl --fail --silent --show-error --max-time 15 --output /tmp/wedding-pages-index.html "$BASE/index.html?revision=$VERSION" &&
-               grep -Fq 'Сайт готовится' /tmp/wedding-pages-index.html; then
-              echo "Pages now serves maintenance only; guest invitation unpublished."
+               grep -Fq 'location.replace("https://nikitakristina.ru/"' /tmp/wedding-pages-index.html; then
+              echo "Legacy Pages address now redirects to the canonical wedding site."
               exit 0
             fi
             sleep 10
           done
-          echo "::warning::Pages maintenance not yet verified."
+          echo "::warning::Pages canonical redirect not yet verified."
           exit 1
