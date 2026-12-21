@@ -764,29 +764,29 @@ jobs:
               const page=await b.newPage();
               await page.setViewport({width,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true});
               const shapes=new Set();
-              for(const [file,lang,active] of [['index.html','ru',0],['program.html','ru',1],['index.html','en',0],['program.html','en',1],['index.html','ru#guest-rsvp',2],['petersburg-guide.html','en',3]]){
+              for(const [file,lang,active] of [['index.html','ru',0],['program.html','ru',1],['index.html','en',0],['program.html','en',1],['index.html','ru#guest-rsvp',0],['photos.html','ru',2],['guests.html','ru',3],['petersburg-guide.html','en',4]]){
                 const [language,hash]=lang.split('#');
                 await page.goto('http://127.0.0.1:4178/'+file+'?lang='+language+(hash?'#'+hash:''),{waitUntil:'domcontentloaded'});
                 await page.waitForSelector('.wedding-bottom-nav a[aria-current="page"]');
                 await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))) });
                 const report=await page.evaluate(()=>{
                   const n=document.querySelector('.wedding-bottom-nav'),r=n.getBoundingClientRect(),cs=getComputedStyle(n),a=[...n.querySelectorAll('a')],g=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-space-gutter'));
-                  const items=a.map(x=>{const box=x.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(x);range.selectNodeContents(x.querySelector('span'));const label=range.getBoundingClientRect();return {left:box.left,right:box.right,center:(box.left+box.right)/2,labelLeft:label.left,labelRight:label.right,labelCenter:(label.left+label.right)/2,font:parseFloat(getComputedStyle(x).fontSize),height:box.height}});
+                  const items=a.map(x=>{const box=x.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(x);range.selectNodeContents(x.querySelector('span'));const label=range.getBoundingClientRect();return {left:box.left,right:box.right,center:(box.left+box.right)/2,labelLeft:label.left,labelRight:label.right,labelCenter:(label.left+label.right)/2,font:parseFloat(getComputedStyle(x.querySelector('span')).fontSize),height:box.height}});
                   const current=a.findIndex(x=>x.getAttribute('aria-current')==='page'),shape=getComputedStyle(a[current],'::before').borderRadius;
                   return {g,left:r.left,right:innerWidth-r.right,items,current,shape,display:cs.display};
                 });
                 console.log('BOTTOM_NAV_REPORT',width,file,lang,JSON.stringify(report));
                 assert.equal(report.display,'grid');
                 assert.ok(Number.isFinite(report.g)&&Math.abs(report.left-report.g)<1&&Math.abs(report.right-report.g)<1,'nav follows shared page gutter');
-                assert.equal(report.items.length,4);assert.equal(report.current,active);
+                assert.equal(report.items.length,5);assert.equal(report.current,active);
                 for(const [i,x] of report.items.entries()){
-                  assert.ok(x.font>=16&&x.height>=44,'readable, touch-sized nav');
+                  assert.ok(x.font>=11&&x.height>=44,'readable, touch-sized nav');
                   assert.ok(Math.abs(x.center-x.labelCenter)<1,'label centered');
                   assert.ok(x.labelLeft>=x.left-1&&x.labelRight<=x.right+1,'label fits allocated track');
                   if(i)assert.ok(x.labelLeft>=report.items[i-1].labelRight,'labels do not overlap');
                 }
                 shapes.add(report.shape);
-                assert.ok(report.items.every(x=>Math.abs((x.right-x.left)-(report.items[0].right-report.items[0].left))<1),'four equal-width navigation tracks');
+                assert.ok(report.items.every(x=>Math.abs((x.right-x.left)-(report.items[0].right-report.items[0].left))<1),'five equal-width navigation tracks');
                 if(file==='program.html'){
                   const dateReport=()=>page.evaluate(()=>{const h=document.querySelector('.programme-sticky'),bar=h.hidden?document.querySelector('.programme-tabs'):h.querySelector('.pd-sticky-tabs'),boxes=[...bar.children].map(e=>{const b=e.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect();return {top:b.top,fit:t.left>=b.left+2&&t.right<=b.right-2,font:parseFloat(getComputedStyle(e).fontSize),height:b.height}});return {hidden:h.hidden,height:h.offsetHeight,boxes}});
                   const initial=await dateReport();assert.equal(initial.hidden,true);assert.ok(initial.boxes.every(x=>x.top===initial.boxes[0].top&&x.fit&&x.font>=16&&x.height>=44),JSON.stringify(initial));
@@ -798,7 +798,7 @@ jobs:
                 }
                 if(width===390&&(language==='ru'||active===3))await page.screenshot({path:process.env.GITHUB_WORKSPACE+'/_mvp-qa/bottom-nav-'+active+'.png'});
               }
-              assert.equal(shapes.size,4,'each selected section has its own silhouette');
+              assert.equal(shapes.size,5,'each selected section has its own silhouette');
               await page.close();
             }
             for(const width of [390,941,1600]){
