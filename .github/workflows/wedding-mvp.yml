@@ -1601,7 +1601,9 @@ jobs:
           PY
           cd /tmp/wedding-mvp-qa
           LIVE_ONLY=1 PAGE_ROOT="$GITHUB_WORKSPACE/_mvp" BASE_URL="$BASE" node check-all-pages.mjs
-          EDITOR_URL="$BASE/editor/index.html?v=${GITHUB_SHA:0:12}" node visual-check.mjs
+          # /mvp guest URLs redirect to the canonical root. Do not mix the staged editor
+          # with the previous root guest bundle; the full online editor check runs below
+          # immediately after the canonical copy. The same test already ran locally above.
           echo ONLINE_MVP_VERIFIED
 
       - name: Activate canonical domain after guest API is ready
@@ -1649,6 +1651,10 @@ jobs:
           done
           jq -e '.ok and (.state|has("spacingTokens") and has("spacingAssignments"))' /tmp/wedding-design-health.json >/dev/null
           test "$(curl -fsSL "$base/editor/version.txt?v=${GITHUB_SHA:0:12}")" = "${GITHUB_SHA:0:12}"
+          for asset in typography-bindings.js typography-global.css components.json "editor/editor.${GITHUB_SHA:0:12}.js"; do
+            curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/$asset?v=${GITHUB_SHA:0:12}" -o /tmp/wedding-root-asset
+            cmp "_mvp/$asset" /tmp/wedding-root-asset
+          done
           cd /tmp/wedding-mvp-qa
           LIVE_ONLY=1 PAGE_ROOT="$GITHUB_WORKSPACE/_mvp" BASE_URL="$base" node check-all-pages.mjs
           EDITOR_URL="$base/editor/index.html?v=${GITHUB_SHA:0:12}" node visual-check.mjs
