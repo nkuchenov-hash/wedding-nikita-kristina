@@ -80,6 +80,17 @@ try {
    await p.waitForFunction(()=>document.documentElement.dataset.wTypographyReady==='true'&&(!document.querySelector('.wedding-boot')||document.documentElement.dataset.weddingBoot==='ready'),{timeout:20000});
    if(r.file==='program.html'||r.file==='day-17.html')await p.waitForSelector('.programme-detail .pd-section',{visible:true,timeout:20000});
    await p.evaluate(()=>document.fonts.ready);
+   if(r.file==='index.html'){
+    const locations=await p.$$eval('.program .day-copy small',nodes=>nodes.map(el=>{
+     const icon=el.querySelector('svg').getBoundingClientRect();
+     const label=el.querySelector('span:not([aria-hidden])');
+     const text=label.getBoundingClientRect();
+     const firstLine=parseFloat(getComputedStyle(label).lineHeight);
+     return {name:label.textContent,offset:icon.top+icon.height/2-text.top-firstLine/2};
+    }));
+    assert.equal(locations.length,4,'The homepage must retain four day locations');
+    assert.ok(locations.every(x=>Math.abs(x.offset)<=0.5),`Location pin must center on the first line at ${width}px: ${JSON.stringify(locations)}`);
+   }
    await verifyPaintedFonts(p,`${width} ${r.file}?${r.query}`);
    const report=await p.evaluate(({roles,nav,headingRoles})=>{
     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none';
