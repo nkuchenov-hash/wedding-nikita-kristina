@@ -5,8 +5,20 @@ const registry=JSON.parse(document.getElementById('wedding-registry').textConten
 const production=['nikitakristina.ru','www.nikitakristina.ru'].includes(location.hostname);
 let liveState={revision:0,changes:{},headingRoles:{},textContent:{}};
 let liveAvailable=false;
-const familyOf=devices=>devices?.desktop?.['font-family']??devices?.mobile?.['font-family'];
-function sharedFamilyDraft(devices){const value=familyOf(devices);if(value===undefined)return; (devices.desktop??={})['font-family']=value;if(devices.mobile)delete devices.mobile['font-family'];}
+const faceKeys=['font-family','font-style','letter-spacing','font-weight'];
+const sharedKeys=exception=>exception?faceKeys.slice(0,-1):faceKeys;
+const fromBoth=(devices,k)=>devices?.desktop?.[k]??devices?.mobile?.[k];
+const familyOf=devices=>fromBoth(devices,'font-family');
+const weightDraftKey='wedding-explicit-responsive-weight-v1';
+let weightDraft={};
+try{weightDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(weightDraftKey)||'{}')).filter(([id,flag])=>registry.typography.some(t=>t.id===id)&&typeof flag==='boolean'))}catch{}
+const weightException=role=>weightDraft[role]??liveState.weightExceptions?.[role]??false;
+function sharedFaceDraft(devices,exception){
+ for(const prop of sharedKeys(exception)){
+  const value=fromBoth(devices,prop);if(value===undefined)continue;
+  (devices.desktop??={})[prop]=value;if(devices.mobile)delete devices.mobile[prop];
+ }
+}
 try{
  const response=await fetch(new URL('../design-state.php',location.href),{cache:'no-store',credentials:'omit'});
  if(!response.ok)throw Error('Live design unavailable');
@@ -14,9 +26,15 @@ try{
  liveState=data.state;liveAvailable=true;
  for(const role of registry.typography){
   const ds=liveState.changes?.['type.'+role.id];
-  const family=familyOf(ds)??familyOf(role)??role.properties['font-family'];
-  role.properties['font-family']=family;
-  for(const d of ['desktop','mobile']){const {'font-family':_family,...responsive}=ds?.[d]||{};Object.assign(role[d],responsive);delete role[d]['font-family'];}
+  const exception=liveState.weightExceptions?.[role.id]===true;
+  const keys=sharedKeys(exception);
+  // Preserve the saved choice from either viewport; only actual conflicting edits prefer desktop.
+  for(const key of keys)role.properties[key]=fromBoth(ds,key)??fromBoth(role,key)??role.properties[key];
+  for(const d of ['desktop','mobile']){
+   Object.assign(role[d],ds?.[d]||{});
+   for(const key of keys)delete role[d][key];
+  }
+  if(exception&&role.desktop['font-weight']&&!role.mobile['font-weight'])role.mobile['font-weight']=role.desktop['font-weight'];
  }
  registry.spacing=[...(registry.spacing||[]), ...Object.entries(liveState.spacingTokens||{}).map(([id,t])=>({id,...t}))];
  for(const space of registry.spacing)for(const d of ['desktop','mobile']){
@@ -57,7 +75,7 @@ try{copyDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(
 
 for(const [k,v] of Object.entries(headingDraft))if(v===(savedHeadings[k]??null))delete headingDraft[k];
 
-try{const draft=JSON.parse(localStorage.getItem(key)||'{}');if(draft&&typeof draft==='object'&&!Array.isArray(draft))for(const [id,ds] of Object.entries(draft)){if(!ds||typeof ds!=='object'||Array.isArray(ds))continue;const cleaned={};for(const d of devs){if(ds[d]&&typeof ds[d]==='object'&&!Array.isArray(ds[d]))cleaned[d]=ds[d]}if(id.startsWith('type.'))sharedFamilyDraft(cleaned);changes[id]=cleaned}}catch{}
+try{const draft=JSON.parse(localStorage.getItem(key)||'{}');if(draft&&typeof draft==='object'&&!Array.isArray(draft))for(const [id,ds] of Object.entries(draft)){if(!ds||typeof ds!=='object'||Array.isArray(ds))continue;const cleaned={};for(const d of devs){if(ds[d]&&typeof ds[d]==='object'&&!Array.isArray(ds[d]))cleaned[d]=ds[d]}if(id.startsWith('type.'))sharedFaceDraft(cleaned,weightException(id.slice(5)));changes[id]=cleaned}}catch{}
 for(const [id,ds] of Object.entries(changes))if(!id.startsWith('space.'))for(const props of Object.values(ds))for(const p of Object.keys(props))if(spacingProps.test(p))delete props[p];
 const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fonts=['Great Vibes','Cormorant Garamond','EB Garamond','Lora','Playfair Display','Literata','PT Serif','Source Serif 4','Manrope','Georgia','Arial','system-ui'];
@@ -113,8 +131,8 @@ for(const d of devs){
  $('zoom-auto-'+d).addEventListener('click',()=>setPreviewZoom(d,null));
 }
 new ResizeObserver(fit).observe($('canvas'));addEventListener('resize',fit);
-function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft))}catch{}$('save').disabled=!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
-function css(d){const newTokens=Object.entries(tokenDraft).map(([id,t])=>'--w-space-'+id+':'+(changes['space.'+id]?.[d]?.value??t[d]+'px')+'!important;').join('');return (newTokens?':root{'+newTokens+'}\n':'')+Object.entries(changes).flatMap(([id,ds])=>{const props=id.startsWith('type.')?{...ds[d],...(familyOf(ds)===undefined?{}:{'font-family':familyOf(ds)})}:ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}
+function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(weightDraftKey,JSON.stringify(weightDraft));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft))}catch{}$('save').disabled=!Object.keys(weightDraft).length&&!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
+function css(d){const newTokens=Object.entries(tokenDraft).map(([id,t])=>'--w-space-'+id+':'+(changes['space.'+id]?.[d]?.value??t[d]+'px')+'!important;').join('');return (newTokens?':root{'+newTokens+'}\n':'')+Object.entries(changes).flatMap(([id,ds])=>{const props=id.startsWith('type.')&&roleById[id.slice(5)]?roleValues(id.slice(5),d):ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}
 function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingSpacing&&doc._wSpacingDraft!==spacingDraft){doc._wSpacingDraft=spacingDraft;doc.defaultView.previewWeddingSpacing(spacingDraft)}if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>familyOf(ds));let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
 function applyAll(){for(const d of devs)try{apply(frame(d).contentDocument,d)}catch{}saveDraft()}
 function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0)}
@@ -229,12 +247,38 @@ const layout=[['color','Цвет текста','color'],['text-align','Выра�
 function rgbHex(v){const m=v.match(/[\d.]+/g);return m&&m.length>=3?'#'+m.slice(0,3).map(n=>Math.round(+n).toString(16).padStart(2,'0')).join(''):'#000000'}
 function formValue(prop,kind,c){const v=c[prop]??'';if(kind==='em')return v.endsWith('em')?parseFloat(v):Math.round((parseFloat(v)||0)/parseFloat(c['font-size'])*1000)/1000;if(kind==='font')return v.split(',')[0].trim().replace(/["']/g,'');if(kind==='color')return rgbHex(v);if(kind==='line')return Math.round((parseFloat(v)||parseFloat(c['font-size'])*1.2)/parseFloat(c['font-size'])*1000)/10;if(kind==='opacity')return Math.round(parseFloat(v)*100);if(['px','px0','signed','spacing','max'].includes(kind))return parseFloat(v)||0;return v}
 function convert(kind,v){if(kind==='font')return '"'+v+'",'+(v==='Great Vibes'?'cursive':['Manrope','Arial','system-ui'].includes(v)?'sans-serif':'serif');if(kind==='em')return (+v)+'em';if(kind==='line')return String(+v/100);if(kind==='opacity')return String(+v/100);if(['px','px0','signed','spacing'].includes(kind))return (+v)+'px';if(kind==='max')return +v===0?'none':(+v)+'px';return v}
-function roleValues(role,d){const t=roleById[role];return {...t.properties,...t[d],...(changes['type.'+role]?.[d]||{}),'font-family':familyOf(changes['type.'+role])??t.properties['font-family']}}
+function roleValues(role,d){
+ const t=roleById[role],draft=changes['type.'+role],exception=weightException(role);
+ const merged={...t.properties,...t[d],...(draft?.[d]||{})};
+ for(const k of sharedKeys(exception)){
+  merged[k]=fromBoth(draft,k)??(k==='font-weight'?t.desktop[k]??t.mobile[k]:undefined)??t.properties[k];
+ }
+ return merged;
+}
 function roleControls(role,d){const c=roleValues(role,d);return {...c,'line-height':parseFloat(c['line-height'])*parseFloat(c['font-size'])+'px'}}
-function setChange(id,d,prop,value){changes[id]??={};changes[id][d]??={};if(prop==='font-family'){
-  if(value===editorialFont)Object.assign(changes[id][d],{'font-style':editorialPreset['font-style'],'font-weight':editorialPreset['font-weight']});
-  (changes[id].desktop??={})['font-family']=value===editorialFont?editorialPreset['font-family']:value;
- }else changes[id][d][prop]=value;applyAll();status('Изменения не сохранены в дизайн-систему.')}
+function setChange(id,d,prop,value){
+ changes[id]??={};
+ const assign=(k,v)=>{const device=id.startsWith('type.')&&sharedKeys(weightException(id.slice(5))).includes(k)?'desktop':d;(changes[id][device]??={})[k]=v};
+ if(prop==='font-family'&&value===editorialFont){for(const [k,v] of Object.entries(editorialPreset))assign(k,v);}
+ else assign(prop,value);
+ applyAll();status('Изменения не сохранены в дизайн-систему.');
+}
+function appendWeightException(parent,role,rerender){
+ const label=document.createElement('label');label.className='usage-note weight-override';
+ const toggle=document.createElement('input');toggle.type='checkbox';toggle.dataset.weightException=role;toggle.checked=weightException(role);
+ toggle.addEventListener('change',()=>{
+   const desktopWeight=roleValues(role,'desktop')['font-weight'],mobileWeight=roleValues(role,'mobile')['font-weight'];
+   weightDraft[role]=toggle.checked;
+   const id='type.'+role,draft=changes[id]??={};
+   (draft.desktop??={})['font-weight']=desktopWeight;
+   if(toggle.checked)(draft.mobile??={})['font-weight']=mobileWeight;
+   else if(draft.mobile)delete draft.mobile['font-weight'];
+   applyAll();rerender();status('Изменения не сохранены в дизайн-систему.');
+   document.querySelector((mode==='system'?'#system-view ':'#fields ')+'[data-weight-exception="'+role+'"]')?.focus();
+ });
+ label.append(toggle,document.createTextNode(' Раздельная насыщенность для ПК и телефона (исключение)'));parent.append(label);
+}
+
 function put(prop,value){if(!selected)return;if(typeProps.includes(prop)){if(selected.role)setChange('type.'+selected.role,target,prop,value)}else if(selected.style&&!spacingProps.test(prop))setChange(selected.style.id,target,prop,value)}
 function addField(parent,desc,c,onValue=put){const [prop,label,kind]=desc;const wrap=document.createElement('label');wrap.className='field'+(kind==='font'?' wide':'');const caption=document.createElement('span');caption.textContent=label;wrap.append(caption);let input;const v=formValue(prop,kind,c);
 const options=kind==='font'?[...new Set([v,...fonts,editorialFont])]:kind==='weight'?['100','200','300','400','500','600','700','800','900']:kind==='style'?['normal','italic','oblique']:kind==='align'?['start','left','center','right','end','justify']:null;
@@ -461,7 +505,7 @@ if(selected.headingKey){
  field.append(caption,select);fields.append(field);
  const note=document.createElement('p');note.className='usage-note';note.textContent='Только этот элемент, на обоих экранах. Размер, шрифт и интервалы берутся из общего стиля.';fields.append(note);
 }
-if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Шрифт один для всех экранов и страниц. Остальные настройки можно менять отдельно для ПК и телефона.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);detail.replaceChildren();for(const d of devs){const node=nodeForDevice(e,d,key);const c=node?computed(node):null;const line=document.createElement('span');line.className='computed-type-line';line.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(c?c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']:'—');detail.append(line)}};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
+if(role){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Семейство, начертание и межбуквенный интервал общие. Размер и межстрочный интервал настраиваются отдельно.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));appendWeightException(box,role.id,renderSelection);if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);detail.replaceChildren();for(const d of devs){const node=nodeForDevice(e,d,key);const c=node?computed(node):null;const line=document.createElement('span');line.className='computed-type-line';line.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(c?c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']:'—');detail.append(line)}};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
 if(s){const detail=document.createElement('details');detail.open=!!s.container;detail.className='group';detail.innerHTML='<summary>Компонент · оформление</summary>';for(const f of layout)addField(detail,f,computed(e));fields.append(detail)}
 layoutMeasurements(e,fields);
 const visual=Object.entries(registry.visualTokens||{}).filter(([id])=>/^(page-|header-|card-|field-|action-|nav-|date-time-)/.test(id));
@@ -486,13 +530,13 @@ if(dateStyles){
  }
  if(panel.querySelector('[data-date-time-variant]'))host.append(panel);
 }
-const section=document.createElement('section');section.className='component';section.innerHTML='<h2>Типографика</h2><p>Девять общих стилей. В каждом один шрифт для ПК и телефона; размер, начертание и интервалы настраиваются отдельно.</p>';
+const section=document.createElement('section');section.className='component';section.innerHTML='<h2>Типографика</h2><p>Девять общих стилей. Для ПК и телефона отдельно задаются размер и межстрочный интервал; насыщенность может различаться только как исключение.</p>';
 for(const t of roles){const usages=styles.filter(s=>s.typography===t.id).map(s=>s.component.label+' / '+s.label);if(q&&!(t.label+' '+t.name+' '+t.description+' '+usages.join(' ')).toLowerCase().includes(q))continue;
 const card=document.createElement('article');card.className='type-card';card.id='style-'+t.id;if(highlight===t.id)card.classList.add('highlight');
 const row=document.createElement('div');row.className='type-row';const desc=document.createElement('div');desc.innerHTML='<h3>'+esc(t.label+' · '+t.name)+'</h3><p>'+esc(t.description)+'</p>';const sample=document.createElement('div');sample.className='type-sample';sample.textContent=t.sample;catalogSample(sample,t,catalogDevice);const measure=document.createElement('div');measure.className='measure';const info=()=>{const d=roleValues(t.id,'desktop'),m=roleValues(t.id,'mobile');measure.textContent=d['font-family'].split(',')[0].replace(/["']/g,'')+' · '+d['font-weight']+'\nПК '+d['font-size']+' / телефон '+m['font-size']+'\nИнтервал '+Math.round(+d['line-height']*100)+'% / '+Math.round(+m['line-height']*100)+'%'};info();
 const edit=document.createElement('button');edit.textContent=catalogExpanded===t.id?'Свернуть':'Настроить';edit.onclick=()=>{catalogExpanded=catalogExpanded===t.id?null:t.id;renderCatalog(t.id)};row.append(desc,sample,measure,edit);card.append(row);
 const use=document.createElement('details');use.className='usage';use.innerHTML='<summary>Стандартные привязки · '+usages.length+'</summary><p>'+esc(usages.join(' · '))+'</p>';card.append(use);
-if(catalogExpanded===t.id){const box=document.createElement('div');box.className='catalog-fields';const devices=document.createElement('div');devices.className='seg typography-device-swipe';devices.setAttribute('role','group');devices.setAttribute('aria-label','Экран для настроек типографики');for(const d of devs){const b=document.createElement('button');b.textContent=d==='desktop'?'Компьютер':'Телефон';b.classList.toggle('active',catalogDevice===d);b.setAttribute('aria-pressed',String(catalogDevice===d));b.onclick=()=>{catalogDevice=d;renderCatalog(t.id)};devices.append(b)}box.append(devices);bindDeviceSwipe(devices,d=>{if(catalogDevice!==d){catalogDevice=d;renderCatalog(t.id)}});for(const f of typography)addField(box,f,roleControls(t.id,catalogDevice),(prop,value)=>{setChange('type.'+t.id,catalogDevice,prop,value);catalogSample(sample,t,catalogDevice);info()});card.append(box)}
+if(catalogExpanded===t.id){const box=document.createElement('div');box.className='catalog-fields';const devices=document.createElement('div');devices.className='seg typography-device-swipe';devices.setAttribute('role','group');devices.setAttribute('aria-label','Экран для настроек типографики');for(const d of devs){const b=document.createElement('button');b.textContent=d==='desktop'?'Компьютер':'Телефон';b.classList.toggle('active',catalogDevice===d);b.setAttribute('aria-pressed',String(catalogDevice===d));b.onclick=()=>{catalogDevice=d;renderCatalog(t.id)};devices.append(b)}box.append(devices);bindDeviceSwipe(devices,d=>{if(catalogDevice!==d){catalogDevice=d;renderCatalog(t.id)}});for(const f of typography)addField(box,f,roleControls(t.id,catalogDevice),(prop,value)=>{setChange('type.'+t.id,catalogDevice,prop,value);catalogSample(sample,t,catalogDevice);info()});appendWeightException(box,t.id,()=>renderCatalog(t.id));card.append(box)}
 section.append(card)}host.append(section);
 const spacingSection=document.createElement('section');spacingSection.className='component';spacingSection.innerHTML='<h2>Отступы</h2><p>Единая шкала для всех страниц. Изменение значения применяется ко всем связанным компонентам.</p>';
 const create=document.createElement('form');create.className='spacing-token-form';
@@ -533,9 +577,9 @@ function bindDeviceSwipe(area,select){
  },{passive:false});
 }
 const targetTabs=$('target-device');targetTabs.classList.add('typography-device-swipe');targetTabs.setAttribute('role','group');targetTabs.setAttribute('aria-label','Экран для настроек выбранного элемента');bindDeviceSwipe(targetTabs,chooseTarget);
-$('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role){const draft=changes['type.'+selected.role];if(draft?.desktop)delete draft.desktop['font-family'];if(draft)delete draft[target];}if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
+$('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role){delete changes['type.'+selected.role];delete weightDraft[selected.role];}if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
 $('save').onclick=async()=>{
- if(production&&liveState.typeFamilyScope!=='shared'&&Object.entries(changes).some(([id,ds])=>id.startsWith('type.')&&familyOf(ds)!==undefined)){status('Сохранение общего шрифта ещё недоступно на сервере. Черновик сохранён.');return}
+ if(production&&liveState.typeFaceScope!=='shared'&&(Object.keys(weightDraft).length||Object.entries(changes).some(([id,ds])=>id.startsWith('type.')&&faceKeys.some(k=>fromBoth(ds,k)!==undefined)))){status('Сохранение общего шрифта ещё недоступно на сервере. Черновик сохранён.');return}
  if(!liveAvailable){status('Сохранение на сайте недоступно. Обновите редактор.');return}
  if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens')||(Object.keys(spacingDraft).length&&liveState.spacingScope!=='component'))){status('Сохранение общих отступов ещё недоступно на сервере. Черновик сохранён; обновите редактор позже.');return}
  const btn=$('save');btn.disabled=true;
@@ -547,9 +591,9 @@ $('save').onclick=async()=>{
    if(auth.ok&&auth.headers.get('content-type')?.includes('application/json')){session=await auth.json();break}
   }
   if(!session?.csrf){window.open('/admin/','_blank','noopener');throw Error('Войдите в админку и повторите сохранение.')}
-  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft})});
+  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft})});
   const data=await result.json();if(!result.ok||!data.ok)throw Error(data.message||'Не удалось сохранить изменения');
-  changes={};headingDraft={};copyDraft={};tokenDraft={};spacingDraft={};saveDraft();
+  changes={};weightDraft={};headingDraft={};copyDraft={};tokenDraft={};spacingDraft={};saveDraft();
   status('Изменения опубликованы на всём сайте.');
   location.reload();
  }catch(e){status(e.message);btn.disabled=false}

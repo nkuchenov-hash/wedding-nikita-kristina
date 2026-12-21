@@ -38,12 +38,12 @@ for group in ('named','layouts','text'):
 spacing_scopes=[valid_scope(s) for s in spacing_scopes]
 assert len({s['id'] for s in spacing_scopes})==len(spacing_scopes),'Duplicate spacing scope'
 def values(role,device):
-    assert all('font-family' not in role[d] for d in ('desktop','mobile')),role['id']
+    assert all(set(role[d]) <= {'font-size','line-height'} for d in ('desktop','mobile')),role['id']
     result={**role['properties'],**role[device]}
     assert set(result)==set(keys),role['id']
     return result
 def tokens(device):
-    return ':root{\n'+''.join('  --w-type-'+r['id']+'-'+k+':'+values(r,device)[k]+';\n' for r in roles for k in keys if device=='desktop' or k!='font-family')+'}\n'
+    return ':root{\n'+''.join('  --w-type-'+r['id']+'-'+k+':'+values(r,device)[k]+';\n' for r in roles for k in keys if device=='desktop' or k in ('font-size','line-height'))+'}\n'
 # All roles use the same six properties. Components supply only role bindings.
 css='/* Generated from design-system/components.json. Do not edit. */\n@layer weddingVisualDraft,weddingLiveDesign,weddingElementSpacing,weddingDateTime,weddingGlobalTypography,weddingGlobalSpacing;\n'
 visual=manifest['visualTokens']

@@ -4,20 +4,25 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','typeFamilyScope'=>'shared','css'=>''];}
-// The desktop slot is the schema-3 wire/storage slot for the single shared font.
-// Desktop wins only if both legacy slots exist. A mobile-only choice still survives.
-function designSharedFamilies(array $changes): array {
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
+// Schema 3 keeps shared face properties in the desktop wire slot.
+function designFaceKeys(bool $weightException): array {
+    return $weightException?['font-family','font-style','letter-spacing']:['font-family','font-style','letter-spacing','font-weight'];
+}
+function designSharedFace(array $changes,array $exceptions=[]): array {
     foreach($changes as $id=>$devices){
         if(!str_starts_with($id,'type.'))continue;
-        $family=$devices['desktop']['font-family']??$devices['mobile']['font-family']??null;
-        if($family===null)continue;
-        $changes[$id]['desktop']['font-family']=$family;
-        unset($changes[$id]['mobile']['font-family']);
+        foreach(designFaceKeys(($exceptions[substr($id,5)]??false)===true) as $key){
+            $value=$devices['desktop'][$key]??$devices['mobile'][$key]??null;
+            if($value===null)continue;
+            $changes[$id]['desktop'][$key]=$value;
+            unset($changes[$id]['mobile'][$key]);
+        }
         if(empty($changes[$id]['mobile']))unset($changes[$id]['mobile']);
     }
     return $changes;
 }
+function designSharedFamilies(array $changes): array {return designSharedFace($changes);}
 function designManifest(): array {
     $root=rtrim((string)$_SERVER['DOCUMENT_ROOT'],'/');
     $manifestPath=is_file($root.'/components.json')?$root.'/components.json':$root.'/mvp/components.json';
@@ -32,10 +37,10 @@ function designRead(\PDO $db): array {
     $row=one($db,'SELECT value_json FROM event_settings WHERE key=?',[DESIGN_KEY]);
     if(!$row)return designEmpty();
     $state=json_decode($row['value_json'],true,32,JSON_THROW_ON_ERROR)+designEmpty();
-    $state['changes']=designSharedFamilies($state['changes']);
+    $state['changes']=designSharedFace($state['changes'],$state['weightExceptions']);
     // Recompile read-only so old stored viewport-specific CSS cannot override the shared family.
     foreach($state['changes'] as $id=>$devices){
-        if(str_starts_with($id,'type.')&&isset($devices['desktop']['font-family'])){
+        if(str_starts_with($id,'type.')){
             $state['css']=designCss($state,designSelectors(designManifest()));
             break;
         }
@@ -111,8 +116,19 @@ function designMerge(array $state,array $patch,array $manifest): array {
         if(empty($state['spacingAssignments'][$key]))unset($state['spacingAssignments'][$key]);
     }
     if(count($state['spacingAssignments'])>1200)throw new \InvalidArgumentException('Too many spacing assignments');
-    $families=[];
-    $state['changes']=designSharedFamilies($state['changes']??[]);
+    $state['typeFaceScope']='shared';
+    $state['weightExceptions']??=[];
+    $state['changes']=designSharedFace($state['changes']??[],$state['weightExceptions']);
+    $flags=$patch['weightExceptions']??[];
+    if(!is_array($flags)||count($flags)>count($types))throw new \InvalidArgumentException('Invalid weight exceptions');
+    foreach($flags as $id=>$flag){
+        if(!in_array($id,$types,true)||!is_bool($flag))throw new \InvalidArgumentException('Invalid weight exception');
+        if($flag)$state['weightExceptions'][$id]=true;
+        else unset($state['weightExceptions'][$id]);
+        $count++;
+    }
+    $state['changes']=designSharedFace($state['changes'],$state['weightExceptions']);
+    $face=[];
     foreach($patch['changes'] as $id=>$devices){
         $role=str_starts_with($id,'type.')&&in_array(substr($id,5),$types,true);
         $space=str_starts_with($id,'space.')&&in_array(substr($id,6),$spaces,true);
@@ -122,13 +138,13 @@ function designMerge(array $state,array $patch,array $manifest): array {
             foreach($props as $k=>$v){
                 if($space){if($k!=='value'||!is_string($v)||!preg_match('/^\d{1,3}px$/D',$v)||(int)$v>240||($id==='space.none'&&(int)$v!==0))throw new \InvalidArgumentException('Invalid spacing');}
                 else{if($role!==in_array($k,$typeProps,true))throw new \InvalidArgumentException('Use shared tokens');$v=designValidate($k,$v);}
-                if($role&&$k==='font-family')$families[$id][$d]=$v;
+                if($role&&in_array($k,designFaceKeys($state['weightExceptions'][substr($id,5)]??false),true))$face[$id][$k][$d]=$v;
                 else $state['changes'][$id][$d][$k]=$v;
                 $count++;
             }
         }
     }
-    foreach($families as $id=>$byDevice)$state['changes'][$id]['desktop']['font-family']=$byDevice['desktop']??$byDevice['mobile'];
+    foreach($face as $id=>$byKey)foreach($byKey as $key=>$byDevice)$state['changes'][$id]['desktop'][$key]=$byDevice['desktop']??$byDevice['mobile'];
     foreach(['headingRoles','textContent'] as $field){
         $items=$patch[$field]??[];if(!is_array($items)||count($items)>160)throw new \InvalidArgumentException('Invalid overrides');
         foreach($items as $k=>$v){
@@ -147,8 +163,12 @@ function designMerge(array $state,array $patch,array $manifest): array {
 function designCss(array $state,array $selectors): string {
     $css='@layer weddingLiveDesign{';
     foreach($state['changes'] as $id=>$devices){
-        if(str_starts_with($id,'type.')&&isset($devices['desktop']['font-family']))
-            $css.=':root{--w-type-'.substr($id,5).'-font-family:'.$devices['desktop']['font-family'].'!important;}';
+        if(!str_starts_with($id,'type.'))continue;
+        $role=substr($id,5);
+        foreach(designFaceKeys($state['weightExceptions'][$role]??false) as $key)
+            if(isset($devices['desktop'][$key]))$css.=':root{--w-type-'.$role.'-'.$key.':'.$devices['desktop'][$key].'!important;}';
+        if(($state['weightExceptions'][$role]??false)&&isset($devices['desktop']['font-weight'])&&!isset($devices['mobile']['font-weight']))
+            $css.=':root{--w-type-'.$role.'-font-weight:'.$devices['desktop']['font-weight'].'!important;}';
     }
     foreach(['desktop','mobile'] as $d){
         $css.=$d==='desktop'?'@media(min-width:701px){':'@media(max-width:700px){';
@@ -158,7 +178,7 @@ function designCss(array $state,array $selectors): string {
         }
         foreach($state['changes'] as $id=>$devices){
             if(str_starts_with($id,'space.')&&isset($state['spacingTokens'][substr($id,6)]))continue;
-            $props=$devices[$d]??[];if(str_starts_with($id,'type.'))unset($props['font-family']);if(!$props)continue;
+            $props=$devices[$d]??[];if(str_starts_with($id,'type.'))foreach(designFaceKeys($state['weightExceptions'][substr($id,5)]??false) as $key)unset($props[$key]);if(!$props)continue;
             if(str_starts_with($id,'type.')){$css.=':root{';foreach($props as $k=>$v)$css.='--w-type-'.substr($id,5).'-'.$k.':'.$v.'!important;';}
             elseif(str_starts_with($id,'space.')){$css.=':root{--w-space-'.substr($id,6).':'.$props['value'].'!important;';}
             elseif(isset($selectors[$id])){$css.=implode(',',$selectors[$id]).'{';foreach($props as $k=>$v)$css.=$k.':'.$v.'!important;';}

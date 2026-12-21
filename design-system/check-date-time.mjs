@@ -44,7 +44,16 @@ try{
   const p=await browser.newPage();
   await p.setCacheEnabled(false);
   await p.setRequestInterception(true);
-  p.on('request',req=>['GET','HEAD','OPTIONS'].includes(req.method())?req.continue():req.abort());
+  let fixtureActive=false, fixtureInviteRequests=0;
+  p.on('request',req=>{
+    const url=new URL(req.url());
+    if(fixtureActive&&url.origin===new URL(base).origin&&url.pathname.endsWith('/invite-api.php')){
+      fixtureInviteRequests++;
+      return req.abort();
+    }
+    return ['GET','HEAD','OPTIONS'].includes(req.method())?req.continue():req.abort();
+  });
+  const canonical=['nikitakristina.ru','www.nikitakristina.ru'].includes(new URL(base).hostname);
   for(const [width,height] of [[320,660],[390,844],[1366,920]]){
     await p.setViewport({width,height,deviceScaleFactor:1,isMobile:width<701,hasTouch:width<701});
     for(const lang of ['ru','en']){
@@ -53,10 +62,25 @@ try{
       await inspect(p,'.day-copy h3','spot',null,4);
       if(width>700)assert.ok(await p.$$eval('.day-copy',cards=>cards.every(c=>Math.abs(c.querySelector('h3').getBoundingClientRect().left-c.querySelector('p').getBoundingClientRect().left)<=2)),'the new mark must preserve left-alignment with the desktop card title');
       await inspect(p,'.welcome-period,.welcome-day-title,.welcome-call','plain',null,3);
-      await p.$eval('#guest-rsvp input[name=attendance][value=yes]',e=>e.click());
-      await p.waitForSelector('#guest-rsvp .guest-date',{visible:true});
-      await inspect(p,'#guest-rsvp .guest-date','spot','::before',3);
-      await inspect(p,'#guest-rsvp .guest-event-text','plain',null,3);
+      // Canonical anonymous visitors must not receive the real RSVP form.
+      // Test its inner styles on the existing local-only guest preview instead.
+      if(canonical){
+        await p.waitForSelector('#guest-response-summary',{visible:true});
+        assert.equal(await p.evaluate(()=>window.weddingLiveSite),true);
+        assert.equal(await p.$eval('#guest-rsvp',form=>form.hidden&&form.getClientRects().length===0),true);
+        assert.match(await p.$eval('#guest-response-summary',n=>n.textContent),lang==='ru'?/откройте свою персональную ссылку-приглашение/:/open your personal invitation link/i);
+      }
+      fixtureActive=true;
+      fixtureInviteRequests=0;
+      try{
+        await open(p,'/?typographyPreview=1&guest=veronika&lang='+lang,'#guest-rsvp input[name=attendance][value=yes]');
+        assert.equal(await p.evaluate(()=>window.weddingLiveSite),false);
+        await p.$eval('#guest-rsvp input[name=attendance][value=yes]',e=>e.click());
+        await p.waitForSelector('#guest-rsvp .guest-date',{visible:true});
+        await inspect(p,'#guest-rsvp .guest-date','spot','::before',3);
+        await inspect(p,'#guest-rsvp .guest-event-text','plain',null,3);
+        assert.equal(fixtureInviteRequests,0,'synthetic preview must not contact the invitation backend');
+      }finally{fixtureActive=false;}
       for(const day of ['17','18','19','20']){
         await open(p,`/program.html?day=${day}&lang=${lang}`,'.programme-description .pd-date');
         const selectors='.programme-tabs button';

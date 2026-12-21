@@ -914,18 +914,14 @@
         "font-weight": "500",
         "font-style": "normal",
         "line-height": "1.08",
-        "letter-spacing": "-0.025em"
+        "letter-spacing": "0.015em"
       },
       "desktop": {
-        "font-size": "88px",
-        "letter-spacing": "0.015em",
-        "font-weight": "500"
+        "font-size": "88px"
       },
       "mobile": {
         "font-size": "60px",
-        "letter-spacing": "0.035em",
-        "line-height": "0.953",
-        "font-weight": "800"
+        "line-height": "0.953"
       },
       "name": "Главный заголовок"
     },
@@ -936,22 +932,17 @@
       "sample": "Программа",
       "properties": {
         "font-family": "\"Great Vibes\",cursive",
-        "font-weight": "500",
-        "font-style": "normal",
-        "line-height": "1.12",
-        "letter-spacing": "-0.02em"
-      },
-      "desktop": {
-        "font-size": "62px",
-        "font-style": "italic",
         "font-weight": "400",
+        "font-style": "italic",
         "line-height": "1.12",
         "letter-spacing": "0.015em"
       },
+      "desktop": {
+        "font-size": "62px",
+        "line-height": "1.12"
+      },
       "mobile": {
         "font-size": "44px",
-        "font-style": "italic",
-        "letter-spacing": "-0.02em",
         "line-height": "1.041"
       },
       "name": "Заголовок раздела"
@@ -963,15 +954,13 @@
       "sample": "20 июня",
       "properties": {
         "font-family": "\"Cormorant Garamond\",serif",
-        "font-weight": "600",
+        "font-weight": "900",
         "font-style": "normal",
         "line-height": "1.15",
         "letter-spacing": "-0.012em"
       },
       "desktop": {
-        "font-size": "36px",
-        "font-style": "normal",
-        "font-weight": "900"
+        "font-size": "36px"
       },
       "mobile": {
         "font-size": "32px"
@@ -985,15 +974,13 @@
       "sample": "Свадебный банкет",
       "properties": {
         "font-family": "\"PT Serif\",serif",
-        "font-weight": "600",
-        "font-style": "normal",
+        "font-weight": "500",
+        "font-style": "italic",
         "line-height": "1.2",
         "letter-spacing": "0em"
       },
       "desktop": {
         "font-size": "30px",
-        "font-style": "italic",
-        "font-weight": "500",
         "line-height": "1.5"
       },
       "mobile": {
@@ -1028,14 +1015,13 @@
       "sample": "Александровский парк",
       "properties": {
         "font-family": "\"Georgia\",serif",
-        "font-weight": "400",
+        "font-weight": "100",
         "font-style": "normal",
         "line-height": "1.4",
         "letter-spacing": "0em"
       },
       "desktop": {
-        "font-size": "16px",
-        "font-weight": "100"
+        "font-size": "16px"
       },
       "mobile": {
         "font-size": "16px"
