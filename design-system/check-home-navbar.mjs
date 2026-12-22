@@ -311,6 +311,12 @@ try{
       await p.waitForSelector('.wedding-bottom-nav a:first-child',{visible:true});
       await p.$eval('.wedding-site-header button.menu',e=>e.click());
       await p.waitForSelector('#mobile-wedding-menu[open] .mwm-link:first-of-type',{visible:true});
+      await p.waitForFunction(()=>{
+        const a=document.querySelector('#mobile-wedding-menu[open] .mwm-link:first-of-type');
+        if(!a)return false;
+        const r=a.getBoundingClientRect();
+        return r.left>=0&&r.right<=innerWidth+1&&a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      });
       await navigate('#mobile-wedding-menu[open] .mwm-link:first-of-type');await assertNatural();
       // Real history path back to a home page scrolled below the cover. The
       // browser may restore scroll or use HTTP navigation; both outcomes must
