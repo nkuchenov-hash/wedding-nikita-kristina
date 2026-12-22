@@ -76,6 +76,7 @@ try{
   const dock='.wedding-bottom-nav';
   for(const [width,height] of [[320,660],[390,844],[430,844]]){
     await p.setViewport({width,height,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+    if(width===390)await p.setUserAgent('Mozilla/5.0 (Linux; arm_64; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.123 YaBrowser/25.12.0.0 Mobile Safari/537.36');
     for(const route of homes){
       // /mvp is only an HTTP compatibility alias on the deployed host.
       if(route.startsWith('/mvp/')&&new URL(base).hostname!=='nikitakristina.ru')continue;
@@ -108,6 +109,23 @@ try{
         assert.ok(await p.$eval('.rsvp',e=>Math.abs(e.getBoundingClientRect().top)<innerHeight),'direct RSVP route lands near the RSVP content');
       }else{
         await waitDock(false);
+        if(route==='/?lang=ru'){
+          const stale=await p.evaluate(()=>{
+            const n=document.querySelector('.wedding-bottom-nav'),h=document.querySelector('.hero'),v=visualViewport;
+            // Reproduced against the previously published site: the old gate treats
+            // this offset alone as if the cover had been crossed, at scrollY=0.
+            Object.defineProperty(v,'offsetTop',{configurable:true,value:h.getBoundingClientRect().bottom+3});
+            v.dispatchEvent(new Event('resize'));v.dispatchEvent(new Event('scroll'));
+            const hidden=n.hidden&&n.inert&&getComputedStyle(n).display==='none'&&scrollY===0;
+            delete v.offsetTop;
+            const old=n.cloneNode(true);old.removeAttribute('hidden');old.removeAttribute('inert');old.removeAttribute('data-w-home-dock');old.removeAttribute('style');
+            document.body.append(old);
+            const staleDockBlocked=getComputedStyle(old).display==='none'&&getComputedStyle(old).pointerEvents==='none';
+            old.remove();
+            return {hidden,staleDockBlocked};
+          });
+          assert.deepEqual(stale,{hidden:true,staleDockBlocked:true});
+        }
         if(screenshots&&width===390&&route==='/?lang=ru')await p.screenshot({path:join(screenshots,'home-mobile.png')});
         const hit=await p.evaluate(()=>{
           const cta=document.querySelector('.hero-cta');
@@ -121,6 +139,27 @@ try{
         assert.ok(hit,width+' '+route+': home invitation CTA receives the touch');
         await slide(-3);await waitDock(false);
         await slide(4);await waitDock(true);
+        if(route==='/?lang=ru'&&width===390){
+          const session=await p.createCDPSession();
+          await session.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.75});
+          await p.waitForFunction(()=>visualViewport.scale>1.2&&document.querySelector('.wedding-bottom-nav').hidden);
+          await session.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+          await waitDock(true);
+          await session.detach();
+          await p.setViewport({width,height:height-140,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+          await slide(-3);await waitDock(false);
+          await p.setViewport({width,height,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+          await slide(4);await waitDock(true);
+          const frozen=await p.evaluate(()=>{
+            dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+            const n=document.querySelector('.wedding-bottom-nav');
+            const safe=n.hidden&&n.inert&&getComputedStyle(n).display==='none';
+            dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+            return safe&&n.hidden&&!document.documentElement.hasAttribute('data-w-home-dock');
+          });
+          assert.equal(frozen,true,'a restored page begins fail-closed before reveal');
+          await waitDock(true);
+        }
         assert.ok(await p.$eval(dock,n=>getComputedStyle(n).pointerEvents!=='none'&&n.querySelector('[aria-current=page]').getClientRects().length>0));
         await p.$eval(dock,n=>n.querySelector('a').focus({preventScroll:true}));
         await slide(-3);await waitDock(false);
@@ -227,6 +266,74 @@ try{
         await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
         await p.waitForFunction(()=>document.querySelector('.programme-sticky').hidden&&!document.querySelector('.hero .programme-tabs').inert);
       }else if(width<=390)await checkMobileMenu(route.includes('lang=en')?'en':'ru',true);
+    }
+    if(width===320&&new URL(base).hostname==='127.0.0.1'){
+      await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});
+      await p.waitForFunction(()=>window.previewWeddingHeadingRoles&&document.querySelectorAll('.day-copy small span[data-w-heading-key]').length===4);
+      const offsets=await p.evaluate(()=>{
+        const labels=[...document.querySelectorAll('.day-copy small span[data-w-heading-key]')];
+        const changed=labels[2],id=changed.dataset.wHeadingKey;
+        const old=root=>root.map(label=>{
+          const icon=label.parentElement.querySelector('.day-place-pin svg').getBoundingClientRect();
+          return {role:label.dataset.wType,row:label.parentElement.dataset.wType,
+            offset:icon.top+icon.height/2-label.getBoundingClientRect().top-parseFloat(getComputedStyle(label).lineHeight)/2};
+        });
+        document.documentElement.style.setProperty('--w-type-body-font-size','19px');
+        document.documentElement.style.setProperty('--w-type-body-line-height','1.3');
+        window.previewWeddingHeadingRoles({[id]:'caption'});
+        const legacy=old(labels);
+        window.previewWeddingHeadingRoles({[id]:'caption'},{'schedule.place':'h2'});
+        const shared=old(labels);
+        return {legacy,shared};
+      });
+      assert.equal(offsets.legacy[2].row,'body');assert.equal(offsets.legacy[2].role,'caption');
+      assert.ok(offsets.shared.every(v=>v.role==='h2'&&v.row==='h2'));
+      assert.ok([...offsets.legacy,...offsets.shared].every(x=>Math.abs(x.offset)<=0.5),JSON.stringify(offsets));
+      console.log('HOME_LOCATION_PIN_CENTERS_ON_FIRST_LINE_OF_ACTUAL_LABEL_WITH_LEGACY_AND_SHARED_ROLES');
+    }
+    if(width===390){
+      const navigate=async selector=>{
+        const ready=p.waitForNavigation({waitUntil:'domcontentloaded'});
+        await p.click(selector);
+        await ready;
+      };
+      const assertNatural=()=>p.waitForFunction(()=>{
+        const h=document.querySelector('.hero'),n=document.querySelector('.wedding-bottom-nav');
+        return document.documentElement.hasAttribute('data-w-home-cover')&&h?.getBoundingClientRect().bottom>0&&n?.hidden&&n.inert&&getComputedStyle(n).display==='none';
+      });
+      await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});await assertNatural();
+      await p.evaluate(()=>scrollTo({top:document.querySelector('.hero').getBoundingClientRect().bottom+scrollY+50,behavior:'instant'}));
+      await p.waitForSelector('.wedding-bottom-nav a:nth-child(2)',{visible:true});
+      await navigate('.wedding-bottom-nav a:nth-child(2)');
+      await p.waitForSelector('.wedding-bottom-nav a:first-child',{visible:true});
+      await navigate('.wedding-bottom-nav a:first-child');await assertNatural();
+      await p.goBack({waitUntil:'domcontentloaded'});
+      await p.waitForSelector('.wedding-bottom-nav a:first-child',{visible:true});
+      await p.$eval('.wedding-site-header button.menu',e=>e.click());
+      await p.waitForSelector('#mobile-wedding-menu[open] .mwm-link:first-of-type',{visible:true});
+      await p.waitForFunction(()=>{
+        const a=document.querySelector('#mobile-wedding-menu[open] .mwm-link:first-of-type');
+        if(!a)return false;
+        const r=a.getBoundingClientRect();
+        return r.left>=0&&r.right<=innerWidth+1&&a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      });
+      await navigate('#mobile-wedding-menu[open] .mwm-link:first-of-type');await assertNatural();
+      // Real history path back to a home page scrolled below the cover. The
+      // browser may restore scroll or use HTTP navigation; both outcomes must
+      // match the current painted cover, not the previously visible dock.
+      await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});await assertNatural();
+      await p.evaluate(()=>scrollTo({top:document.querySelector('.hero').getBoundingClientRect().bottom+scrollY+50,behavior:'instant'}));
+      await p.waitForSelector('.wedding-bottom-nav a:nth-child(2)',{visible:true});
+      await navigate('.wedding-bottom-nav a:nth-child(2)');
+      await p.goBack({waitUntil:'domcontentloaded'});
+      await p.waitForFunction(()=>{
+        const n=document.querySelector('.wedding-bottom-nav'),h=document.querySelector('.hero');
+        if(!n||!h||!document.documentElement.hasAttribute('data-w-home-cover'))return false;
+        const covered=h.getBoundingClientRect().bottom>0;
+        return covered?n.hidden&&n.inert&&getComputedStyle(n).display==='none':!n.hidden&&getComputedStyle(n).display==='grid';
+      });
+      await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await assertNatural();
+      console.log('HOME_DOCK_ANDROID_YANDEX_UA_STALE_VISUAL_OFFSET_ZOOM_RESIZE_BACK_AND_ROUTE_CTA_OK');
     }
     console.log('HOME_DOCK_AFTER_COVER_AND_OTHER_ROUTES_RETAINED',width,height);
   }
