@@ -568,7 +568,9 @@ function dateTimeFields(e,fields){
   applyAll();status('«'+dateTimeVariants[value].label+'» применено к общей роли: '+binding.label+'.');
  };
  select.onchange=()=>choose(select.value);reset.onclick=()=>choose(binding.variant);
- label.append(caption,select);box.append(title,note,label,reset);fields.append(box);return true;
+ const catalogue=document.createElement('button');catalogue.type='button';catalogue.id='inspector-open-date-time-styles';catalogue.textContent='Стили даты и времени';
+ catalogue.onclick=()=>{$('search').value='';showMode('system');requestAnimationFrame(()=>document.getElementById('date-time-variants')?.scrollIntoView({block:'start'}));};
+ label.append(caption,select);box.append(title,note,label,reset,catalogue);fields.append(box);return true;
 }
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
 if(selected.kind==='gap'){renderGap(host,fields);return;}
@@ -715,15 +717,21 @@ function renderCatalog(highlight=catalogHighlight){const q=$('search').value.toL
 const dateStyles=registry.dateTime?.variants;
 if(dateStyles){
  const panel=document.createElement('section');panel.className='component';panel.id='date-time-variants';
- panel.innerHTML='<h2>Дата и время</h2><p>Два общих варианта на всех экранах. Выберите дату или время в редакторе, чтобы изменить оформление общей роли. У вкладок меняется только выбранный день; пояснения остаются обычным текстом.</p>';
+ panel.innerHTML='<h2>Дата и время</h2><p>Три общих оформления, отдельно от типографики H0–H4 и Body. Выберите дату или время в предпросмотре, чтобы применить оформление ко всем элементам этой роли. У вкладок меняется только выбранный день; пояснения остаются обычным текстом.</p>';
  for(const [id,preset] of Object.entries(dateStyles)){
   if(q&&!('дата время '+preset.label+' '+id).toLowerCase().includes(q))continue;
   const row=document.createElement('div');row.className='type-row';row.dataset.dateTimeVariant=id;
   const label=document.createElement('h3'),sample=document.createElement('div'),preview=document.createElement('span');
   label.textContent=preset.label;sample.className='type-sample';preview.textContent='17 июня · 14:00';
+  const desc=document.createElement('div'),detail=document.createElement('p');detail.textContent=preset.description;desc.append(label,detail);
   const tokens=registry.visualTokens;
   if(preset.shapeToken){preview.style.borderRadius=tokens[preset.shapeToken];preview.style.backgroundColor=tokens[preset.backgroundToken];preview.style.color=tokens[preset.inkToken];preview.style.paddingInline=tokens[preset.paddingInlineToken]}
-  sample.append(preview);row.append(label,sample);panel.append(row);
+  if(preset.desktopSizeToken){
+   preview.style.fontSize=tokens[preset.desktopSizeToken];preview.style.lineHeight=tokens[preset.lineHeightToken];preview.style.fontVariantNumeric='tabular-nums';
+   const sizes=document.createElement('p');sizes.textContent='До '+tokens[preset.desktopSizeToken]+' на компьютере и '+tokens[preset.mobileSizeToken]+' на телефоне. Интервал до '+tokens[preset.lineHeightToken]+'.';
+   desc.append(sizes);
+  }
+  sample.append(preview);row.append(desc,sample);panel.append(row);
  }
  if(panel.querySelector('[data-date-time-variant]'))host.append(panel);
 }
@@ -837,6 +845,7 @@ $('save').onclick=async()=>{
   if(production&&liveState.typeFaceScope!=='shared'&&(Object.keys(weightDraft).length||Object.entries(changes).some(([id,ds])=>id.startsWith('type.')&&faceKeys.some(k=>fromBoth(ds,k)!==undefined))))return error('Сервер ещё не поддерживает сохранение общих шрифтов. Черновик сохранён.', 'refresh');
   if(!liveAvailable)return error('Публичная версия настроек недоступна. Черновик сохранён.', 'refresh');
   if(Object.keys(componentHeadingDraft).length&&production&&liveState.componentHeadingScope!=='component')return error('Сервер ещё не поддерживает сохранение общих стилей компонентов. Черновик сохранён.', 'refresh');
+  if(production&&Object.values(dateTimeDraft).includes('compact')&&!liveState.dateTimePresetIds?.includes('compact'))return error('Сервер ещё не поддерживает компактный стиль дат. Черновик сохранён.', 'refresh');
   if(Object.keys(dateTimeDraft).length&&production&&liveState.dateTimeScope!=='component')return error('Сервер ещё не поддерживает сохранение оформления дат. Черновик сохранён.', 'refresh');
   if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens')||(Object.keys(spacingDraft).length&&liveState.spacingScope!=='component')))return error('Сервер ещё не поддерживает сохранение общих отступов. Черновик сохранён.','refresh');
  }

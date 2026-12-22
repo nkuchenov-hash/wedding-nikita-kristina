@@ -7,7 +7,7 @@ const canonical='https://nikitakristina.ru';
 const browser=await puppeteer.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--disable-dev-shm-usage']});
 const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><meta charset=utf-8><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 id=second-heading data-type=h1>Другой раздел</h2><section id=fixture-card data-ui=card>Карточка для проверки</section></section></main><section class="day-copy"><h3 id="date-a">17 июня</h3></section><section class="day-copy"><h3 id="date-b">18 июня</h3></section><div class="hero"><p class="hero-date">17–20 июня</p><div class="programme-tabs"><button id="active-day" type="button" aria-selected="true">17 июня</button><button id="inactive-day" type="button" aria-selected="false">18 июня</button></div></div></body></html>';
 const mime={html:'text/html',css:'text/css',js:'application/javascript',txt:'text/plain'};
-let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',dateTimeScope:'component',dateTimeVariants:{},css:''};
+let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',dateTimeScope:'component',dateTimePresetIds:['plain','spot','compact'],dateTimeVariants:{},css:''};
 let captured=null;
 try{
  const page=await browser.newPage();
@@ -158,7 +158,7 @@ try{
  assert.deepEqual(await paint('#date-a'),['spot','spot']);
  await pickDate('#date-a');await page.waitForSelector(dateSelect,{visible:true});
  assert.equal(await page.$eval(dateSelect,e=>e.closest('[data-date-time-role]').dataset.dateTimeRole),'schedule.card-date');
- assert.deepEqual(await page.$eval(dateSelect,e=>[...e.options].map(n=>n.textContent)),['Обычный','Пятно']);
+ assert.deepEqual(await page.$eval(dateSelect,e=>[...e.options].map(n=>n.textContent)),['Обычный','Пятно','Компактный']);
  await page.select(dateSelect,'plain');
  assert.deepEqual(await paint('#date-a'),['plain','plain']);
  assert.deepEqual(await paint('#date-b'),['plain','plain']);
@@ -179,7 +179,7 @@ try{
  assert.deepEqual(await paint('#date-a'),['plain','plain']);
  assert.deepEqual(await paint('#active-day'),['plain','plain']);
  // Choosing the named default restores all date-card instances; active tab remains ordinary.
- await pickDate('#date-a');const reset='[data-date-time-role="schedule.card-date"] button';
+ await pickDate('#date-a');const reset='[data-date-time-role="schedule.card-date"] button:not(#inspector-open-date-time-styles)';
  assert.equal(await page.$eval(reset,e=>e.textContent),'Вернуть «Пятно»');
  await page.click(reset);
  assert.deepEqual(await paint('#date-a'),['spot','spot']);
@@ -189,6 +189,15 @@ try{
  assert.deepEqual(captured.dateTimeVariants,{'schedule.card-date':'spot'});
  assert.deepEqual(saved.dateTimeVariants,{'programme.selected-day':'plain'},'reset removes the persisted role override');
  assert.deepEqual(await paint('#date-a'),['spot','spot']);
+ assert.deepEqual(await paint('#active-day'),['plain','plain']);
+ await pickDate('#date-a');await page.select(dateSelect,'compact');
+ assert.deepEqual(await paint('#date-a'),['compact','compact']);
+ assert.deepEqual(await paint('#date-b'),['compact','compact']);
+ assert.deepEqual(await colour('#date-b'),['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();
+ assert.deepEqual(captured.dateTimeVariants,{'schedule.card-date':'compact'});
+ assert.deepEqual(saved.dateTimeVariants,{'schedule.card-date':'compact','programme.selected-day':'plain'});
+ assert.deepEqual(await paint('#date-a'),['compact','compact']);
  assert.deepEqual(await paint('#active-day'),['plain','plain']);
  console.log('DATE_TIME_PICKER_SHARED_ROLES_SAVE_RESET_AND_RELOAD_PASS');
 }finally{await browser.close()}

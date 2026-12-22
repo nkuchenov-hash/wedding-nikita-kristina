@@ -54,10 +54,11 @@ css='/* Generated from design-system/components.json. Do not edit. */\n@layer we
 visual=manifest['visualTokens']
 assert all(isinstance(v,str) and not any(ch in v for ch in ';{}\n') for v in visual.values())
 css+=':root{'+''.join('--w-ui-'+k+':'+v+';' for k,v in visual.items())+'}\n'
-# Built from the registry on every route; variants change paint only, not type.
+# Date appearance is a separate layer: compact density does not reassign the text role.
 date_time=manifest['dateTime']
 date_variants=date_time['variants']
-assert set(date_variants)=={'plain','spot'}
+assert set(date_variants)=={'plain','spot','compact'}
+assert all(isinstance(d.get('description'),str) and d['description'] for d in date_variants.values())
 assert len({mark['id'] for mark in date_time['bindings']})==len(date_time['bindings'])
 spot=date_variants['spot']
 assert all(spot[key] in visual for key in ('shapeToken','backgroundToken','inkToken','paddingInlineToken'))
@@ -65,7 +66,13 @@ shape='var(--w-ui-'+spot['shapeToken']+')'
 ink='var(--w-ui-'+spot['inkToken']+')'
 paint='var(--w-ui-'+spot['backgroundToken']+')'
 pad='var(--w-ui-'+spot['paddingInlineToken']+')'
+compact=date_variants['compact']
+assert all(compact[k] in visual for k in ('desktopSizeToken','mobileSizeToken','lineHeightToken'))
+compact_size='--w-date-time-compact-size'
+compact_line='var(--w-ui-'+compact['lineHeightToken']+')'
 css+='@layer weddingDateTime{\n'
+css+=':root{'+compact_size+':var(--w-ui-'+compact['desktopSizeToken']+');}\n'
+css+='@media(max-width:700px){:root{'+compact_size+':var(--w-ui-'+compact['mobileSizeToken']+');}}\n'
 for mark in date_time['bindings']:
     assert mark['variant'] in date_variants and mark['selectors'],mark
     mark_selectors=mark['selectors']
@@ -88,7 +95,26 @@ for mark in date_time['bindings']:
         if layout=='tab':
             css+=','.join(plain_selectors)+'{background:transparent!important;border-color:transparent!important;text-decoration:underline!important;text-underline-offset:.2em;color:var(--w-date-time-tab-ink,var(--w-ui-header-ink))!important;}\n'
             css+=','.join(s+'::before' for s in plain_selectors)+'{content:none!important;}\n'
-        override=':not('+choice+')' if mark['variant']=='spot' else '[data-w-date-time-choice=spot]'
+        compact_sel=[q+'[data-w-date-time-choice=compact]' for q in mark_selectors]
+        ceiling='var('+compact_size+')'
+        size='min(var(--w-date-time-bound-size,'+ceiling+'),'+ceiling+')'
+        if layout=='tab':size='max(var(--w-type-nav),'+size+')'
+        dense_type='font-size:'+size+'!important;line-height:min(var(--w-date-time-bound-line-height,'+compact_line+'),'+compact_line+')!important;font-variant-numeric:tabular-nums;'
+        dense='--w-date-time-variant:compact;background:transparent!important;'+dense_type
+        if layout=='tab':
+            # Keep keyboard focus, active affordance and the original 44px hit target.
+            dense+='border-color:transparent!important;text-decoration:underline!important;text-underline-offset:.2em;color:var(--w-date-time-tab-ink,var(--w-ui-header-ink))!important;'
+            css+=','.join(q+'::before' for q in compact_sel)+'{content:none!important;}\n'
+        elif layout=='ruled':
+            dense+='position:relative;display:table!important;width:fit-content!important;max-width:calc(100% - 88px);margin-inline:auto!important;'
+            for pseudo,side in (('before','right'),('after','left')):
+                css+=','.join(q+'::'+pseudo for q in compact_sel)+'{position:absolute;'+side+':calc(100% + var(--w-space-sm));top:50%;pointer-events:none;}\n'
+        elif layout=='column':
+            css+=','.join(q+'::before' for q in compact_sel)+'{content:none!important;}\n'
+        css+=','.join(compact_sel)+'{'+dense+'}\n'
+        if layout!='tab':
+            css+=','.join(q+' :is(span,strong,small,time)' for q in compact_sel)+'{'+dense_type+'}\n'
+        override=':not(:is('+choice+',[data-w-date-time-choice=compact]))' if mark['variant']=='spot' else '[data-w-date-time-choice=spot]'
         mark_selectors=[s+override for s in mark_selectors]
         selector=','.join(mark_selectors)
     base='--w-date-time-variant:spot;color:'+ink+'!important;'
@@ -119,7 +145,8 @@ css+=tokens('desktop')+'@media(max-width:700px){\n'+tokens('mobile')+'}\n'
 css+='@layer weddingGlobalTypography{\n'
 for r in roles:
     rid=r['id']
-    css+='[data-w-type="'+rid+'"]{'+''.join(k+':'+('var(--w-type-'+rid+'-'+k+')')+'!important;' for k in keys)+'}\n'
+    css+='[data-w-type="'+rid+'"]{'+''.join(k+':'+('var(--w-type-'+rid+'-'+k+')')+'!important;' for k in keys)
+    css+='--w-date-time-bound-size:var(--w-type-'+rid+'-font-size);--w-date-time-bound-line-height:var(--w-type-'+rid+'-line-height);}\n'
 # The decorative pin tracks the label's actual first line, not the
 # surrounding location row. Shared and historical inline roles both use the
 # same tokens as the visible text; the pin itself stays aria-hidden.
@@ -187,6 +214,7 @@ css+='@media(max-width:700px){html.programme-view body :is(.hero .programme-tabs
 css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
+js+='const dateTimeVariants='+json.dumps(list(date_variants),separators=(',',':'))+';\n'
 js+='const dateTimeMarks='+json.dumps([{'id':m['id'],'label':m['label'],'variant':m['variant'],'selectors':m.get('choiceSelectors',m['selectors'])} for m in date_time['bindings'] if m.get('editable') is True],ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const componentTypography='+json.dumps(component_typography,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
@@ -220,7 +248,7 @@ function refreshDateTime(){
  const next=new Set();
  for(const role of dateTimeMarks){
   const value=choices[role.id];
-  if(value===role.variant||(value!=='plain'&&value!=='spot'))continue;
+  if(value===role.variant||!dateTimeVariants.includes(value))continue;
   for(const node of document.querySelectorAll(role.selectors.join(','))){
    if(node.closest(excluded)||dateTimeScope(node)?.id!==role.id)continue;
    if(node.dataset.wDateTimeChoice!==value)node.dataset.wDateTimeChoice=value;
