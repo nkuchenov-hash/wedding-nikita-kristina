@@ -92,6 +92,11 @@ try{
         await p.waitForSelector('#guest-rsvp .guest-date',{visible:true});
         await inspect(p,'#guest-rsvp .guest-date','spot','::before',3);
         await inspect(p,'#guest-rsvp .guest-event-text','plain',null,3);
+        if(lang==='ru'){
+          await p.evaluate(()=>window.previewWeddingDateTime({'rsvp.date':'compact'}));
+          await inspect(p,'#guest-rsvp .guest-date','compact','::before',3);
+          await p.evaluate(()=>window.previewWeddingDateTime(null));
+        }
         assert.equal(fixtureInviteRequests,0,'synthetic preview must not contact the invitation backend');
       }finally{fixtureActive=false;}
       for(const day of ['17','18','19','20']){
@@ -106,6 +111,15 @@ try{
           assert.match(clocks[0],day==='17'?/^14:00$/:/^16:00–23:00$/);
         }else await inspect(p,'.pd-fact-time','plain');
         if(day==='17')assert.equal(await p.$eval('.pd-steps time[data-date-time-kind=clock]',e=>e.textContent.trim()),'~13:00');
+        if(day==='17'&&lang==='ru'){
+          await p.evaluate(()=>window.previewWeddingDateTime({'programme.heading-date':'compact','programme.selected-day':'compact'}));
+          await inspect(p,'.programme-description .pd-date','compact');
+          await inspect(p,selectors+'[aria-selected=true]','compact');
+          await inspect(p,selectors+'[aria-selected=false]','plain',null,3);
+          assert.equal(await p.$eval(selectors+'[aria-selected=true]',b=>b.getAttribute('aria-selected')),'true');
+          assert.ok(await p.$eval(selectors+'[aria-selected=true]',b=>b.getBoundingClientRect().height>=44&&getComputedStyle(b).textDecorationLine==='underline'));
+          await p.evaluate(()=>window.previewWeddingDateTime(null));
+        }
         const timeline=await p.$$('.pd-steps time[data-date-time-kind=clock]');
         if(timeline.length)await inspect(p,'.pd-steps time[data-date-time-kind=clock]','spot',null,timeline.length);
         const prose=await p.$$('.pd-steps time:not([data-date-time-kind=clock])');
