@@ -4,7 +4,7 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'componentHeadingScope'=>'component','componentHeadingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'componentHeadingScope'=>'component','componentHeadingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimePresetIds'=>['plain','spot','compact'],'dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
 // Schema 3 keeps shared face properties in the desktop wire slot.
 function designFaceKeys(bool $weightException): array {
     return $weightException?['font-family','font-style','letter-spacing']:['font-family','font-style','letter-spacing','font-weight'];
@@ -83,12 +83,14 @@ function designMerge(array $state,array $patch,array $manifest): array {
     $count=0;
     $dateBindings=[];
     foreach($manifest['dateTime']['bindings']??[] as $binding)if(($binding['editable']??false)===true)$dateBindings[$binding['id']]=$binding['variant'];
+    $datePresetIds=array_values(array_intersect(['plain','spot','compact'],array_keys($manifest['dateTime']['variants']??[])));
     $datePatch=$patch['dateTimeVariants']??[];
     if(!is_array($datePatch)||count($datePatch)>count($dateBindings))throw new \InvalidArgumentException('Invalid date and time variants');
     $state['dateTimeScope']='component';
+    $state['dateTimePresetIds']=$datePresetIds;
     $state['dateTimeVariants']??=[];
     foreach($datePatch as $id=>$variant){
-        if(!isset($dateBindings[$id])||!in_array($variant,['plain','spot'],true))throw new \InvalidArgumentException('Invalid shared date and time variant');
+        if(!isset($dateBindings[$id])||!in_array($variant,$datePresetIds,true))throw new \InvalidArgumentException('Invalid shared date and time variant');
         // A named reset drops the override so future system defaults inherit as usual.
         if($variant===$dateBindings[$id])unset($state['dateTimeVariants'][$id]);
         else $state['dateTimeVariants'][$id]=$variant;

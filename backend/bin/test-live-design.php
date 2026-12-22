@@ -70,6 +70,10 @@ $dateState=designMerge($dateBase,['schema'=>3,'changes'=>[],'dateTimeVariants'=>
 if($dateState['revision']!==1||$dateState['changes']!==[]||$dateState['dateTimeVariants']!==['schedule.card-date'=>'plain','programme.clock'=>'plain'])throw new Exception('Shared date variant merge failed');
 $dateState=designMerge($dateState,['schema'=>3,'changes'=>[],'dateTimeVariants'=>['schedule.card-date'=>'spot']],$m);
 if($dateState['dateTimeVariants']!==['programme.clock'=>'plain'])throw new Exception('Default reset overwrote another date role');
+$dateState=designMerge($dateState,['schema'=>3,'changes'=>[],'dateTimeVariants'=>['programme.heading-date'=>'compact']],$m);
+if($dateState['dateTimePresetIds']!==['plain','spot','compact']||$dateState['dateTimeVariants']!==['programme.clock'=>'plain','programme.heading-date'=>'compact'])throw new Exception('Compact variant must persist while preserving previous choices');
+$dateState=designMerge($dateState,['schema'=>3,'changes'=>[],'dateTimeVariants'=>['programme.heading-date'=>'spot']],$m);
+if($dateState['dateTimeVariants']!==['programme.clock'=>'plain'])throw new Exception('Resetting compact lost another date role');
 foreach([
  'x','body h2', ['index.html~all~main1.h21'=>'plain'], ['welcome.invitation-prose'=>'spot'],
  ['programme.unselected-day'=>'spot'], ['schedule.card-date'=>['desktop'=>'plain']], ['schedule.card-date'=>'badge']

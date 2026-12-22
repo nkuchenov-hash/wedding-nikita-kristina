@@ -1727,14 +1727,23 @@
   "dateTime": {
     "variants": {
       "plain": {
-        "label": "Обычный"
+        "label": "Обычный",
+        "description": "Без фона, в обычном размере текста."
       },
       "spot": {
         "label": "Пятно",
+        "description": "Мягкая акцентная заливка вокруг даты или времени.",
         "shapeToken": "nav-mark-programme",
         "backgroundToken": "date-time-highlight",
         "inkToken": "date-time-ink",
         "paddingInlineToken": "date-time-padding-inline"
+      },
+      "compact": {
+        "label": "Компактный",
+        "description": "Без фона, плотнее для расписаний; цифры одинаковой ширины.",
+        "desktopSizeToken": "date-time-compact-desktop-size",
+        "mobileSizeToken": "date-time-compact-mobile-size",
+        "lineHeightToken": "date-time-compact-line-height"
       }
     },
     "bindings": [
@@ -1871,6 +1880,9 @@
     "date-time-highlight": "#dce5ca",
     "date-time-ink": "#34452c",
     "date-time-padding-inline": ".28em",
+    "date-time-compact-desktop-size": "18px",
+    "date-time-compact-mobile-size": "16px",
+    "date-time-compact-line-height": "1.15",
     "nav-highlight": "rgba(117,139,88,.32)",
     "nav-radius": "999px",
     "nav-item-min-height": "44px",
