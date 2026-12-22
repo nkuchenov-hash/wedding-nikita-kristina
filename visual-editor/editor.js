@@ -688,6 +688,10 @@ async function verifyPublication(){
  const url=new URL('../design-state.php',location.href);
  const check=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(14000)});
  const current=await publishJson(check);
+ if(check.ok&&current?.ok&&Number.isSafeInteger(current.state?.revision)&&current.state.revision>pendingPublish.revision){
+  pendingPublish=null;try{sessionStorage.removeItem(publishAckKey)}catch{}
+  publication('error','После сохранения появились более свежие настройки. Черновик сохранён. Обновите редактор и проверьте предпросмотр перед повторной отправкой.','refresh');return;
+ }
  if(check.ok&&current?.ok&&current.state?.revision===pendingPublish.revision){
   const revision=pendingPublish.revision;acceptPublication(revision);reloadEditor();return;
  }
@@ -735,6 +739,10 @@ $('save').onclick=async()=>{
 };
 let reopen={};
 try{reopen=JSON.parse(sessionStorage.getItem(publishViewKey)||'{}')||{};sessionStorage.removeItem(publishViewKey)}catch{}
+if(pendingPublish&&liveAvailable&&liveState.revision>pendingPublish.revision){
+ pendingPublish=null;try{sessionStorage.removeItem(publishAckKey)}catch{}
+ publication('error','На сайте появились более свежие настройки. Черновик сохранён. Проверьте предпросмотр перед повторным сохранением.');
+}
 if(pendingPublish&&liveAvailable&&liveState.revision===pendingPublish.revision)acceptPublication(pendingPublish.revision);
 if(pendingPublish){$('save').textContent='Проверить публикацию';publication('error','Сервер принял изменения. Проверьте опубликованную версию. Повторной отправки не будет.')}
 try{const published=sessionStorage.getItem('wedding-design-published-v1');if(published){sessionStorage.removeItem('wedding-design-published-v1');publication('success','Изменения опубликованы · версия '+published+'.')}}catch{}
