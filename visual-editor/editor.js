@@ -91,6 +91,11 @@ const headingDraftKey='wedding-visual-heading-draft-v1';
 let headingDraft={};
 try{headingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(headingDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||(v!=='h0'&&Object.hasOwn(roleById,v)))))}catch{}
 const savedHeadings=registry.headingRoles||{};
+const blockedLocalRoleDraft={...headingDraft};
+if(Object.keys(blockedLocalRoleDraft).length){
+ try{const id='wedding-archived-local-heading-drafts-v1';const archived=JSON.parse(localStorage.getItem(id)||'{}');localStorage.setItem(id,JSON.stringify({...archived,...blockedLocalRoleDraft}))}catch{}
+ for(const id of Object.keys(blockedLocalRoleDraft))delete headingDraft[id];
+}
 const componentHeadingKey='wedding-component-heading-draft-v1';
 const savedComponentHeadings=liveState.componentHeadingRoles||{};
 let componentHeadingDraft={};
@@ -691,7 +696,8 @@ if(slot&&!hasDateType){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent=dateRole?'Базовый стиль текста компонента':'Стиль текста компонента';select.id='heading-role-select';
  const statedKey=[slot.id,slot.legacyId].find(id=>id&&(Object.hasOwn(componentHeadingDraft,id)||Object.hasOwn(savedComponentHeadings,id)));
- const stated=statedKey?(Object.hasOwn(componentHeadingDraft,statedKey)?componentHeadingDraft[statedKey]:savedComponentHeadings[statedKey]):undefined;
+ const migratedKey=registry.singletonVisualMigrations?.heading?.[slot.id]?.find(key=>Object.hasOwn(savedHeadings,key));
+ const stated=statedKey?(Object.hasOwn(componentHeadingDraft,statedKey)?componentHeadingDraft[statedKey]:savedComponentHeadings[statedKey]):migratedKey?savedHeadings[migratedKey]:undefined;
  const def=roleById[slot.defaultRole];
  select.add(new Option('Система · '+def.label+' · '+def.name,''));
  for(const t of roles.filter(t=>t.id!=='h0'))select.add(new Option(t.label+' · '+t.name,t.id));
@@ -714,27 +720,9 @@ if(slot&&!hasDateType){
  if(stated||stated===undefined&&role?.id!==slot.defaultRole){
    const reset=document.createElement('button');reset.type='button';reset.textContent='Вернуть системный стиль · '+def.label;reset.onclick=()=>setSlot(null);fields.append(reset);
  }
-}else if(selected.headingKey&&!hasDateType){
- const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
- field.className='field wide';caption.textContent=dateRole?'Базовый стиль элемента':'Стиль элемента';select.id='heading-role-select';
- const headingKey=selected.headingKey;
- const declared=roleById[e.dataset.wHeadingDefault];
- select.add(new Option(declared?'Система · '+declared.label+' · '+declared.name:'Стиль в разметке · '+(role?.label||e.localName),''));
- for(const t of roles.filter(t=>t.id!=='h0'))select.add(new Option(t.label+' · '+t.name,t.id));
- select.value=(Object.hasOwn(headingDraft,headingKey)?headingDraft[headingKey]:savedHeadings[headingKey])||'';
- select.onchange=()=>{
-   const value=select.value||null;
-   headingDraft={...headingDraft};
-   if(value===(savedHeadings[headingKey]??null))delete headingDraft[headingKey];
-   else headingDraft[headingKey]=value;
-   applyAll();
-   const current=matchTarget()||selected.el;
-   if(current?.dataset.wType)selected.role=current.dataset.wType;
-   renderSelection();
-   status('Стиль элемента изменён в предпросмотре. Сохраните изменения для публикации.');
- };
- field.append(caption,select);fields.append(field);
- const note=document.createElement('p');note.className='usage-note';note.textContent='Только этот элемент, на обоих экранах. Размер, шрифт и интервалы берутся из общего стиля.';fields.append(note);
+}
+if(!slot&&role){
+ const note=document.createElement('p');note.className='usage-note';note.textContent='Оформление общее. Здесь можно править текст или изменить общую роль ниже.';fields.append(note);
 }
 if(role&&!hasDateType){const box=document.createElement('fieldset');box.className='group';box.innerHTML='<legend>'+esc(role.label)+' · Общий стиль</legend><p class="usage-note">Семейство, начертание и межбуквенный интервал общие. Размер и межстрочный интервал настраиваются отдельно.</p>';const fixedNav=target==='desktop'&&registry.navigationMinimum?.desktopHeaderSelector&&e.matches(registry.navigationMinimum.desktopHeaderSelector);for(const f of typography)addField(box,f,roleControls(role.id,target));appendWeightException(box,role.id,renderSelection);if(fixedNav){box.querySelector('[data-property="font-size"]').disabled=true;const note=document.createElement('p');note.className='usage-note';note.textContent='Размер верхнего меню задаётся отдельной адаптивной шкалой навигации.';box.append(note)}const detail=document.createElement('p');detail.className='usage-note';const refresh=()=>{const key=e.ownerDocument.defaultView.weddingElementIdentity?.(e);detail.replaceChildren();for(const d of devs){const node=nodeForDevice(e,d,key);const c=node?computed(node):null;const line=document.createElement('span');line.className='computed-type-line';line.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(c?c['font-family']+' · '+c['font-size']+' · '+c['font-weight']+' · '+c['font-style']+' · строка '+c['line-height']+' · межбуквенный '+c['letter-spacing']:'—');detail.append(line)}};refresh();box.addEventListener('input',refresh);box.append(detail);fields.append(box)}
 if(s){const detail=document.createElement('details');detail.open=!!s.container;detail.className='group';detail.innerHTML='<summary>Компонент · оформление</summary>';for(const f of layout)addField(detail,f,computed(e));fields.append(detail)}
@@ -829,7 +817,7 @@ async function publishJson(response){
  if(!response.headers.get('content-type')?.includes('application/json'))return null;
  try{return await response.json()}catch{return null}
 }
-function makePublishPayload(){return {schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,componentHeadingRoles:componentHeadingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft,dateTimeVariants:dateTimeDraft,dateTimeTypographyRoles:dateTypeDraft}}
+function makePublishPayload(){return {schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:{},componentHeadingRoles:componentHeadingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft,dateTimeVariants:dateTimeDraft,dateTimeTypographyRoles:dateTypeDraft}}
 function reloadEditor(){
  try{sessionStorage.setItem(publishViewKey,JSON.stringify({page,lang:$('copy-language').value,view,mode}))}catch{}
  location.reload();
@@ -915,6 +903,7 @@ if(pendingPublish&&liveAvailable&&liveState.revision>pendingPublish.revision){
  publication('error','На сайте появились более свежие настройки. Черновик сохранён. Проверьте предпросмотр перед повторным сохранением.');
 }
 if(pendingPublish&&liveAvailable&&liveState.revision===pendingPublish.revision)acceptPublication(pendingPublish.revision);
+if(Object.keys(blockedLocalRoleDraft).length&&!pendingPublish)publication('error','Локальные стили не отправлены: оформление теперь общее. Черновики текста сохранены.');
 if(pendingPublish){$('save').textContent='Проверить публикацию';publication('error','Сервер принял изменения. Проверьте опубликованную версию. Повторной отправки не будет.')}
 try{const published=sessionStorage.getItem('wedding-design-published-v1');if(published){sessionStorage.removeItem('wedding-design-published-v1');publication('success','Изменения опубликованы · версия '+published+'.')}}catch{}
 if(['auto','ru','en'].includes(reopen.lang))$('copy-language').value=reopen.lang;

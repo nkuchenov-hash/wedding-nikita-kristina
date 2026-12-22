@@ -73,6 +73,7 @@ const chrome=[process.env.CHROME_BIN,'/usr/bin/google-chrome','/usr/bin/chromium
 const b=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try {
  const routes=[...pages.map(p=>({file:p.file,query:p.file==='petersburg-guide.html'?'lang=en':'lang=ru'})),...['17','18','19','20'].map(day=>({file:'program.html',query:'lang=ru&day='+day})),{file:'index.html',query:'lang=ru#rsvp'},...(liveOnly?[]:[{file:fixture,query:''}])];
+ const distributedFamilies=new Map();
  for(const width of [320,390,1366]){
   const p=await b.newPage();await p.setViewport({width,height:844,deviceScaleFactor:1});
   for(const r of routes){
@@ -102,7 +103,7 @@ try {
      const css=getComputedStyle(section);
      const shared=window.weddingSpacingScope?.(section)?.key,legacy=window.weddingElementIdentity?.(section);
      const map=state?.spacingAssignments||{};
-     const changes={...map[legacy],...map[shared]};
+     const changes={...map[window.weddingVisualMigrations?.spacing?.[shared]],...map[shared]};
      const active=changes['padding-top']||'welcome-top';
      return {binding:css.getPropertyValue('--w-bound-padding-top').trim(),value:css.paddingTop,
       expected:css.getPropertyValue('--w-space-'+active).trim(),fallback:css.getPropertyValue('--w-space-welcome-top').trim(),
@@ -130,7 +131,8 @@ try {
     for(const e of visibleBody){
      const key=window.weddingSpacingScope?.(e)?.key;
      const legacyKey=window.weddingElementIdentity?.(e);
-     const expected={...assignments[legacyKey],...assignments[key]};
+     const old=window.weddingVisualMigrations?.spacing?.[key];
+     const expected={...assignments[old],...assignments[key]};
      const targets=sectionSet.has(e)?['padding-top','padding-bottom']:[];
      for(const prop of spacingProps){
       const assigned=Object.hasOwn(expected,prop)?expected[prop]:null;
@@ -171,21 +173,43 @@ try {
     const roleKeys=headings.map(e=>e.dataset.wHeadingKey);
     const liveHeadings=liveState?.headingRoles||{},liveSlots=liveState?.componentHeadingRoles||{};
     const roleOverride=v=>v!=='h0'&&roles.includes(v)?v:null;
-    const savedHeading=key=>Object.hasOwn(liveHeadings,key)?liveHeadings[key]:headingRoles[key];
+    const migration=window.weddingVisualMigrations?.heading||{};
     // The scope resolver identifies the registered slot; the audit reads the
     // authoritative public choices independently from the DOM's applied role.
     const expectedHeading=(e,elementDefault=e.dataset.wHeadingDefault)=>{
       const scope=window.weddingComponentTypographyScope?.(e);
       const slotKey=scope&&[scope.id,scope.legacyId].find(id=>id&&Object.hasOwn(liveSlots,id));
       if(slotKey)return roleOverride(liveSlots[slotKey])||scope.defaultRole;
-      return roleOverride(savedHeading(e.dataset.wHeadingKey))||elementDefault;
+      const migrated=scope&&migration[scope.id]?.find(k=>Object.hasOwn(liveHeadings,k));
+      const safe=window.weddingRepeatedVisual?.(e)?null:roleOverride(migrated?liveHeadings[migrated]:headingRoles[e.dataset.wHeadingKey]);
+      return safe||elementDefault;
     };
     const headingErrors=headings.flatMap(e=>{
       const expected=expectedHeading(e),actual=e.dataset.wType;
       return actual===expected?[]:[{key:e.dataset.wHeadingKey,expected,actual}];
     });
     const dates=[...document.querySelectorAll('.day-copy h3')].filter(visible).map(e=>({role:e.dataset.wType,expected:expectedHeading(e,'h4'),font:getComputedStyle(e).fontFamily}));
-    return {sections:sections.length,spacingChecked:beforeValues.length,sectionProbe,probedToken,spacingErrors,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
+    // Structural discovery: a container must group at least two meaningful
+    // children. Navigation lists and plain one-text-node list bullets are not cards.
+    const semanticFamilies=[
+      ['day-card','.day-shell'],['timeline-row','.pd-steps>li'],['facts','.pd-fact'],
+      ['programme-activity','.pd-activity'],['programme-info','.pd-item:not(.pd-activity)'],
+      ['programme-transport','.pd-transport-card'],['programme-photo','.pd-photo'],
+      ['guide-card','.guide-card'],['guide-extra','.guide-extra'],
+      ['guest-day','#guest-rsvp .guest-schedule-row'],['generic-card','[data-ui="card"]']
+    ];
+    const repeatedFamilies=Object.fromEntries(semanticFamilies.map(([id,q])=>[id,[...document.querySelectorAll(q)].filter(visible).length]));
+    const orphanedFamilies=semanticFamilies.flatMap(([id,q])=>[...document.querySelectorAll(q)].filter(e=>visible(e)&&!window.weddingRepeatedVisual?.(e)).map(e=>[id,e.className]));
+    const compound=new Map();
+    for(const node of document.querySelectorAll('main article,main li,main [data-component-family],section article,section li')){
+     if(!visible(node)||node.closest('nav,footer,header,form,dialog')||window.weddingRepeatedVisual?.(node))continue;
+     const childTags=[...node.children].filter(x=>x.textContent.trim()||x.matches('img,figure,time')).map(x=>x.localName);
+     if(childTags.length<2||!childTags.some(t=>/^h[1-6]$|^(time|img|figure)$/.test(t)))continue;
+     const family=node.getAttribute('data-component-family')||[node.localName,[...node.classList].filter(x=>!x.startsWith('is-')).sort().join('.'),childTags.join('/')].join(':');
+     compound.set(family,(compound.get(family)||0)+1);
+    }
+    const unregisteredRepeaters=[...compound].filter(([,n])=>n>=3);
+    return {repeatedFamilies,orphanedFamilies,unregisteredRepeaters,compoundCandidates:[...compound],sections:sections.length,spacingChecked:beforeValues.length,sectionProbe,probedToken,spacingErrors,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
    },{roles:manifest.typography.map(x=>x.id),dateRoles:(manifest.dateTime.typography||[]).map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{},liveState});
    console.log('CANONICAL_PAGE',width,r.file,r.query,JSON.stringify(report));
    assert.ok(report.sections>0&&report.typed>0,JSON.stringify(report));
@@ -195,6 +219,15 @@ try {
    if(!liveOnly)assert.ok(report.sectionProbe>0,'predeployment fixtures must exercise shared section padding');
    assert.deepEqual(report.errors,[],JSON.stringify(report));
    assert.deepEqual(report.unbound,[],JSON.stringify(report));
+   assert.deepEqual(report.orphanedFamilies,[],JSON.stringify(report));
+   assert.deepEqual(report.unregisteredRepeaters,[],JSON.stringify(report));
+   if(width===390&&r.file!==fixture){
+    const route=r.file==='day-17.html'?'program.html?day=17':r.file==='program.html'?'program.html?day='+(/[?&]day=(17|18|19|20)/.exec('?'+r.query)?.[1]||'20'):r.file;
+    for(const [family,count] of report.compoundCandidates){
+      if(family.includes('::'))continue; // no authored class/id: not a cross-route identifier
+      const routesOfFamily=distributedFamilies.get(family)||new Map();routesOfFamily.set(route,Math.max(routesOfFamily.get(route)||0,count));distributedFamilies.set(family,routesOfFamily);
+    }
+   }
    assert.deepEqual(report.headingErrors,[],JSON.stringify(report));
    assert.equal(report.duplicateHeadingKeys,0,JSON.stringify(report));
    assert.ok(report.dates.every(x=>x.role===x.expected),JSON.stringify(report.dates));
@@ -209,4 +242,6 @@ try {
   }
   await p.close()
  }
+ const crossRouteMissing=[...distributedFamilies].filter(([,counts])=>counts.size>=2&&[...counts.values()].reduce((a,b)=>a+b,0)>=3).map(([id,counts])=>[id,[...counts]]);
+ assert.deepEqual(crossRouteMissing,[],'Unregistered repeated groups shared across canonical routes');
 }finally{await b.close();if(!liveOnly)unlinkSync(join(root,fixture))}

@@ -251,7 +251,7 @@ try {
  assert.equal((await read('mobile',query)).role,newRole);
  assert.equal((await read('desktop','.hero-text h1')).role,'h0');
  const assignment=await saveRequest();
- assert.equal(assignment.headingRoles[key],newRole);
+ assert.equal(assignment.componentHeadingRoles['welcome.title'],newRole);
  await p.reload({waitUntil:'domcontentloaded'});await ready(query);
  assert.equal((await read('desktop',query)).role,newRole);
  await click('desktop',query);await p.select(selector,'');
@@ -571,13 +571,28 @@ try {
  }));
  const initialLocations=await getCards();
  assert.ok(initialLocations.every(cards=>cards.length===4&&cards.filter(x=>x.location).length===4));
- await p.evaluate(q=>['desktop','mobile'].forEach(d=>{
-   const f=document.getElementById(d),n=f.contentDocument.querySelector(q);
-   const id=n.dataset.wHeadingKey;
-   if(!id)throw Error('Nested inline location must be recognized as text');
-   f.contentWindow.previewWeddingHeadingRoles({[id]:'h4'});
+ const readRowSpacing=()=>p.evaluate(()=>['desktop','mobile'].map(d=>{
+   const f=document.getElementById(d),doc=f.contentDocument,w=f.contentWindow;
+   return [...doc.querySelectorAll('.day-shell')].map(e=>[w.getComputedStyle(e).paddingTop,e.getAttribute('data-w-space-padding-top')]);
+ }));
+ const originalRowSpacing=await readRowSpacing();
+ await p.evaluate(()=>['desktop','mobile'].forEach(d=>{
+   const w=document.getElementById(d).contentWindow,doc=w.document;
+   const two=[...doc.querySelectorAll('.day-shell')].slice(0,2);
+   const oneOffRole={},oneOffSpacing={};
+   for(const [i,n] of two.entries()){
+      const slot=n.querySelector('.day-copy small span:not([aria-hidden=true])');
+      const id=slot?.dataset.wHeadingKey;
+      if(!id)throw Error('Nested inline location must be recognized as text');
+      oneOffRole[id]=i===0?'h4':'label';
+      oneOffSpacing[w.weddingElementIdentity(n)]={'padding-top':i===0?'sm':'xl'};
+   }
+   w.previewWeddingHeadingRoles(oneOffRole);
+   w.previewWeddingSpacing(oneOffSpacing);
  }),place);
- await hit('desktop',place,/H4/);
+ assert.deepEqual(await getCards(),initialLocations,'contradictory old per-card roles cannot change appearance');
+ assert.deepEqual(await readRowSpacing(),originalRowSpacing,'contradictory old per-card pixel values cannot change appearance');
+ await hit('desktop',place,/H[0-4]|Caption|Label|Body/);
  assert.match(await p.$eval('#selection .crumb',e=>e.textContent),/Карточка программы → Локация/);
  assert.equal(await p.$eval('[data-component-typography]',e=>e.dataset.componentTypography),'schedule.place');
  await p.select('#heading-role-select','h2');
@@ -596,7 +611,7 @@ try {
  await p.select('#heading-role-select','');
  assert.deepEqual(await getCards(),initialLocations,'manifest role reset masks historical local choices');
  assert.equal((await saveRequest()).componentHeadingRoles['schedule.place'],null);
- console.log('COMPONENT_TYPOGRAPHY_ALL_VISIBLE_CARD_LOCATIONS_BOTH_SCREENS_LEGACY_AND_RESET_OK');
+ console.log('STRICT_REPEAT_COMPONENTS_IGNORE_CONTRADICTORY_LOCAL_OVERRIDES_AND_SHARE_STYLE_OK');
 
  // Audit repeat-family slots through the real routes, including the reported exact row.
  await p.select('#page','17');await ready('.pd-steps>li');
@@ -639,6 +654,14 @@ try {
  published={revision:3,changes:{},headingRoles:{},componentHeadingScope:'component',componentHeadingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',typeFaceScope:'shared',dateTimeScope:'component',css:''};
  await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome-call');
  await p.setViewport({width:390,height:850});
+ const localCopyBeforePolicy=await getCopy('mobile','.welcome-call');
+ await p.evaluate(part=>{
+   localStorage.setItem('wedding-visual-heading-draft-v1',JSON.stringify({'index.html~all~id-program.div2.div1.article1.div2.h31':'body'}));
+   localStorage.setItem('wedding-visual-copy-draft-v1',JSON.stringify({[part.key]:{source:part.source,value:'Тест публикации'}}));
+ },localCopyBeforePolicy);
+ await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome-call');
+ assert.match(await p.$eval('#publish-message',e=>e.textContent),/Локальные стили не отправлены/);
+ assert.equal((await getCopy('mobile','.welcome-call')).text.trim(),'Тест публикации');
  await click('mobile',place);await p.select('#heading-role-select','caption');
  await click('mobile','.welcome-call');
  await p.$eval(copyField,e=>{e.value='Тест публикации';e.dispatchEvent(new Event('input',{bubbles:true}))});

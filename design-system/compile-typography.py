@@ -208,6 +208,8 @@ js+='const dateTimeMarks='+json.dumps([{'id':m['id'],'label':m['label'],'variant
 js+='const componentTypography='+json.dumps(component_typography,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
 js+='const legacyComponentStyle='+json.dumps(legacy_style,separators=(',',':'))+';\n'
+js+='const singletonVisualMigrations='+json.dumps(manifest['singletonVisualMigrations'],separators=(',',':'))+';\n'
+js+='const repeatVisualSelectors='+json.dumps(manifest['repeatVisualSelectors'],separators=(',',':'))+';\n'
 js+='const spacingScopes='+json.dumps(spacing_scopes,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const spacingProps='+json.dumps(spacing_properties,separators=(',',':'))+';\n'
 heading_roles=manifest.get('headingRoles',{})
@@ -323,6 +325,9 @@ function spacingScope(e){
  const scope=spacingScopes.find(s=>s.selectors.some(q=>e.matches(q)));
  return scope?{key:scope.id,label:scope.label}:null;
 }
+function repeatedVisual(e){return !!e?.closest?.(repeatVisualSelectors.join(','));}
+window.weddingRepeatedVisual=repeatedVisual;
+window.weddingVisualMigrations=singletonVisualMigrations;
 function refreshSpacing(){
  const shared=new Map(),legacy=new Map();
  for(const source of [liveSpacing,spacingDraft])for(const [id,props] of Object.entries(source)){
@@ -337,14 +342,14 @@ function refreshSpacing(){
  const applied=new Map();
  for(const e of candidates){
   if(e.closest(excluded))continue;
-  const legacyProps=legacy.size?legacy.get(headingKey(e)):undefined;
-  const scope=shared.size?spacingScope(e)?.key:undefined;
+  const legacyProps=legacy.get(singletonVisualMigrations.spacing[spacingScope(e)?.key]);
+  const scope=spacingScope(e)?.key;
   const old=legacyComponentStyle[scope?.slice(10)];
   const primary=shared.get(scope),inherited=old?shared.get('component.'+old):undefined;
   const sharedProps=primary||inherited?{...inherited,...primary}:undefined;
   if(!legacyProps&&!sharedProps)continue;
-  // A shared override or explicit shared reset takes precedence only for its
-  // property. Untouched legacy values remain preserved and readable.
+  // Archived one-off keys can only be read via an explicit, one-to-one
+  // migration to a named singleton. Repeated component overrides stay archived.
   const props={...legacyProps,...sharedProps};
   applied.set(e,props);
   for(const p of spacingProps){
@@ -446,8 +451,10 @@ function assign(e){
    const key=headingKey(e);
    if(e.dataset.wHeadingKey!==key)e.dataset.wHeadingKey=key;
    if(e.dataset.wHeadingDefault!==role)e.dataset.wHeadingDefault=role;
-   const choice=Object.hasOwn(headingDraft,key)?headingDraft[key]:Object.hasOwn(liveHeadings,key)?liveHeadings[key]:headingRoles[key];
-   if(!hasShared&&selectableRoles.has(choice))role=choice;
+   const singletonKeys=slot&&singletonVisualMigrations.heading[slot.id];
+   const migrated=singletonKeys?.find(old=>Object.hasOwn(liveHeadings,old));
+   const choice=migrated?liveHeadings[migrated]:headingRoles[key];
+   if(!hasShared&&!repeatedVisual(e)&&selectableRoles.has(choice))role=choice;
  }else if(e.hasAttribute('data-w-heading-key')){e.removeAttribute('data-w-heading-key');e.removeAttribute('data-w-heading-default');}
  if(hasShared)role=selectableRoles.has(shared)?shared:slot.defaultRole;
  if(!role){if(e.hasAttribute('data-w-type'))e.removeAttribute('data-w-type');if(e.hasAttribute('data-w-component'))e.removeAttribute('data-w-component');return}

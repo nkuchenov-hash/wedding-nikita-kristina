@@ -1,6 +1,7 @@
 {
   "spacingScopes": {
     "layoutLabels": {
+      "locations": ["Секция мест встречи"],
       "programme-activity": [], "programme-item": [], "programme-transport": [], "guide-card": [],
       "timeline": ["Строка расписания", "Список расписания", "Блок расписания"],
       "hero": [
@@ -40,6 +41,11 @@
       ]
     },
     "named": [
+      {"id":"component.generic.block.guide-extra","label":"Дополнительные места гида","selectors":[".guide-extra"]},
+      {"id":"component.rsvp.schedule-row","label":"Обычная строка расписания анкеты","selectors":["#guest-rsvp .guest-schedule-row:not(.guest-main-day)"]},
+      {"id":"component.rsvp.main-day-row","label":"Главный день анкеты","selectors":["#guest-rsvp .guest-schedule-row.guest-main-day"]},
+      {"id":"component.rsvp.field-wrap","label":"Поля анкеты","selectors":["#guest-rsvp .guest-field"]},
+      {"id":"component.rsvp.attendance-option","label":"Вариант участия анкеты","selectors":["#guest-rsvp .guest-attendance > label"]},
       {
         "id": "component.generic.block.schedule-photo",
         "label": "Фотоблок карточки программы",
@@ -312,7 +318,11 @@
             ".hero-announcement"
           ],
           "description": "Короткое объявление над датой",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Первый экран",
+            "label": "Мы женимся!"
+          }
         },
         {
           "id": "hero.date",
@@ -321,7 +331,11 @@
             ".hero-date"
           ],
           "description": "Период свадьбы на первом экране",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Первый экран",
+            "label": "Даты свадьбы"
+          }
         },
         {
           "id": "hero.place",
@@ -332,7 +346,11 @@
             ".hero-place-mobile"
           ],
           "description": "Место проведения",
-          "typography": "caption"
+          "typography": "caption",
+          "sharedTypography": {
+            "component": "Первый экран",
+            "label": "Город"
+          }
         },
         {
           "id": "hero.action",
@@ -342,7 +360,11 @@
             ".hero .hero-cta"
           ],
           "description": "Переход к приглашению или анкете",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Первый экран",
+            "label": "Кнопка приглашения"
+          }
         }
       ]
     },
@@ -368,7 +390,11 @@
             ".mvp-compact-nav-link"
           ],
           "description": "Основное меню сайта",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Навигация",
+            "label": "Пункт меню"
+          }
         },
         {
           "id": "nav.language",
@@ -377,7 +403,11 @@
             ".mvp-language button"
           ],
           "description": "Русский / английский",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Навигация",
+            "label": "Переключатель языка"
+          }
         },
         {
           "id": "nav.tabs",
@@ -387,7 +417,11 @@
             ".pd-sticky-tabs button"
           ],
           "description": "Выбор 17, 18, 19 или 20 июня",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Навигация",
+            "label": "Вкладка дня"
+          }
         },
         {
           "id": "nav.sticky",
@@ -399,7 +433,11 @@
             ".pd-sticky-day"
           ],
           "description": "Название текущего дня при прокрутке",
-          "typography": "label"
+          "typography": "label",
+          "sharedTypography": {
+            "component": "Навигация",
+            "label": "Название в закреплённой шапке"
+          }
         },
         {
           "id": "nav.brand",
@@ -408,7 +446,11 @@
             ".wedding-site-brand"
           ],
           "description": "Постоянное название свадьбы слева в основной навигации",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Навигация",
+            "label": "Название свадьбы"
+          }
         }
       ]
     },
@@ -427,7 +469,11 @@
             ".welcome .welcome-text h2"
           ],
           "description": "Персональное обращение",
-          "typography": "h1"
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "Приглашение",
+            "label": "Главный заголовок"
+          }
         },
         {
           "id": "welcome.call",
@@ -437,7 +483,11 @@
             ".welcome-text>p"
           ],
           "description": "Вступительный текст",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Приглашение",
+            "label": "Текст приглашения"
+          }
         },
         {
           "id": "welcome.period",
@@ -446,7 +496,11 @@
             ".welcome-period"
           ],
           "description": "Даты в тексте приглашения",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Приглашение",
+            "label": "Период"
+          }
         },
         {
           "id": "welcome.event",
@@ -457,7 +511,11 @@
             ".welcome-day-title"
           ],
           "description": "Дата и название главного дня одним стилем H4",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Приглашение",
+            "label": "Главный день свадьбы"
+          }
         },
         {
           "id": "welcome.place",
@@ -466,7 +524,11 @@
             ".welcome-venue"
           ],
           "description": "Название площадки",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Приглашение",
+            "label": "Место торжества"
+          }
         },
         {
           "id": "welcome.copy",
@@ -475,7 +537,11 @@
             ".welcome-closing"
           ],
           "description": "Приглашение и заключение",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Приглашение",
+            "label": "Заключительный текст"
+          }
         },
         {
           "id": "welcome.signature",
@@ -484,7 +550,11 @@
             ".welcome-signature"
           ],
           "description": "Подпись пары",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Приглашение",
+            "label": "Подпись"
+          }
         }
       ]
     },
@@ -505,7 +575,11 @@
             "html:not(.programme-view) .program>h2"
           ],
           "description": "Заголовок программы на главной",
-          "typography": "h1"
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "Карточки программы",
+            "label": "Заголовок блока"
+          }
         },
         {
           "id": "schedule.date",
@@ -771,7 +845,11 @@
             "html.programme-view .hero .pd-main-title"
           ],
           "description": "Общее название страницы",
-          "typography": "h1"
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "Страница программы",
+            "label": "Заголовок «Программа»"
+          }
         },
         {
           "id": "programme.title",
@@ -833,7 +911,11 @@
             ".programme-description p:not(.pd-date)"
           ],
           "description": "Вводный и пояснительный текст",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Страница программы",
+            "label": "Основной текст"
+          }
         },
         {
           "id": "programme.fact.label",
@@ -869,7 +951,11 @@
             ".programme-reply"
           ],
           "description": "Маршруты и переходы",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Страница программы",
+            "label": "Ссылка"
+          }
         },
         {
           "id": "programme.caption",
@@ -897,6 +983,19 @@
       ],
       "styles": [
         {
+          "id": "rsvp.invitation-title",
+          "label": "Заголовок приглашения к ответу",
+          "selectors": [
+            "#guest-rsvp-heading"
+          ],
+          "description": "Публичный заголовок раздела анкеты",
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Заголовок приглашения к ответу"
+          }
+        },
+        {
           "id": "rsvp.title",
           "label": "Заголовок анкеты",
           "selectors": [
@@ -904,7 +1003,11 @@
             "dialog h2"
           ],
           "description": "Приглашение ответить",
-          "typography": "h1"
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Заголовок анкеты"
+          }
         },
         {
           "id": "rsvp.copy",
@@ -916,7 +1019,11 @@
             ".guest-personal-note"
           ],
           "description": "Текст о заполнении анкеты",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Вступление и пояснения"
+          }
         },
         {
           "id": "rsvp.question",
@@ -929,7 +1036,11 @@
             "#guest-rsvp .guest-delegated-days>p"
           ],
           "description": "Вопросы и названия групп",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Вопрос анкеты"
+          }
         },
         {
           "id": "rsvp.option",
@@ -939,7 +1050,11 @@
             "dialog label"
           ],
           "description": "Подписи к вариантам ответа",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Вариант ответа"
+          }
         },
         {
           "id": "rsvp.field",
@@ -951,7 +1066,11 @@
             "dialog input:not([type=radio]):not([type=checkbox])"
           ],
           "description": "Текстовые поля и выбор",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Поле ввода"
+          }
         },
         {
           "id": "rsvp.date",
@@ -961,7 +1080,11 @@
             "#guest-rsvp .guest-date>strong"
           ],
           "description": "Даты в анкете",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Дата участия"
+          }
         },
         {
           "id": "rsvp.event",
@@ -970,7 +1093,11 @@
             "#guest-rsvp .guest-event-text>strong"
           ],
           "description": "События, на которые можно записаться",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Название события"
+          }
         },
         {
           "id": "rsvp.action",
@@ -983,7 +1110,11 @@
             ".rsvp-cta"
           ],
           "description": "Подтверждение участия",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Кнопка анкеты"
+          }
         },
         {
           "id": "rsvp.note",
@@ -994,7 +1125,11 @@
             ".rsvp output"
           ],
           "description": "Сообщение после выбора ответа",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Реакция и статус"
+          }
         },
         {
           "id": "rsvp.event-caption",
@@ -1005,7 +1140,11 @@
             "#guest-rsvp .guest-day-link"
           ],
           "description": "Место, описание и ссылка на подробности",
-          "typography": "caption"
+          "typography": "caption",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Пояснение к событию"
+          }
         },
         {
           "id": "rsvp.reaction-title",
@@ -1014,7 +1153,47 @@
             "#guest-rsvp .guest-yes-reaction h3"
           ],
           "description": "Заголовок после выбора участия",
-          "typography": "h3"
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "Анкета гостя",
+            "label": "Заголовок реакции"
+          }
+        }
+      ]
+    },
+    {
+      "id": "locations",
+      "label": "Места встречи",
+      "usage": "Совместимость предыдущих публикаций",
+      "selectors": [
+        "body #locations"
+      ],
+      "styles": [
+        {
+          "id": "locations.title",
+          "label": "Заголовок мест встречи",
+          "description": "Заголовок секции",
+          "selectors": [
+            "body #locations h2:first-of-type"
+          ],
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "Места встречи",
+            "label": "Заголовок мест встречи"
+          }
+        },
+        {
+          "id": "locations.intro",
+          "label": "Описание места встречи",
+          "description": "Одно введение секции",
+          "selectors": [
+            "body #locations .location-lead"
+          ],
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Места встречи",
+            "label": "Описание места встречи"
+          }
         }
       ]
     },
@@ -1030,13 +1209,30 @@
       ],
       "styles": [
         {
+          "id": "content.guide-title",
+          "label": "Название гида",
+          "selectors": [
+            ".guide-hero h1"
+          ],
+          "description": "Главный заголовок гида",
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "Гид",
+            "label": "Главный заголовок"
+          }
+        },
+        {
           "id": "content.heading",
           "label": "Заголовок раздела",
           "selectors": [
             ".guide-section-title"
           ],
           "description": "Заголовок раздела",
-          "typography": "h2"
+          "typography": "h2",
+          "sharedTypography": {
+            "component": "Контент страницы",
+            "label": "Заголовок раздела"
+          }
         },
         {
           "id": "content.subheading",
@@ -1046,7 +1242,11 @@
             ".guide-category"
           ],
           "description": "Подзаголовок",
-          "typography": "h3"
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "Контент страницы",
+            "label": "Подзаголовок"
+          }
         },
         {
           "id": "content.smallheading",
@@ -1057,7 +1257,11 @@
             ".guide-extra h3"
           ],
           "description": "Малый заголовок",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Гид",
+            "label": "Малый заголовок"
+          }
         },
         {
           "id": "content.kicker",
@@ -1066,7 +1270,11 @@
             ".guide-kicker"
           ],
           "description": "Метка",
-          "typography": "label"
+          "typography": "label",
+          "sharedTypography": {
+            "component": "Контент страницы",
+            "label": "Метка"
+          }
         },
         {
           "id": "content.link",
@@ -1076,7 +1284,11 @@
             ".guide-section>p a"
           ],
           "description": "Ссылка в тексте",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Контент страницы",
+            "label": "Ссылка в тексте"
+          }
         },
         {
           "id": "content.caption",
@@ -1085,7 +1297,11 @@
             ".guide-card figcaption a"
           ],
           "description": "Подпись",
-          "typography": "caption"
+          "typography": "caption",
+          "sharedTypography": {
+            "component": "Контент страницы",
+            "label": "Подпись"
+          }
         },
         {
           "id": "content.sign",
@@ -1094,7 +1310,11 @@
             ".guide-sign"
           ],
           "description": "Подпись",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Контент страницы",
+            "label": "Подпись"
+          }
         },
         {
           "id": "content.nav",
@@ -1106,7 +1326,11 @@
             ".guide-top"
           ],
           "description": "Навигация",
-          "typography": "button"
+          "typography": "button",
+          "sharedTypography": {
+            "component": "Контент страницы",
+            "label": "Навигация"
+          }
         }
       ]
     }
@@ -2164,5 +2388,46 @@
     "index.html~all~id-program.h21": "h1",
     "program.html~17~id-programme-panel.section2.h41": "h1",
     "program.html~17~id-programme-panel.section1.h41": "h1"
+  },
+  "repeatVisualSelectors": [
+    ".day-shell",
+    ".pd-steps > li",
+    ".pd-fact",
+    ".pd-activity",
+    ".pd-item",
+    ".pd-transport-card",
+    ".pd-photo",
+    ".guide-card",
+    ".guide-extra",
+    "[data-ui=\"card\"]",
+    "#guest-rsvp .guest-schedule-row",
+    "#guest-rsvp .guest-attendance > label",
+    "#guest-rsvp .guest-field"
+  ],
+  "singletonVisualMigrations": {
+    "heading": {
+      "hero.announcement": [
+        "index.html~all~id-home.section1.div1.p1"
+      ],
+      "programme.heading": [
+        "program.html~all~id-home.section1.h21"
+      ],
+      "schedule.heading": [
+        "index.html~all~id-program.h21"
+      ],
+      "rsvp.invitation-title": [
+        "index.html~all~id-guest-rsvp-heading",
+        "index.html~all~id-guest-rsvp.div1.div1.h31"
+      ],
+      "locations.title": [
+        "index.html~all~id-locations.div2.div2.h21"
+      ],
+      "locations.intro": [
+        "index.html~all~id-locations.div2.div2.div2.div1.p1"
+      ]
+    },
+    "spacing": {
+      "component.locations.layout.0": "index.html~all~id-locations"
+    }
   }
 }
