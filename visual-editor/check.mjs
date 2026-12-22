@@ -517,7 +517,13 @@ try {
  await p.click('#save');await verifiedReload;await bannerPattern('Изменения опубликованы · версия 4');
  assert.equal(submissions.length,count+2,'recheck must not send duplicate POST');
  await ready('.welcome-call');
- assert.equal((await getCopy('mobile','.welcome-call')).text.trim(),'Тест публикации');
+ if(new URL(process.env.EDITOR_URL||'https://nikitakristina.ru/editor/index.html').hostname==='nikitakristina.ru'){
+  await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument.documentElement.dataset.wDesignRevision==='4'));
+  assert.equal((await getCopy('mobile','.welcome-call')).text.trim(),'Тест публикации');
+ }else{
+  // The staged guest runtime deliberately avoids consuming live design outside the canonical host.
+  assert.ok(Object.values(confirmedPublish.textContent).some(x=>x?.value.trim()==='Тест публикации'));
+ }
  assert.equal(await p.$eval('#save',e=>e.disabled),true);
  console.log('ANDROID_SIZE_SAVE_LOGIN_HTML_CONFLICT_PUBLIC_REVISION_AND_NO_DUPLICATE_POST_OK');
 
