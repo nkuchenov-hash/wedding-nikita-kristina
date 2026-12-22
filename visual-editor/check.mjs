@@ -361,12 +361,25 @@ try {
  await p.$eval(copyField,f=>{f.value='Никита и';f.dispatchEvent(new Event('input',{bubbles:true}))});
  assert.equal(await p.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.hero-text h1').querySelectorAll('span,br').length),heroStructure);
  await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
- // The reported homepage headline must work from its text children, outer paragraph or wrapper.
+ // The date and title are physically picked as separate editing targets; outer space offers both.
  const headline='.welcome-event',shownDate=headline+' .welcome-date',shownTitle=headline+' .welcome-day-title';
- for(const [d,q,useActualPointer] of [['desktop',headline,false],['mobile',shownDate,true],['desktop',shownTitle,true],['mobile','.welcome-main-day',false]]){
-   if(useActualPointer)await hit(d,q,/H4/,headline);else await click(d,q);
-   assert.deepEqual(await p.$$eval('#fields .selected-copy-editor label>span',nodes=>nodes.map(x=>x.textContent)),['Дата в тексте','Название дня']);
-   assert.ok(await p.$('#inspector-date-time-variant'),'text and date-style controls remain separate and available');
+ const copyLabels=()=>p.$$eval('#fields .selected-copy-editor label>span',nodes=>nodes.map(x=>x.textContent));
+ await hit('mobile',shownDate,/H4/);
+ assert.deepEqual(await copyLabels(),['Дата в тексте']);
+ assert.ok(await p.$('#inspector-date-time-variant'),'the date retains the shared date-style control');
+ await p.click('[data-target=desktop]');
+ assert.equal(await p.evaluate(q=>document.getElementById('desktop').contentDocument.querySelector(q).hasAttribute('data-editor-selected'),shownDate),true);
+ assert.deepEqual(await copyLabels(),['Дата в тексте']);
+ await hit('desktop',shownTitle,/H4/);
+ assert.deepEqual(await copyLabels(),['Название дня']);
+ assert.equal(await p.$('#inspector-date-time-variant'),null,'the title cannot accidentally edit the date appearance');
+ await p.click('[data-target=mobile]');
+ assert.equal(await p.evaluate(q=>document.getElementById('mobile').contentDocument.querySelector(q).hasAttribute('data-editor-selected'),shownTitle),true);
+ assert.deepEqual(await copyLabels(),['Название дня']);
+ for(const [d,q] of [['desktop',headline],['mobile','.welcome-main-day']]){
+   await click(d,q);
+   assert.deepEqual(await copyLabels(),['Дата в тексте','Название дня']);
+   assert.ok(await p.$('#inspector-date-time-variant'));
  }
  const exactMarkup=async()=>p.evaluate(()=>['desktop','mobile'].map(id=>{
    const doc=document.getElementById(id).contentDocument,e=doc.querySelector('.welcome-event');
@@ -374,7 +387,9 @@ try {
  }));
  const structural=await exactMarkup(),dateOriginal=await getCopy('mobile',shownDate),titleOriginal=await getCopy('desktop',shownTitle);
  const editFragment=(i,value)=>p.$eval('textarea[data-copy-field="'+i+'"]',(e,value)=>{e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}))},value);
- await editFragment(0,'Суббота, 20 июня —');await editFragment(1,'главный день для нас');
+ await hit('mobile',shownDate,/H4/);await editFragment(0,'Суббота, 20 июня —');
+ assert.equal((await getCopy('desktop',shownTitle)).text,titleOriginal.text);
+ await hit('desktop',shownTitle,/H4/);await editFragment(0,'главный день для нас');
  for(const d of ['desktop','mobile']){
    assert.equal((await getCopy(d,shownDate)).text.trim(),'Суббота, 20 июня —');
    assert.equal((await getCopy(d,shownTitle)).text.trim(),'главный день для нас');
@@ -385,7 +400,7 @@ try {
  assert.equal(contentRequest.textContent[dateOriginal.key].value.trim(),'Суббота, 20 июня —');
  assert.equal(contentRequest.textContent[titleOriginal.key].value.trim(),'главный день для нас');
  assert.equal(Object.keys(contentRequest.dateTimeVariants).length,0);
- console.log('WELCOME_MAIN_DAY_DATE_AND_TITLE_EDIT_WITH_MOBILE_POINTER_AND_SAFE_PAYLOAD_OK');
+ console.log('WELCOME_MAIN_DAY_SEPARATE_DATE_AND_TITLE_POINTER_AND_SAFE_PAYLOAD_OK');
  await p.reload({waitUntil:'domcontentloaded'});await ready(sample);
  assert.equal((await getCopy('desktop',sample)).text.trim(),typedCopy);
  await click('desktop',sample);

@@ -188,9 +188,10 @@ function identify(el){
  const image=el.closest('img');
  if(image)return selectionFor(image,'image');
  if(card&&el.closest('.day-card-hit'))return cardSelection(card);
- // This headline is one editable copy unit, including its semantic <time>.
- const weddingDay=el.closest('.welcome-event')||(el.matches('.welcome-main-day')?el.querySelector(':scope > .welcome-event'):null);
- if(weddingDay)return selectionFor(weddingDay,'text',{style:byId[weddingDay.dataset.wComponent]||null,role:weddingDay.dataset.wType||'h4',headingKey:weddingDay.dataset.wHeadingKey});
+ // The date and title are selectable separately; only the outer whitespace selects the group.
+ const welcomeDate=el.closest('.welcome-event .welcome-date'),welcomeTitle=el.closest('.welcome-event .welcome-day-title');
+ const weddingDay=welcomeDate||welcomeTitle||el.closest('.welcome-event')||(el.matches('.welcome-main-day')?el.querySelector(':scope > .welcome-event'):null);
+ if(weddingDay)return selectionFor(weddingDay,'text',{style:byId[weddingDay.dataset.wComponent]||null,role:weddingDay.dataset.wType||'h4',headingKey:weddingDay.dataset.wHeadingKey,welcomePart:welcomeDate?'.welcome-event .welcome-date':welcomeTitle?'.welcome-event .welcome-day-title':'.welcome-event'});
  const heading=el.closest('[data-w-heading-key]');
  const typed=heading||el.closest('[data-w-type]');
  if(typed&&(!card||card.contains(typed)&&typed!==card)){
@@ -254,7 +255,7 @@ function load(p){page=p;$('page').value=p;$('copy-language').options[0].textCont
 window.showWeddingPage=(path,day,hash)=>{const file=new URL(path,location.href).pathname.split('/').pop();load(discovered.some(x=>x.file===file&&!['index.html','program.html','day-17.html'].includes(file))?file:path.includes('program')?(day||'20'):hash?.includes('rsvp')?'rsvp':'home')};
 window.syncWeddingDay=(day,source)=>{if(page===day)return;if(selected?.el?.closest('#programme-panel')){selected.el.removeAttribute('data-editor-selected');selected=null;renderSelection()}page=day;$('page').value=day;for(const d of devs){const w=frame(d).contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}};
 function pick(found,d){if(!found?.el?.isConnected||!found.el.ownerDocument.defaultView||found.el.ownerDocument!==frame(d).contentDocument)return;selected?.el?.removeAttribute('data-editor-selected');spacingSide=null;selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
-function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(!doc?.defaultView)return null;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card'||selected.kind==='container')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
+function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(!doc?.defaultView)return null;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.welcomePart){const part=doc.querySelector(selected.welcomePart);return visible(part)?part:null;}if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card'||selected.kind==='container')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
 const typography=[['font-family','Шрифт · общий для ПК и телефона','font'],['font-size','Размер, px','px'],['font-weight','Насыщенность','weight'],['font-style','Начертание','style'],['line-height','Межстрочный, %','line'],['letter-spacing','Межбуквенный, em','em']];
 const layout=[['color','Цвет текста','color'],['text-align','Выравнивание','align'],['max-width','Макс. ширина','max'],['background-color','Фон','color'],['border-radius','Скругление','px0'],['opacity','Прозрачность, %','opacity']];
 function rgbHex(v){const m=v.match(/[\d.]+/g);return m&&m.length>=3?'#'+m.slice(0,3).map(n=>Math.round(+n).toString(16).padStart(2,'0')).join(''):'#000000'}
@@ -627,7 +628,7 @@ for(const t of spacingRoles){const mapped=Object.entries({...savedSpacing,...spa
 if(highlight&&catalogHighlight!==highlight){catalogHighlight=highlight;requestAnimationFrame(()=>document.getElementById('style-'+highlight)?.scrollIntoView({block:'center'}))}
 }
 $('page').onchange=e=>load(e.target.value);$('copy-language').onchange=()=>load(page);document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>{view=b.dataset.device;document.querySelectorAll('[data-device]').forEach(x=>x.classList.toggle('active',x===b));fit()});document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>chooseTarget(b.dataset.target));
-function chooseTarget(d){if(target===d)return;target=d;renderSelection()}
+function chooseTarget(d){if(target===d)return;target=d;const part=selected?.welcomePart&&matchTarget();if(part){selected.el.removeAttribute('data-editor-selected');selected={...selected,el:part};part.setAttribute('data-editor-selected','');}renderSelection()}
 function bindDeviceSwipe(area,select){
  let start=null;
  area.addEventListener('touchstart',e=>{const t=e.touches[0];start=e.touches.length===1?{id:t.identifier,x:t.clientX,y:t.clientY}:null;},{passive:true});
