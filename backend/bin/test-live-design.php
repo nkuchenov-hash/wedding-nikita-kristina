@@ -95,4 +95,4 @@ foreach([[$slotLegacy=>'h3'],['schedule.unknown'=>'h2'],['content.heading'=>'h3'
   try{designMerge($slotState,['schema'=>3,'changes'=>[],'componentHeadingRoles'=>$bad],$m);throw new Exception('Accepted arbitrary slot or type');}
   catch(InvalidArgumentException $expected){}
 }
-echo "SHARED_COMPONENT_TYPOGRAPHY_ALLOWLIST_RESET_LEGACY_OK\n";
+if(!in_array('--spacing-fixture',$argv??[],true))echo "SHARED_COMPONENT_TYPOGRAPHY_ALLOWLIST_RESET_LEGACY_OK\n";
