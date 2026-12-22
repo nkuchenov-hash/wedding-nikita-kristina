@@ -47,9 +47,8 @@ if(!array_key_exists('padding-top',$s['spacingAssignments'][$scope])||$s['spacin
    $s['spacingAssignments'][$legacy]['padding-top']!=='sm'||$s['spacingAssignments'][$generic]['padding-top']!=='custom-test')
     throw new Exception('Shared reset was not preserved independently');
 $third=$s;
-$s=designMerge($s,['schema'=>3,'changes'=>[],'spacingAssignments'=>[$legacy=>['padding-top'=>null]]],$m);
-if(isset($s['spacingAssignments'][$legacy]['padding-top'])||$s['spacingAssignments'][$legacy]['margin-bottom']!=='lg')
-    throw new Exception('Legacy cleanup removed an unrelated property');
+try{designMerge($s,['schema'=>3,'changes'=>[],'spacingAssignments'=>[$legacy=>['padding-top'=>null]]],$m);throw new Exception('Legacy per-instance reset accepted');}catch(InvalidArgumentException $expected){}
+if($s['spacingAssignments'][$legacy]['padding-top']!=='sm')throw new Exception('Stored historical spacing was deleted');
 foreach([
  [$scope=>['padding-left'=>'999px']],
  [$scope=>['desktop'=>['padding-left'=>'lg']]],
@@ -103,8 +102,16 @@ $slotState=designMerge($slotState,['schema'=>3,'changes'=>[],'componentHeadingRo
 if(!array_key_exists('schedule.place',$slotState['componentHeadingRoles'])||$slotState['componentHeadingRoles']['schedule.place']!==null||
    $slotState['headingRoles'][$slotLegacy]!=='h4'||$slotState['revision']!==2)
     throw new Exception('Reset must mask but preserve the old choice');
-foreach([[$slotLegacy=>'h3'],['schedule.unknown'=>'h2'],['content.heading'=>'h3'],['schedule.place'=>'h0'],['schedule.place'=>['mobile'=>'h2']]] as $bad){
+foreach([[$slotLegacy=>'h3'],['schedule.unknown'=>'h2'],['content.not-registered'=>'h3'],['schedule.place'=>'h0'],['schedule.place'=>['mobile'=>'h2']]] as $bad){
   try{designMerge($slotState,['schema'=>3,'changes'=>[],'componentHeadingRoles'=>$bad],$m);throw new Exception('Accepted arbitrary slot or type');}
   catch(InvalidArgumentException $expected){}
 }
 if(!in_array('--spacing-fixture',$argv??[],true))echo "SHARED_COMPONENT_TYPOGRAPHY_ALLOWLIST_RESET_LEGACY_OK\n";
+
+$forbidden=['index.html~all~id-program.div2.div1.article1.div2.h31'=>'caption','program.html~17~id-programme-panel.section1.div1.ol1.li1.h51'=>'h4'];
+$good=designEmpty();
+foreach($forbidden as $key=>$role)$good['headingRoles'][$key]=$role;
+try{designMerge($good,['schema'=>3,'changes'=>[],'headingRoles'=>$forbidden],$m);throw new Exception('One-off heading overrides accepted inside repeaters');}catch(InvalidArgumentException $expected){}
+$ok=designMerge($good,['schema'=>3,'changes'=>[],'componentHeadingRoles'=>['timeline.title'=>'h2']],$m);
+if($ok['headingRoles']!==$forbidden||$ok['componentHeadingRoles']['timeline.title']!=='h2')throw new Exception('Shared mutation did not preserve archived choices');
+if(!in_array('--spacing-fixture',$argv??[],true))echo "REPEAT_VISUAL_WRITES_REJECTED_SHARED_PRESERVES_HISTORY_OK\n";

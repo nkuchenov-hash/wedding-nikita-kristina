@@ -272,7 +272,7 @@ try{
       await p.waitForFunction(()=>window.previewWeddingHeadingRoles&&document.querySelectorAll('.day-copy small span[data-w-heading-key]').length===4);
       const offsets=await p.evaluate(()=>{
         const labels=[...document.querySelectorAll('.day-copy small span[data-w-heading-key]')];
-        const changed=labels[2],id=changed.dataset.wHeadingKey;
+        const id=labels[2].dataset.wHeadingKey,other=labels[0].dataset.wHeadingKey;
         const old=root=>root.map(label=>{
           const icon=label.parentElement.querySelector('.day-place-pin svg').getBoundingClientRect();
           return {role:label.dataset.wType,row:label.parentElement.dataset.wType,
@@ -280,16 +280,16 @@ try{
         });
         document.documentElement.style.setProperty('--w-type-body-font-size','19px');
         document.documentElement.style.setProperty('--w-type-body-line-height','1.3');
-        window.previewWeddingHeadingRoles({[id]:'caption'});
+        window.previewWeddingHeadingRoles({[id]:'caption',[other]:'h4'});
         const legacy=old(labels);
-        window.previewWeddingHeadingRoles({[id]:'caption'},{'schedule.place':'h2'});
+        window.previewWeddingHeadingRoles({[id]:'caption',[other]:'h4'},{'schedule.place':'h2'});
         const shared=old(labels);
         return {legacy,shared};
       });
-      assert.equal(offsets.legacy[2].row,'body');assert.equal(offsets.legacy[2].role,'caption');
+      assert.ok(offsets.legacy.every(v=>v.role==='body'&&v.row==='body'),'The same location slot cannot diverge through legacy one-offs');
       assert.ok(offsets.shared.every(v=>v.role==='h2'&&v.row==='h2'));
       assert.ok([...offsets.legacy,...offsets.shared].every(x=>Math.abs(x.offset)<=0.5),JSON.stringify(offsets));
-      console.log('HOME_LOCATION_PIN_CENTERS_ON_FIRST_LINE_OF_ACTUAL_LABEL_WITH_LEGACY_AND_SHARED_ROLES');
+      console.log('HOME_LOCATION_PIN_CENTERS_WITH_LOCAL_OVERRIDES_MASKED_AND_SHARED_ROLES');
     }
     if(width===390){
       const navigate=async selector=>{

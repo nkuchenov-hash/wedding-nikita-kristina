@@ -92,13 +92,13 @@ try{
    const style=document.querySelector('#fields #heading-role-select');
    const type=document.querySelector('#fields [data-property="font-family"]');
    const line=document.querySelector('#fields [data-property="line-height"]');
-   const ordered=[content,style,type,line,box].every((item,i,items)=>item&&(i===0||Boolean(items[i-1].compareDocumentPosition(item)&Node.DOCUMENT_POSITION_FOLLOWING)));
+   const ordered=[content,...(style?[style]:[]),type,line,box].every((item,i,items)=>item&&(i===0||Boolean(items[i-1].compareDocumentPosition(item)&Node.DOCUMENT_POSITION_FOLLOWING)));
    return {contains:outer.left<inner.left&&outer.right>inner.right&&outer.top<inner.top&&outer.bottom>inner.bottom,
      outside:box.querySelectorAll('.box-model-frame.outside > button').length,inside:box.querySelectorAll('.box-model-frame.inside > button').length,
      ordered,placeholder:/по умолчанию/i.test(document.getElementById('fields').innerText)};
  });
  assert.deepEqual([geometry.contains,geometry.outside,geometry.inside,geometry.placeholder],[true,4,4,false]);
- assert.ok(geometry.ordered,'Spacing must follow text content, style, font and line-height controls');
+ assert.ok(geometry.ordered,'Spacing must follow text content, any registered style, font and line-height controls');
  const mobileActual=standard[1],desktopActual=standard[0];
  assert.equal(await page.$eval(side,e=>e.querySelector('span').textContent),mobileActual);
  await page.click('[data-target="desktop"]');

@@ -4,7 +4,7 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'componentHeadingScope'=>'component','componentHeadingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeTypographyScope'=>'component','dateTimeTypographyRoles'=>[],'dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'componentHeadingScope'=>'component','repeatVisualScope'=>'component','componentHeadingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeTypographyScope'=>'component','dateTimeTypographyRoles'=>[],'dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
 // Schema 3 keeps shared face properties in the desktop wire slot.
 function designFaceKeys(bool $weightException): array {
     return $weightException?['font-family','font-style','letter-spacing']:['font-family','font-style','letter-spacing','font-weight'];
@@ -131,12 +131,10 @@ function designMerge(array $state,array $patch,array $manifest): array {
         $shared=isset($sharedScopes[$key]);
         // Existing per-element rows remain readable, but new non-null writes
         // must target a registered component. Null may clean up an old row.
-        $legacy=!$shared&&isset($state['spacingAssignments'][$key])&&preg_match('/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+$/D',$key);
-        if(!$shared&&!$legacy)throw new \InvalidArgumentException('Unknown spacing scope');
+        if(!$shared)throw new \InvalidArgumentException('Use shared component spacing');
         foreach($props as $prop=>$id){
             if(!in_array($prop,$spacingProps,true)||($id!==null&&(!$shared||!in_array($id,$spaces,true))))throw new \InvalidArgumentException('Invalid spacing mapping');
-            if($shared)$state['spacingAssignments'][$key][$prop]=$id; // null masks a legacy value, rather than resurrecting it
-            else unset($state['spacingAssignments'][$key][$prop]);
+            $state['spacingAssignments'][$key][$prop]=$id; // an explicit reset masks the stored legacy value
             $count++;
         }
         if(empty($state['spacingAssignments'][$key]))unset($state['spacingAssignments'][$key]);
@@ -185,12 +183,13 @@ function designMerge(array $state,array $patch,array $manifest): array {
         // Null follows the manifest default and masks, but never deletes, older per-element choices.
         $state['componentHeadingRoles'][$id]=$role;$count++;
     }
+    $state['repeatVisualScope']='component';
     foreach(['headingRoles','textContent'] as $field){
         $items=$patch[$field]??[];if(!is_array($items)||count($items)>160)throw new \InvalidArgumentException('Invalid overrides');
         foreach($items as $k=>$v){
             $pattern=$field==='headingRoles'?'/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+$/D':'/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+~(?:ru|en)~[0-9]{1,3}$/D';
             if(strlen($k)>540||!preg_match($pattern,$k))throw new \InvalidArgumentException('Invalid identity');
-            if($field==='headingRoles'&&$v!==null&&($v==='h0'||!in_array($v,$genericTypes,true)))throw new \InvalidArgumentException('H0 reserved for hero');
+            if($field==='headingRoles')throw new \InvalidArgumentException('Use shared component typography');
             if($field==='textContent'&&$v!==null){if(!is_array($v)||count($v)!==2||!isset($v['source'],$v['value']))throw new \InvalidArgumentException('Invalid text');foreach($v as $t)if(!is_string($t)||strlen($t)>8000||trim($t)===''||str_contains($t,"\0"))throw new \InvalidArgumentException('Invalid text');}
             $state[$field][$k]=$v;$count++;
         }
