@@ -421,6 +421,57 @@ try {
  await p.select('#page','petersburg-guide.html');await ready('.guide-hero h1');
  await click('mobile','.guide-hero h1');assert.equal(await p.$eval('#fields',e=>e.firstElementChild.querySelector('legend')?.textContent),'Редактировать текст');
  console.log('COPY_EDIT_FIRST_FIELD_CARD_DRILL_IN_GUIDE_AND_PROTECTED_ACTION_OK');
+ // Physically click the blank space adjacent to a real photo/collage, never a synthetic marked box.
+ const clickPhotoGap=async(d,pairs)=>{
+   const point=await p.evaluate(async({d,pairs})=>{
+     const f=document.getElementById(d),doc=f.contentDocument,w=doc.defaultView;
+     for(const [a,b] of pairs){
+       const A=doc.querySelector(a),B=doc.querySelector(b);if(!A||!B)continue;
+       f.scrollIntoView({block:'center',behavior:'instant'});A.scrollIntoView({block:'center',behavior:'instant'});
+       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+       const r=A.getBoundingClientRect(),s=B.getBoundingClientRect(),frame=f.getBoundingClientRect(),scale=frame.width/f.offsetWidth;
+       const options=[['y',r.bottom,s.top,Math.max(r.left,s.left),Math.min(r.right,s.right)],['x',r.right,s.left,Math.max(r.top,s.top),Math.min(r.bottom,s.bottom)],['x',s.right,r.left,Math.max(r.top,s.top),Math.min(r.bottom,s.bottom)]];
+       for(const [axis,start,end,lo,hi] of options){
+         if(end-start<3||end-start>210||hi-lo<6)continue;
+         for(const cross of [.5,.3,.7,.15,.85]){
+           const main=(start+end)/2,other=lo+(hi-lo)*cross;
+           let [x,y]=axis==='y'?[other,main]:[main,other];
+           if(y<95||y>w.innerHeight-30){const last=w.scrollY;w.scrollBy({top:y-w.innerHeight*.55,behavior:'instant'});y-=w.scrollY-last;}
+           const ox=frame.left+x*scale,oy=frame.top+y*scale;
+           const target=doc.elementFromPoint(x,y);
+           if(!target||target.closest('img,svg,button,a,input,time,form,nav,.wedding-site-header,.programme-sticky')||document.elementFromPoint(ox,oy)!==f)continue;
+           return {x:ox,y:oy,candidate:[a,b]};
+         }
+       }
+     }
+     return {error:'No pointer-reachable blank space between the actual photo and its neighbor',d};
+   },{d,pairs});
+   assert.ok(!point.error,JSON.stringify(point));
+   await p.mouse.click(point.x,point.y);
+   const report=await p.evaluate(d=>{
+     const cell=document.querySelector('[data-gap-device="'+d+'"]');if(!cell?.dataset.gapPx)return {title:document.querySelector('#selection h2')?.textContent};
+     const doc=document.getElementById(d).contentDocument,a=doc.querySelector(cell.dataset.gapBefore),b=doc.querySelector(cell.dataset.gapAfter),r=a.getBoundingClientRect(),s=b.getBoundingClientRect();
+     return {title:document.querySelector('#selection h2')?.textContent,measured:Number(cell.dataset.gapPx),actual:cell.dataset.gapAxis==='y'?s.top-r.bottom:s.left-r.right,controls:[...document.querySelectorAll('button[data-gap-control]')].map(e=>[e.dataset.gapControl,e.textContent])};
+   },d);
+   assert.equal(report.title,'Промежуток между блоками',JSON.stringify({d,point,report}));
+   assert.ok(report.measured>=3&&Math.abs(report.measured-report.actual)<.002,JSON.stringify(report));
+   return report;
+ };
+ await p.select('#page','home');await ready('.welcome-text h2');
+ const homePhotoPairs=[['.hero','.welcome-card-estate'],['.hero','.welcome-collage'],['.hero-cta','.welcome-card-estate'],['.welcome-collage','.welcome-text h2'],['.welcome-text h2','.welcome-collage'],['.welcome-card-estate','.welcome-card-city'],['.welcome-card-estate','.welcome-text'],['.welcome-program-divider','.program>h2']];
+ const phoneGap=await clickPhotoGap('mobile',homePhotoPairs);
+ const pcGap=await clickPhotoGap('desktop',homePhotoPairs);
+ assert.ok(phoneGap.controls.some(([prop,value])=>prop==='padding-top'&&value.includes('Верх приглашения')&&value.includes('px')),'mobile opens the real welcome-top token rather than a guessed CSS margin');
+ const editControl=pcGap.controls[0]||phoneGap.controls[0];
+ if(pcGap.controls.length){
+   await p.$eval('button[data-gap-control]',e=>e.click());
+   assert.ok(await p.$('[data-spacing-property="'+editControl[0]+'"]'),'gap control opens the actual shared token selector');
+ }
+ console.log('REAL_PHOTO_GAP_CLICK_MEASURE_AND_SHARED_CONTROL',JSON.stringify({phoneGap,pcGap}));
+ await p.select('#page','17');await ready('.pd-activity-photos');
+ const programmePhotoPairs=[...Array.from({length:5},(_,i)=>[`.pd-activity:nth-child(${i+1})>p`,`.pd-activity:nth-child(${i+1})>.pd-activity-photos`]),['.pd-activity:nth-child(1) .pd-activity-photos','.pd-activity:nth-child(2)>p'],['.pd-activity:nth-child(1) .pd-activity-photos','.pd-activity:nth-child(2)'],['.pd-activity-photos .pd-photo:nth-child(1)','.pd-activity-photos .pd-photo:nth-child(2)']];
+ const programmeGap=await clickPhotoGap('mobile',programmePhotoPairs);
+ console.log('REAL_PROGRAMME_PHOTO_GAP_CLICK_MEASURE',JSON.stringify(programmeGap));
  // Photo selection must reach the actual wrapper (and then its card/section),
  // show computed box metrics, and link only genuinely bound spacing tokens.
  await p.select('#page','home');await ready('.day-photo img');

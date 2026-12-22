@@ -34,7 +34,16 @@ async function checkProgrammeCover(p,width,height){
     assert.ok(box.raster.endsWith(width<=700?'programme-mobile-field.webp':'programme-reference-background.webp')&&
       box.clip.includes('100% 87%')&&box.clip.endsWith('0px 100%)'),JSON.stringify(box));
     const filename=screenshots&&day===19?join(screenshots,'programme-cover-edge-'+width+'.png'):undefined;
-    const frame=await p.screenshot({path:filename,captureBeyondViewport:false});
+    // Keep evidence unmodified. For pixel sampling alone, hide foreground
+    // controls/foliage without removing their boxes. A tab can sit at this Y
+    // with an owner-saved font choice; its highlight is not the raster color.
+    if(filename)await p.screenshot({path:filename,captureBeyondViewport:false});
+    const foreground=await p.addStyleTag({content:
+      '.hero[data-w-programme-cover] > :not(.pd-cover-art), .hero[data-w-programme-cover] > :not(.pd-cover-art) *{visibility:hidden!important}'
+    });
+    let frame;
+    try{frame=await p.screenshot({captureBeyondViewport:false})}
+    finally{await foreground.evaluate(style=>style.remove());}
     const ppm=execFileSync('convert',['png:-','-depth','8','rgb:-'],{input:frame,maxBuffer:width*height*3+1024});
     assert.equal(ppm.length,width*height*3);
     const pixel=(x,y)=>Array.from(ppm.subarray((Math.floor(y)*width+Math.floor(x))*3,(Math.floor(y)*width+Math.floor(x))*3+3));
