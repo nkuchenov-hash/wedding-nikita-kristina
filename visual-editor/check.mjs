@@ -435,7 +435,9 @@ try {
          if(end-start<3||end-start>210||hi-lo<6)continue;
          for(const cross of [.5,.3,.7,.15,.85]){
            const main=(start+end)/2,other=lo+(hi-lo)*cross;
-           const [x,y]=axis==='y'?[other,main]:[main,other],ox=frame.left+x*scale,oy=frame.top+y*scale;
+           let [x,y]=axis==='y'?[other,main]:[main,other];
+           if(y<95||y>w.innerHeight-30){const last=w.scrollY;w.scrollBy({top:y-w.innerHeight*.55,behavior:'instant'});y-=w.scrollY-last;}
+           const ox=frame.left+x*scale,oy=frame.top+y*scale;
            const target=doc.elementFromPoint(x,y);
            if(!target||target.closest('img,svg,button,a,input,time,form,nav,.wedding-site-header,.programme-sticky')||document.elementFromPoint(ox,oy)!==f)continue;
            return {x:ox,y:oy,candidate:[a,b]};
@@ -455,7 +457,8 @@ try {
    assert.ok(report.measured>=3&&Math.abs(report.measured-report.actual)<.002,JSON.stringify(report));
    return report;
  };
- const homePhotoPairs=[['.hero','.welcome-card-estate'],['.hero','.welcome-collage'],['.hero-cta','.welcome-card-estate'],['.welcome-collage','.welcome-text h2'],['.welcome-card-estate','.welcome-text'],['.welcome-program-divider','.program>h2']];
+ await p.select('#page','home');await ready('.welcome-text h2');
+ const homePhotoPairs=[['.hero','.welcome-card-estate'],['.hero','.welcome-collage'],['.hero-cta','.welcome-card-estate'],['.welcome-collage','.welcome-text h2'],['.welcome-text h2','.welcome-collage'],['.welcome-card-estate','.welcome-card-city'],['.welcome-card-estate','.welcome-text'],['.welcome-program-divider','.program>h2']];
  const phoneGap=await clickPhotoGap('mobile',homePhotoPairs);
  const pcGap=await clickPhotoGap('desktop',homePhotoPairs);
  const editControl=pcGap.controls[0]||phoneGap.controls[0];
