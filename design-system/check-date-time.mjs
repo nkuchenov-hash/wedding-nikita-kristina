@@ -16,8 +16,14 @@ const open=async(p,path,selector)=>{
   if(['nikitakristina.ru','www.nikitakristina.ru'].includes(new URL(base).hostname)&&!path.startsWith('/editor/'))await p.waitForFunction(()=>document.documentElement.dataset.wDesignRevision!==undefined);
   await p.evaluate(()=>document.fonts.ready.then(()=>true));
 };
-let deployedChoices={};
-const inspect=async(p,selector,variant,pseudo=null,min=1)=>await p.evaluate(({selector,variant,pseudo,min,deployedChoices})=>{
+let readAppliedState=async()=>({});
+const inspect=async(p,selector,variant,pseudo=null,min=1)=>{
+  const applied=await readAppliedState(p);
+  return p.evaluate(({selector,variant,pseudo,min,applied})=>{
+  const deployedChoices=applied.dateTimeVariants||{};
+  if(Number.isInteger(applied.revision)&&Number(document.documentElement.dataset.wDesignRevision)!==applied.revision)
+    throw Error('A newer saved revision changed during the date appearance audit; rerun the read-only check.');
+
   const nodes=[...document.querySelectorAll(selector)].filter(n=>n.getClientRects().length);
   if(nodes.length<min)throw new Error(selector+' missing, count '+nodes.length);
   const c=getComputedStyle(document.documentElement);
@@ -43,7 +49,8 @@ const inspect=async(p,selector,variant,pseudo=null,min=1)=>await p.evaluate(({se
     }else if(actual==='spot'||paint.backgroundColor===bg||variant==='spot'&&actual!=='plain')throw new Error(selector+' missed the saved/plain variant');
     return n.textContent.trim();
   });
-},{selector,variant,pseudo,min,deployedChoices});
+},{selector,variant,pseudo,min,applied});
+};
 try{
   const p=await browser.newPage();
   await p.setCacheEnabled(false);
@@ -58,14 +65,42 @@ try{
     return ['GET','HEAD','OPTIONS'].includes(req.method())?req.continue():req.abort();
   });
   const canonical=['nikitakristina.ru','www.nikitakristina.ru'].includes(new URL(base).hostname);
+  // Attach content expectations to the revision this exact page loaded. A
+  // user save is not a regression in typography and must not be overwritten.
+  const appliedStates=new Map();
+  if(canonical)p.on('response',async response=>{
+    const url=new URL(response.url());
+    if(url.origin!==new URL(base).origin||!url.pathname.endsWith('/design-state.php')||!response.ok())return;
+    try{const {state}=await response.json();if(Number.isInteger(state?.revision))appliedStates.set(state.revision,state)}catch{}
+  });
+  readAppliedState=async(page,expectedRevision)=>{
+    if(!canonical)return {};
+    const revision=expectedRevision??await page.evaluate(()=>Number(document.documentElement.dataset.wDesignRevision??
+      document.getElementById('desktop')?.contentDocument?.documentElement?.dataset.wDesignRevision));
+    for(let i=0;i<80;i++){
+      if(appliedStates.has(revision))return appliedStates.get(revision);
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    throw Error('No observed public design state for applied revision '+revision);
+  };
+  const expectClock=async(selector,factory)=>{
+    const seen=await p.$eval(selector,node=>({
+      source:window.weddingCopySource(node),text:node.textContent.trim(),
+      parts:window.getWeddingTextFragments(node),revision:Number(document.documentElement.dataset.wDesignRevision)
+    }));
+    assert.equal(seen.source,factory,'The factory source of '+selector+' must remain identifiable');
+    assert.ok(seen.parts.length>0,selector+' must expose its exact saved-copy identity');
+    const state=await readAppliedState(p,seen.revision);
+    const expected=seen.parts.map(({key,source})=>{
+      const saved=state.textContent?.[key];
+      return saved?.source===source?saved.value:source;
+    }).join('').trim();
+    assert.equal(seen.text,expected,'The displayed time must match the applied saved copy, or its factory fallback: '+selector);
+  };
   for(const [width,height] of [[320,660],[390,844],[1366,920]]){
     await p.setViewport({width,height,deviceScaleFactor:1,isMobile:width<701,hasTouch:width<701});
     for(const lang of ['ru','en']){
       await open(p,'/?lang='+lang,'.welcome-date');
-      if(canonical){
-        await p.waitForFunction(()=>document.documentElement.dataset.wDesignRevision!==undefined);
-        deployedChoices=await p.evaluate(async()=>{const r=await fetch('/design-state.php',{credentials:'omit',cache:'no-store'});return (await r.json()).state?.dateTimeVariants||{}});
-      }
       await inspect(p,'.hero-date,.welcome-date','spot',null,2);
       await inspect(p,'.day-copy h3','spot',null,4);
       if(width>700)assert.ok(await p.$$eval('.day-copy',cards=>cards.every(c=>Math.abs(c.querySelector('h3').getBoundingClientRect().left-c.querySelector('p').getBoundingClientRect().left)<=2)),'the new mark must preserve left-alignment with the desktop card title');
@@ -117,10 +152,10 @@ try{
           await p.evaluate(()=>{window.previewWeddingDateTypes(null);scrollTo({top:0,behavior:'instant'})});
         }
         if(day==='17'||day==='20'){
-          const clocks=await inspect(p,'.pd-fact-clock','spot');
-          assert.match(clocks[0],day==='17'?/^14:00$/:/^16:00–23:00$/);
+          await inspect(p,'.pd-fact-clock','spot');
+          await expectClock('.pd-fact-clock',day==='17'?'14:00':'16:00–23:00');
         }else await inspect(p,'.pd-fact-time','plain');
-        if(day==='17')assert.equal(await p.$eval('.pd-steps time[data-date-time-kind=clock]',e=>e.textContent.trim()),'~13:00');
+        if(day==='17')await expectClock('.pd-steps time[data-date-time-kind=clock]','~13:00');
         const timeline=await p.$$('.pd-steps time[data-date-time-kind=clock]');
         if(timeline.length)await inspect(p,'.pd-steps time[data-date-time-kind=clock]','spot',null,timeline.length);
         const prose=await p.$$('.pd-steps time:not([data-date-time-kind=clock])');
@@ -150,12 +185,17 @@ try{
   // design state and is about to set the initial home page itself.
   await p.waitForFunction(()=>document.documentElement.dataset.editorReady==='true'&&['desktop','mobile'].every(id=>document.getElementById(id)?.contentDocument?.documentElement?.dataset.visualEditorReady==='true'));
   await p.select('#page','17');
+  if(canonical)await p.waitForFunction(()=>{
+    const docs=['desktop','mobile'].map(id=>document.getElementById(id)?.contentDocument);
+    const revisions=docs.map(d=>d?.documentElement?.dataset.wDesignRevision);
+    return revisions[0]!==undefined&&revisions[0]===revisions[1]&&docs.every(d=>d?.querySelector('.programme-tabs [aria-selected=true]')?.dataset.day==='17');
+  });
   await p.waitForFunction(choices=>['desktop','mobile'].every(id=>{
     const f=document.getElementById(id),d=f?.contentDocument,w=f?.contentWindow;
     const date=d?.querySelector('.programme-description .pd-date'),clock=d?.querySelector('.pd-fact-clock');
     const active=d?.querySelector('.programme-tabs [aria-selected=true]');
     return date&&clock&&active?.dataset.day==='17'&&[date,clock,active].every(e=>{const role=w.weddingDateTimeScope?.(e);return role&&w.getComputedStyle(e).getPropertyValue('--w-date-time-variant').trim()===(choices[role.id]||role.defaultVariant)});
-  }),{},deployedChoices);
+  }),{},(await readAppliedState(p)).dateTimeVariants||{});
   const typeMetrics=()=>p.evaluate(()=>['desktop','mobile'].map(id=>{
     const f=document.getElementById(id),d=f.contentDocument,w=f.contentWindow;
     const read=n=>{const c=w.getComputedStyle(n);return {size:parseFloat(c.fontSize),line:parseFloat(c.lineHeight),role:n.dataset.wType,dateRole:n.dataset.wDateType||null,
