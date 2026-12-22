@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'design-system/**'
+      - 'visual-editor/**'
       - 'backend/src/live-design.php'
       - 'backend/bin/test-live-design.php'
       - '.github/workflows/wedding-component-spacing.yml'
