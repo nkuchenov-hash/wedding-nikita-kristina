@@ -7,7 +7,7 @@ const b=await puppeteer.launch({executablePath,headless:true,args:['--no-sandbox
 try {
  const p=await b.newPage();await p.setViewport({width:1920,height:1080});
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
- const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',typeFaceScope:'shared',weightExceptions:{},css:''};await p.setRequestInterception(true);
+ let publishAuth='session',publishWrite='reject',confirmedPublish=null;const submissions=[];let published={revision:0,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',typeFaceScope:'shared',weightExceptions:{},css:''};await p.setRequestInterception(true);
  // PR acceptance can load the exact candidate editor/binding assets over
  // the real public guest markup without publishing or writing the site.
  const qaRoot=process.env.QA_WEDDING_ASSETS;
@@ -23,8 +23,20 @@ try {
   const u=new URL(req.url()),api=u.searchParams.get('api');
   if(qaRoot&&u.origin==='https://nikitakristina.ru'&&Object.hasOwn(qaAssets,u.pathname))return req.respond({status:200,...qaAssets[u.pathname]});
   if(u.pathname.endsWith('/design-state.php'))return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,state:published})});
-  if(api==='auth/session')return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,csrf:'test-only'})});
-  if(api==='admin/design-system'){submissions.push(JSON.parse(req.postData()));return req.respond({status:422,contentType:'application/json',body:JSON.stringify({ok:false,message:'QA: no live write'})})}
+  if(api==='auth/session'){
+   if(publishAuth==='login')return req.respond({status:401,contentType:'application/json',body:JSON.stringify({ok:false,code:'login_required'})});
+   if(publishAuth==='html')return req.respond({status:200,contentType:'text/html',body:'<p>Confirming session</p>'});
+   return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,csrf:'test-only'})});
+  }
+  if(api==='admin/design-system'){
+   const post=JSON.parse(req.postData());submissions.push(post);
+   if(publishWrite==='conflict')return req.respond({status:409,contentType:'application/json',body:JSON.stringify({ok:false,code:'design_conflict'})});
+   if(publishWrite==='accept'){
+    confirmedPublish={...published,revision:post.revision+1,textContent:post.textContent};
+    return req.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,state:confirmedPublish})});
+   }
+   return req.respond({status:422,contentType:'application/json',body:JSON.stringify({ok:false,message:'QA: no live write'})});
+  }
   return req.continue();
  });
  const saveRequest=async()=>{const before=submissions.length;await p.click('#save');for(let i=0;i<100&&submissions.length===before;i++)await new Promise(r=>setTimeout(r,50));assert.equal(submissions.length,before+1);await p.waitForFunction(()=>!document.getElementById('save').disabled);return submissions.at(-1)};
@@ -349,12 +361,25 @@ try {
  await p.$eval(copyField,f=>{f.value='Никита и';f.dispatchEvent(new Event('input',{bubbles:true}))});
  assert.equal(await p.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.hero-text h1').querySelectorAll('span,br').length),heroStructure);
  await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
- // The reported homepage headline must work from its text children, outer paragraph or wrapper.
+ // The date and title are physically picked as separate editing targets; outer space offers both.
  const headline='.welcome-event',shownDate=headline+' .welcome-date',shownTitle=headline+' .welcome-day-title';
- for(const [d,q,useActualPointer] of [['desktop',headline,false],['mobile',shownDate,true],['desktop',shownTitle,true],['mobile','.welcome-main-day',false]]){
-   if(useActualPointer)await hit(d,q,/H4/,headline);else await click(d,q);
-   assert.deepEqual(await p.$$eval('#fields .selected-copy-editor label>span',nodes=>nodes.map(x=>x.textContent)),['Дата в тексте','Название дня']);
-   assert.ok(await p.$('#inspector-date-time-variant'),'text and date-style controls remain separate and available');
+ const copyLabels=()=>p.$$eval('#fields .selected-copy-editor label>span',nodes=>nodes.map(x=>x.textContent));
+ await hit('mobile',shownDate,/H4/);
+ assert.deepEqual(await copyLabels(),['Дата в тексте']);
+ assert.ok(await p.$('#inspector-date-time-variant'),'the date retains the shared date-style control');
+ await p.click('[data-target=desktop]');
+ assert.equal(await p.evaluate(q=>document.getElementById('desktop').contentDocument.querySelector(q).hasAttribute('data-editor-selected'),shownDate),true);
+ assert.deepEqual(await copyLabels(),['Дата в тексте']);
+ await hit('desktop',shownTitle,/H4/);
+ assert.deepEqual(await copyLabels(),['Название дня']);
+ assert.equal(await p.$('#inspector-date-time-variant'),null,'the title cannot accidentally edit the date appearance');
+ await p.click('[data-target=mobile]');
+ assert.equal(await p.evaluate(q=>document.getElementById('mobile').contentDocument.querySelector(q).hasAttribute('data-editor-selected'),shownTitle),true);
+ assert.deepEqual(await copyLabels(),['Название дня']);
+ for(const [d,q] of [['desktop',headline],['mobile','.welcome-main-day']]){
+   await click(d,q);
+   assert.deepEqual(await copyLabels(),['Дата в тексте','Название дня']);
+   assert.ok(await p.$('#inspector-date-time-variant'));
  }
  const exactMarkup=async()=>p.evaluate(()=>['desktop','mobile'].map(id=>{
    const doc=document.getElementById(id).contentDocument,e=doc.querySelector('.welcome-event');
@@ -362,7 +387,9 @@ try {
  }));
  const structural=await exactMarkup(),dateOriginal=await getCopy('mobile',shownDate),titleOriginal=await getCopy('desktop',shownTitle);
  const editFragment=(i,value)=>p.$eval('textarea[data-copy-field="'+i+'"]',(e,value)=>{e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}))},value);
- await editFragment(0,'Суббота, 20 июня —');await editFragment(1,'главный день для нас');
+ await hit('mobile',shownDate,/H4/);await editFragment(0,'Суббота, 20 июня —');
+ assert.equal((await getCopy('desktop',shownTitle)).text,titleOriginal.text);
+ await hit('desktop',shownTitle,/H4/);await editFragment(0,'главный день для нас');
  for(const d of ['desktop','mobile']){
    assert.equal((await getCopy(d,shownDate)).text.trim(),'Суббота, 20 июня —');
    assert.equal((await getCopy(d,shownTitle)).text.trim(),'главный день для нас');
@@ -373,7 +400,7 @@ try {
  assert.equal(contentRequest.textContent[dateOriginal.key].value.trim(),'Суббота, 20 июня —');
  assert.equal(contentRequest.textContent[titleOriginal.key].value.trim(),'главный день для нас');
  assert.equal(Object.keys(contentRequest.dateTimeVariants).length,0);
- console.log('WELCOME_MAIN_DAY_DATE_AND_TITLE_EDIT_WITH_MOBILE_POINTER_AND_SAFE_PAYLOAD_OK');
+ console.log('WELCOME_MAIN_DAY_SEPARATE_DATE_AND_TITLE_POINTER_AND_SAFE_PAYLOAD_OK');
  await p.reload({waitUntil:'domcontentloaded'});await ready(sample);
  assert.equal((await getCopy('desktop',sample)).text.trim(),typedCopy);
  await click('desktop',sample);
@@ -479,6 +506,42 @@ try {
  assert.equal(draft.spacingAssignments['component.schedule.layout.1']['margin-top'],'xl');
  assert.ok(Object.keys(draft.spacingAssignments).every(key=>key.startsWith('component.')&&!key.includes('~')));
  console.log('EDITOR_DAY_CARD_SHARED_SCOPE_ALL_FOUR_ON_BOTH_SCREENS_OK');
+ // No writes: exercise the exact real Save control and intercepted server routes.
+ await p.evaluate(()=>{localStorage.clear();sessionStorage.clear()});
+ published={revision:3,changes:{},headingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',typeFaceScope:'shared',dateTimeScope:'component',css:''};
+ await p.reload({waitUntil:'domcontentloaded'});await ready('.welcome-call');
+ await p.setViewport({width:390,height:850});await click('mobile','.welcome-call');
+ await p.$eval(copyField,e=>{e.value='Тест публикации';e.dispatchEvent(new Event('input',{bubbles:true}))});
+ const bannerPattern=async(value)=>p.waitForFunction(value=>document.getElementById('publish-message').textContent.includes(value),{},value);
+ const count=submissions.length;
+ publishAuth='login';await p.click('#save');await bannerPattern('Нужно войти');
+ assert.equal(submissions.length,count);
+ assert.deepEqual(await p.$eval('#publish-admin',e=>[e.hidden,e.getAttribute('href'),e.target]),[false,'/admin/','_blank']);
+ assert.equal(await p.$eval(copyField,e=>e.value),'Тест публикации');
+ assert.ok(await p.$eval('#publish-status',e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight}));
+ publishAuth='html';await p.click('#save');await bannerPattern('Не удалось подтвердить сессию');
+ assert.equal(submissions.length,count);
+ publishAuth='session';publishWrite='conflict';await p.click('#save');await bannerPattern('Настройки на сайте изменились');
+ assert.equal(submissions.length,count+1);assert.equal(await p.$eval('#publish-refresh',e=>e.hidden),false);
+ assert.equal(await p.$eval(copyField,e=>e.value),'Тест публикации');
+ publishWrite='accept';await p.click('#save');await bannerPattern('публичную версию пока не удалось');
+ assert.equal(submissions.length,count+2);assert.equal(await p.$eval('#save',e=>e.textContent),'Проверить публикацию');
+ assert.equal(await p.$eval(copyField,e=>e.value),'Тест публикации');
+ published=confirmedPublish;
+ const verifiedReload=p.waitForNavigation({waitUntil:'domcontentloaded'});
+ await p.click('#save');await verifiedReload;await bannerPattern('Изменения опубликованы · версия 4');
+ assert.equal(submissions.length,count+2,'recheck must not send duplicate POST');
+ await ready('.welcome-call');
+ if(new URL(process.env.EDITOR_URL||'https://nikitakristina.ru/editor/index.html').hostname==='nikitakristina.ru'){
+  await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument.documentElement.dataset.wDesignRevision==='4'));
+  assert.equal((await getCopy('mobile','.welcome-call')).text.trim(),'Тест публикации');
+ }else{
+  // The staged guest runtime deliberately avoids consuming live design outside the canonical host.
+  assert.ok(Object.values(confirmedPublish.textContent).some(x=>x?.value.trim()==='Тест публикации'));
+ }
+ assert.equal(await p.$eval('#save',e=>e.disabled),true);
+ console.log('ANDROID_SIZE_SAVE_LOGIN_HTML_CONFLICT_PUBLIC_REVISION_AND_NO_DUPLICATE_POST_OK');
+
 
 
 

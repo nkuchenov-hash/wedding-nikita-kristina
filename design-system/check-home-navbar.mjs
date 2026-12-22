@@ -1,5 +1,6 @@
 // Read-only Chromium smoke on locally staged or canonical public guest routes.
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {existsSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -12,6 +13,42 @@ const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:[
 const homes=['/?lang=ru','/index.html?lang=en','/index.html?lang=ru#guest-rsvp','/index.html?lang=ru&typographyPreview=1','/mvp/?lang=ru','/mvp/index.html?lang=en#guest-rsvp'];
 const other=[['/program.html?lang=ru',1],['/program.html?day=19&lang=en',1],['/day-17.html?lang=ru',1],
   ['/photos.html?lang=ru',2],['/guests.html?lang=ru',3],['/petersburg-guide.html?lang=en',4]];
+// Sample painted output, not merely the presence of a clip-path declaration.
+// A formerly visible rectangular background behind a correctly clipped raster
+// returned green here where the page should transition to paper.
+async function checkProgrammeCover(p,width,height){
+  await p.setViewport({width,height,deviceScaleFactor:1,isMobile:width<=700,hasTouch:width<=700});
+  for(const day of [17,18,19,20]){
+    const route='/program.html?day='+day+'&lang='+(day===19?'en':'ru');
+    await p.goto(base+route,{waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>document.querySelector('.pd-cover-art img')?.naturalWidth>0&&
+      !!document.querySelector('.hero .programme-tabs [aria-selected=true]')&&
+      document.documentElement.dataset.weddingBoot==='ready');
+    const box=await p.$eval('.hero',e=>{
+      const r=e.getBoundingClientRect(),c=getComputedStyle(e),art=e.querySelector('.pd-cover-art');
+      return {y:r.top,height:r.height,bg:c.backgroundColor,raster:art.querySelector('img').currentSrc,
+        clip:getComputedStyle(art).clipPath,selected:e.querySelector('[aria-selected=true]').dataset.day};
+    });
+    assert.equal(box.selected,String(day));
+    assert.equal(box.bg,'rgba(0, 0, 0, 0)');
+    assert.ok(box.raster.endsWith(width<=700?'programme-mobile-field.webp':'programme-reference-background.webp')&&
+      box.clip.includes('100% 87%')&&box.clip.endsWith('0px 100%)'),JSON.stringify(box));
+    const filename=screenshots&&day===19?join(screenshots,'programme-cover-edge-'+width+'.png'):undefined;
+    const frame=await p.screenshot({path:filename,captureBeyondViewport:false});
+    const ppm=execFileSync('convert',['png:-','-depth','8','rgb:-'],{input:frame,maxBuffer:width*height*3+1024});
+    assert.equal(ppm.length,width*height*3);
+    const pixel=(x,y)=>Array.from(ppm.subarray((Math.floor(y)*width+Math.floor(x))*3,(Math.floor(y)*width+Math.floor(x))*3+3));
+    const delta=(a,b)=>a.reduce((max,v,i)=>Math.max(max,Math.abs(v-b[i])),0);
+    for(const x of [.60,.94]){
+      const paper=pixel(width*x,box.y+box.height+10), below=pixel(width*x,box.y+.96*box.height), above=pixel(width*x,box.y+.87*box.height);
+      assert.ok(delta(below,paper)<26&&delta(above,paper)>44,
+        'painted programme edge must expose page paper at '+width+' '+day+' x='+x+' '+JSON.stringify({paper,below,above}));
+    }
+    const left=width*.06,leftPaper=pixel(left,box.y+box.height+10), leftArtwork=pixel(left,box.y+.96*box.height);
+    assert.ok(delta(leftArtwork,leftPaper)>44,'left artwork must extend below right '+width+' '+day);
+  }
+  console.log('PROGRAMME_PAINTED_COVER_EDGE_OK',width,'days 17,18,19,20');
+}
 async function checkWelcomeSpacing(p,padding,regular,outer){
   // These exact values are defaults for the staged fixture. Production may
   // apply deliberate user-authored spacing, checked separately by check-pages.
@@ -196,6 +233,9 @@ try{
   await p.waitForSelector('.wedding-site-header.is-scrolled',{visible:true});
   assert.notEqual(await p.$eval('.wedding-site-header.is-scrolled',e=>getComputedStyle(e,'::after').bottom),'-14px',
     'the scoped mobile fade must not change the desktop header');
+  assert.ok(await p.$eval('.hero',e=>!e.querySelector('.pd-cover-art')&&getComputedStyle(e).clipPath.startsWith('polygon(')),
+    'the separate approved homepage mask stays untouched');
+  for(const [w,h] of [[320,660],[390,844],[1366,900]])await checkProgrammeCover(p,w,h);
   await p.goto(base+'/editor/index.html',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>['desktop','mobile'].every(id=>{
     const f=document.getElementById(id);return f?.contentDocument?.documentElement?.dataset.visualEditorReady==='true'&&f.contentDocument.querySelector('.wedding-bottom-nav')?.hidden;
