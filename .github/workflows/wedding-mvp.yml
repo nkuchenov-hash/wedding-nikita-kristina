@@ -1711,7 +1711,9 @@ jobs:
               assert Path('/tmp/wedding-page-live').read_bytes()==Path('_mvp',name).read_bytes(),name
           PY
           cd /tmp/wedding-mvp-qa
-          LIVE_ONLY=1 PAGE_ROOT="$GITHUB_WORKSPACE/_mvp" BASE_URL="$BASE" node check-all-pages.mjs
+          # /mvp guest URLs can alias the still-active root before activation.
+          # The exact staged tree already passed local Chromium; the full live
+          # computed check runs at the actual canonical URL after activation.
           # /mvp guest URLs redirect to the canonical root. Do not mix the staged editor
           # with the previous root guest bundle; the full online editor check runs below
           # immediately after the canonical copy. The same test already ran locally above.

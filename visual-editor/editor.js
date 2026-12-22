@@ -642,29 +642,114 @@ function bindDeviceSwipe(area,select){
 }
 const targetTabs=$('target-device');targetTabs.classList.add('typography-device-swipe');targetTabs.setAttribute('role','group');targetTabs.setAttribute('aria-label','Экран для настроек выбранного элемента');bindDeviceSwipe(targetTabs,chooseTarget);
 $('mode-edit').onclick=()=>showMode('edit');$('mode-system').onclick=()=>{catalogHighlight=null;showMode('system')};$('search').oninput=()=>renderCatalog();$('open-style').onclick=()=>{const id=selected?.role;catalogHighlight=null;catalogExpanded=id;catalogDevice=target;showMode('system');renderCatalog(id)};$('reset-style').onclick=()=>{if(!selected)return;if(selected.role){delete changes['type.'+selected.role];delete weightDraft[selected.role];}if(selected.style)delete changes[selected.style.id]?.[target];applyAll();renderSelection();status('Изменения выбранного стиля отменены.')};
+// Saving is explicit: don't depend on a popup after an async request. Keep
+// drafts until the public read endpoint actually returns the acknowledged revision.
+const publishAckKey='wedding-design-publish-ack-v1';
+const publishViewKey='wedding-design-publish-view-v1';
+let pendingPublish=null,publishBusy=false;
+try{
+ const ack=JSON.parse(sessionStorage.getItem(publishAckKey)||'null');
+ if(Number.isSafeInteger(ack?.revision)&&ack.revision>0&&ack.payload?.schema===3)pendingPublish=ack;
+}catch{}
+function publication(state,message,action){
+ const bar=$('publish-status');bar.hidden=false;bar.dataset.state=state;
+ $('publish-message').textContent=message;
+ $('publish-admin').hidden=action!=='auth';$('publish-refresh').hidden=action!=='refresh';
+}
+async function publishJson(response){
+ if(!response.headers.get('content-type')?.includes('application/json'))return null;
+ try{return await response.json()}catch{return null}
+}
+function makePublishPayload(){return {schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft,dateTimeVariants:dateTimeDraft}}
+function reloadEditor(){
+ try{sessionStorage.setItem(publishViewKey,JSON.stringify({page,lang:$('copy-language').value,view,mode}))}catch{}
+ location.reload();
+}
+$('publish-refresh').onclick=reloadEditor;
+function clearAcknowledgedDraft(payload){
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const remove=(now,ack)=>{for(const [k,v] of Object.entries(ack||{}))if(Object.hasOwn(now,k)&&same(now[k],v))delete now[k]};
+ for(const [id,byDevice] of Object.entries(payload.changes||{}))for(const [d,props] of Object.entries(byDevice))remove(changes[id]?.[d]||{},props);
+ for(const [id,props] of Object.entries(payload.spacingAssignments||{}))remove(spacingDraft[id]||{},props);
+ for(const [now,ack] of [[weightDraft,payload.weightExceptions],[headingDraft,payload.headingRoles],[copyDraft,payload.textContent],[tokenDraft,payload.spacingTokens],[dateTimeDraft,payload.dateTimeVariants]])remove(now,ack);
+ for(const [id,byDevice] of Object.entries(changes)){
+  for(const d of devs)if(byDevice[d]&&!Object.keys(byDevice[d]).length)delete byDevice[d];
+  if(!Object.keys(byDevice).length)delete changes[id];
+ }
+ for(const [id,props] of Object.entries(spacingDraft))if(!Object.keys(props).length)delete spacingDraft[id];
+ saveDraft();
+}
+function acceptPublication(revision){
+ clearAcknowledgedDraft(pendingPublish.payload);
+ pendingPublish=null;
+ try{sessionStorage.removeItem(publishAckKey);sessionStorage.setItem('wedding-design-published-v1',String(revision))}catch{}
+}
+async function verifyPublication(){
+ const url=new URL('../design-state.php',location.href);
+ const check=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(14000)});
+ const current=await publishJson(check);
+ if(check.ok&&current?.ok&&Number.isSafeInteger(current.state?.revision)&&current.state.revision>pendingPublish.revision){
+  pendingPublish=null;try{sessionStorage.removeItem(publishAckKey)}catch{}
+  publication('error','После сохранения появились более свежие настройки. Черновик сохранён. Обновите редактор и проверьте предпросмотр перед повторной отправкой.','refresh');return;
+ }
+ if(check.ok&&current?.ok&&current.state?.revision===pendingPublish.revision){
+  const revision=pendingPublish.revision;acceptPublication(revision);reloadEditor();return;
+ }
+ throw Error('Сервер принял изменения, но редактор не подтвердил опубликованную версию. Черновик сохранён. Нажмите «Проверить публикацию»: повторной отправки не будет.');
+}
 $('save').onclick=async()=>{
- if(production&&liveState.typeFaceScope!=='shared'&&(Object.keys(weightDraft).length||Object.entries(changes).some(([id,ds])=>id.startsWith('type.')&&faceKeys.some(k=>fromBoth(ds,k)!==undefined)))){status('Сохранение общего шрифта ещё недоступно на сервере. Черновик сохранён.');return}
- if(!liveAvailable){status('Сохранение на сайте недоступно. Обновите редактор.');return}
- if(Object.keys(dateTimeDraft).length&&production&&liveState.dateTimeScope!=='component'){status('Сохранение оформления дат ещё недоступно на сервере. Черновик сохранён.');return}
- if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens')||(Object.keys(spacingDraft).length&&liveState.spacingScope!=='component'))){status('Сохранение общих отступов ещё недоступно на сервере. Черновик сохранён; обновите редактор позже.');return}
- const btn=$('save');btn.disabled=true;
+ if(publishBusy)return;
+ const error=(message,action)=>publication('error',message,action);
+ if(!pendingPublish){
+  if(production&&liveState.typeFaceScope!=='shared'&&(Object.keys(weightDraft).length||Object.entries(changes).some(([id,ds])=>id.startsWith('type.')&&faceKeys.some(k=>fromBoth(ds,k)!==undefined))))return error('Сервер ещё не поддерживает сохранение общих шрифтов. Черновик сохранён.', 'refresh');
+  if(!liveAvailable)return error('Публичная версия настроек недоступна. Черновик сохранён.', 'refresh');
+  if(Object.keys(dateTimeDraft).length&&production&&liveState.dateTimeScope!=='component')return error('Сервер ещё не поддерживает сохранение оформления дат. Черновик сохранён.', 'refresh');
+  if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens')||(Object.keys(spacingDraft).length&&liveState.spacingScope!=='component')))return error('Сервер ещё не поддерживает сохранение общих отступов. Черновик сохранён.','refresh');
+ }
+ const btn=$('save');btn.disabled=true;publishBusy=true;
+ $('edit-view').inert=true;$('system-view').inert=true;
+ publication('busy',pendingPublish?'Проверяем опубликованную версию…':'Проверяем вход в админку…');
  try{
-  let session=null;
-  for(let attempt=0;attempt<5;attempt++){
-   const auth=await fetch('/admin/index.php?api=auth/session&attempt='+attempt,{credentials:'same-origin',cache:'no-store'});
-   if(auth.status===401)break;
-   if(auth.ok&&auth.headers.get('content-type')?.includes('application/json')){session=await auth.json();break}
-  }
-  if(!session?.csrf){window.open('/admin/','_blank','noopener');throw Error('Войдите в админку и повторите сохранение.')}
-  const result=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft,dateTimeVariants:dateTimeDraft})});
-  const data=await result.json();if(!result.ok||!data.ok)throw Error(data.message||'Не удалось сохранить изменения');
-  changes={};weightDraft={};headingDraft={};copyDraft={};tokenDraft={};spacingDraft={};dateTimeDraft={};saveDraft();
-  status('Изменения опубликованы на всём сайте.');
-  location.reload();
- }catch(e){status(e.message);btn.disabled=false}
+  if(pendingPublish){await verifyPublication();return;}
+  const auth=await fetch('/admin/index.php?api=auth/session',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});
+  const session=await publishJson(auth);
+  if(auth.status===401||auth.status===403){error('Нужно войти в админку. Черновик сохранён. После входа вернитесь сюда и нажмите «Сохранить изменения».','auth');return;}
+  if(!auth.ok||!session?.csrf){error('Не удалось подтвердить сессию админки. Черновик сохранён. Откройте админку и проверьте, что вход выполнен, затем повторите.','auth');return;}
+  const json=JSON.stringify(makePublishPayload()),payload=JSON.parse(json);
+  publication('busy','Сохраняем изменения…');
+  const response=await fetch('/admin/index.php?api=admin/design-system',{method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:json});
+  const data=await publishJson(response);
+  if(response.status===401||response.status===403){error('Сессия админки закончилась или не подтверждена. Черновик сохранён. Войдите и повторите сохранение.','auth');return;}
+  if(response.status===409){error('Настройки на сайте изменились. Черновик сохранён. Обновите редактор, проверьте предпросмотр и сохраните снова.','refresh');return;}
+  if(!response.ok||!data?.ok){error(data?.message?'Не удалось сохранить: '+data.message+' Черновик сохранён.':'Сервер не подтвердил сохранение. Черновик сохранён. Обновите редактор и проверьте, применились ли изменения.','refresh');return;}
+  if(data.state?.revision!==payload.revision+1){error('Ответ сервера не подтвердил новую версию. Черновик сохранён. Обновите редактор и проверьте изменения.','refresh');return;}
+  pendingPublish={revision:data.state.revision,payload};
+  try{sessionStorage.setItem(publishAckKey,JSON.stringify(pendingPublish))}catch{}
+  publication('busy','Изменения приняты. Проверяем опубликованную версию…');
+  await verifyPublication();
+ }catch(e){
+   if(pendingPublish)error('Сервер принял изменения, но публичную версию пока не удалось подтвердить. Черновик сохранён. Нажмите «Проверить публикацию», чтобы проверить без повторной отправки.');
+   else error('Сервер не подтвердил сохранение. Черновик сохранён. Обновите редактор и проверьте изменения.','refresh');
+ }finally{
+  publishBusy=false;$('edit-view').inert=false;$('system-view').inert=false;
+  btn.textContent=pendingPublish?'Проверить публикацию':'Сохранить изменения';
+  saveDraft();
+  if(pendingPublish)btn.disabled=false;
+ }
 };
+let reopen={};
+try{reopen=JSON.parse(sessionStorage.getItem(publishViewKey)||'{}')||{};sessionStorage.removeItem(publishViewKey)}catch{}
+if(pendingPublish&&liveAvailable&&liveState.revision>pendingPublish.revision){
+ pendingPublish=null;try{sessionStorage.removeItem(publishAckKey)}catch{}
+ publication('error','На сайте появились более свежие настройки. Черновик сохранён. Проверьте предпросмотр перед повторным сохранением.');
+}
+if(pendingPublish&&liveAvailable&&liveState.revision===pendingPublish.revision)acceptPublication(pendingPublish.revision);
+if(pendingPublish){$('save').textContent='Проверить публикацию';publication('error','Сервер принял изменения. Проверьте опубликованную версию. Повторной отправки не будет.')}
+try{const published=sessionStorage.getItem('wedding-design-published-v1');if(published){sessionStorage.removeItem('wedding-design-published-v1');publication('success','Изменения опубликованы · версия '+published+'.')}}catch{}
+if(['auto','ru','en'].includes(reopen.lang))$('copy-language').value=reopen.lang;
+if(['desktop','mobile','both'].includes(reopen.view))document.querySelector('[data-device="'+reopen.view+'"]').click();
 
-saveDraft();load('home');fit();document.documentElement.dataset.editorReady='true';const startup=$('editor-startup');if(startup)startup.hidden=true;
+saveDraft();if(pendingPublish)$('save').disabled=false;load([...$('page').options].some(o=>o.value===reopen.page)?reopen.page:'home');if(reopen.mode==='system')showMode('system');fit();document.documentElement.dataset.editorReady='true';const startup=$('editor-startup');if(startup)startup.hidden=true;
 
 
 

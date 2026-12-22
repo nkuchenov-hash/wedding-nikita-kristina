@@ -66,3 +66,6 @@
 .selected-copy-editor textarea{min-height:3.75rem;border-color:var(--line,#c3cdb3);background:#fff}
 .selected-copy-editor textarea:focus-visible,.selected-copy-editor button:focus-visible{outline:2px solid #52723f;outline-offset:2px}
 .selected-copy-editor [data-copy-target]{text-align:left;overflow-wrap:anywhere;white-space:normal}
+
+header:has(.publish-status:not([hidden])){height:auto;min-height:66px;flex-wrap:wrap}
+.publish-status{flex:1 0 100%;padding:7px 10px;background:#edf2e8;border-bottom:1px solid #c1ceb5;color:#2d382e;font-size:15px;overflow-wrap:anywhere}.publish-status[data-state=error]{background:#fff1dc;border-color:#e3c9a4}.publish-status a{display:inline-block;font-weight:650;color:#344d30;padding:5px}.publish-status [hidden]{display:none!important}.publish-status button{min-height:32px;padding:3px 8px}
