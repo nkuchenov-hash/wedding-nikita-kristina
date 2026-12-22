@@ -81,7 +81,7 @@ for mark in date_time['bindings']:
         plain_selectors=[s+choice for s in mark_selectors]
         css+=','.join(plain_selectors)+'{--w-date-time-variant:plain;}\n'
         if layout=='tab':
-            css+=','.join(plain_selectors)+'{background:transparent!important;border-color:transparent!important;text-decoration:underline!important;text-underline-offset:.2em;color:var(--w-ui-header-ink)!important;}\n'
+            css+=','.join(plain_selectors)+'{background:transparent!important;border-color:transparent!important;text-decoration:underline!important;text-underline-offset:.2em;color:var(--w-date-time-tab-ink,var(--w-ui-header-ink))!important;}\n'
             css+=','.join(s+'::before' for s in plain_selectors)+'{content:none!important;}\n'
         override=':not('+choice+')' if mark['variant']=='spot' else '[data-w-date-time-choice=spot]'
         mark_selectors=[s+override for s in mark_selectors]
@@ -147,7 +147,7 @@ css+=spacing_tokens('desktop')+'@media(max-width:700px){\n'+spacing_tokens('mobi
 css+=':root{--w-layout-content-max:'+str(manifest['layoutDimensions']['contentMax'])+'px;--w-layout-reading-max:'+str(manifest['layoutDimensions']['readingMax'])+'px;}\n'
 css+='html[data-w-page-kind="standard"] body{margin:0;background:var(--w-ui-page-background);color:var(--w-ui-page-ink);font-family:var(--w-type-body-font-family);font-size:var(--w-type-body-font-size);line-height:var(--w-type-body-line-height)}\n'
 css+=r'''
-html[data-w-page-kind="standard"] body>header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--w-ui-header-background);color:var(--w-ui-header-ink)}
+html[data-w-page-kind="standard"] body>header:not(.wedding-site-header){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--w-ui-header-background);color:var(--w-ui-header-ink)}
 html[data-w-page-kind="standard"] body>header:empty{display:none}
 html[data-w-page-kind="standard"] :focus-visible{outline:2px solid var(--w-ui-focus-ring);outline-offset:var(--w-space-xs)}
 [data-ui="card"]{background:var(--w-ui-card-background);border:1px solid var(--w-ui-card-border);border-radius:var(--w-ui-card-radius);padding:var(--w-space-lg)}
@@ -302,13 +302,14 @@ window.weddingSpacingScope=spacingScope;
 window.previewWeddingSpacing=draft=>{spacingDraft=draft||Object.create(null);if(document.body)refreshSpacing()};
 // Copy edits replace text nodes only. They never replace markup, links or
 // RSVP data. The original source and language must match before applying.
-const copyContext='main,.guide-hero,.hero,.program,.rsvp';
-const copyProtected='form,dialog,nav,time,iframe,script,style,noscript,svg,[data-guest-id],[data-guest-name],.guest-person-select,.guest-auth,.guest-session,[aria-hidden="true"],[role="tab"],[role="tablist"],.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.day-card-hit,.programme-sticky,.hero-cta,.guest-day-link,.programme-day-link';
+const copyContext='main,article,.guide-hero,.hero,.welcome,.program,.programme-description,.rsvp';
+const copyProtected='form,dialog,nav,iframe,script,style,noscript,svg,[data-guest-id],[data-guest-name],.guest-person-select,.guest-auth,.guest-session,[aria-hidden="true"],[role="tab"],[role="tablist"],.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.day-card-hit,.programme-sticky,.hero-cta,.guest-day-link,.programme-day-link';
 let copyDraft=Object.create(null),copyTouched=false;
 const copyApplied=new WeakMap();
+const copyNonEditorialPage=['guests','guests.html'].includes(location.pathname.split('/').filter(Boolean).at(-1));
 function eligibleCopy(node){
  const e=node.parentElement;
- return !!e&&!['guests','guests.html'].includes(location.pathname.split('/').filter(Boolean).at(-1))&&e.closest(copyContext)&&!e.closest(copyProtected)&&!!node.data.trim();
+ return !!e&&!copyNonEditorialPage&&e.closest(copyContext)&&!e.closest(copyProtected)&&!!node.data.trim();
 }
 function copyPart(node){
  const e=node.parentElement,original=copyApplied.get(node);
@@ -316,7 +317,8 @@ function copyPart(node){
  const index=[...e.childNodes].filter(ch=>ch.nodeType===3).indexOf(node);
  const key=headingKey(e)+'~'+lang+'~'+index;
  const source=original&&original.value===node.data?original.source:node.data;
- return {key,lang,source,value:node.data};
+ const label=e.closest('.welcome-event .welcome-date')?'Дата в тексте':e.closest('.welcome-event .welcome-day-title')?'Название дня':undefined;
+ return {key,lang,source,value:node.data,label};
 }
 function walkText(e,visit){
  const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);

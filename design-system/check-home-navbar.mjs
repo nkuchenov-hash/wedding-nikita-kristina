@@ -26,6 +26,8 @@ async function checkWelcomeSpacing(p,padding,regular,outer){
 }
 try{
   const p=await browser.newPage();
+  await p.setCacheEnabled(false);
+  const dock='.wedding-bottom-nav';
   for(const [width,height] of [[320,660],[390,844],[430,844]]){
     await p.setViewport({width,height,deviceScaleFactor:1,isMobile:true,hasTouch:true});
     for(const route of homes){
@@ -34,14 +36,32 @@ try{
       await p.goto(base+route,{waitUntil:'domcontentloaded'});
       await p.waitForFunction(()=>document.querySelector('.wedding-site-header button.menu')&&
         (!document.querySelector('#wedding-boot-style')||document.documentElement.dataset.weddingBoot==='ready'),{timeout:30000});
-      const result=await p.evaluate(()=>{
-        const menu=document.querySelector('.wedding-site-header button.menu'),cta=document.querySelector('.hero-cta');
-        return {lower:document.querySelectorAll('.wedding-bottom-nav').length,
-          menu:!!menu?.getClientRects().length&&getComputedStyle(menu).visibility==='visible'&&!menu.disabled,
-          cta:!!cta?.getClientRects().length&&getComputedStyle(cta).visibility==='visible'};
-      });
-      assert.deepEqual(result,{lower:0,menu:true,cta:true},width+' '+route);
-      if(!route.includes('#')){
+      await p.waitForSelector(dock+' a[aria-current="page"]');
+      const current=await p.$eval(dock,bar=>({
+        links:[...bar.querySelectorAll('a')].map(a=>new URL(a.href).pathname.split('/').pop()),
+        active:[...bar.querySelectorAll('a')].findIndex(a=>a.getAttribute('aria-current')==='page'),
+        label:bar.querySelector('a[aria-current="page"]').getAttribute('aria-label'),
+        menu:!!document.querySelector('.wedding-site-header button.menu')?.getClientRects().length,
+        pad:parseFloat(getComputedStyle(document.body).paddingBottom)
+      }));
+      assert.deepEqual(current.links,['index.html','program.html','photos.html','guests.html','petersburg-guide.html']);
+      assert.equal(current.active,0);assert.equal(current.label,route.includes('lang=en')?'Home':'Главная');
+      assert.ok(current.menu&&current.pad>=88,'existing menu and footer clearance for the home dock: '+route);
+      const waitDock=(visible)=>p.waitForFunction(show=>{
+        const nav=document.querySelector('.wedding-bottom-nav'),hero=document.querySelector('.hero');
+        const cover=hero.getBoundingClientRect().bottom-(visualViewport?.offsetTop??0);
+        const painted=nav.getClientRects().length>0&&getComputedStyle(nav).display==='grid';
+        return show?cover<=0&&painted&&!nav.hidden&&!nav.inert:cover>0&&!painted&&nav.hidden&&nav.inert;
+      },{},visible);
+      const slide=gap=>p.evaluate(gap=>{
+        const hero=document.querySelector('.hero'),edge=hero.getBoundingClientRect().bottom+scrollY;
+        window.scrollTo({top:edge+gap,behavior:'instant'});
+      },gap);
+      if(route.includes('#guest-rsvp')){
+        await waitDock(true);
+        assert.ok(await p.$eval('.rsvp',e=>Math.abs(e.getBoundingClientRect().top)<innerHeight),'direct RSVP route lands near the RSVP content');
+      }else{
+        await waitDock(false);
         if(screenshots&&width===390&&route==='/?lang=ru')await p.screenshot({path:join(screenshots,'home-mobile.png')});
         const hit=await p.evaluate(()=>{
           const cta=document.querySelector('.hero-cta');
@@ -53,6 +73,13 @@ try{
           return cta.contains(document.elementFromPoint(r.left+r.width/2,mid));
         });
         assert.ok(hit,width+' '+route+': home invitation CTA receives the touch');
+        await slide(-3);await waitDock(false);
+        await slide(4);await waitDock(true);
+        assert.ok(await p.$eval(dock,n=>getComputedStyle(n).pointerEvents!=='none'&&n.querySelector('[aria-current=page]').getClientRects().length>0));
+        await p.$eval(dock,n=>n.querySelector('a').focus({preventScroll:true}));
+        await slide(-3);await waitDock(false);
+        assert.ok(await p.$eval(dock,n=>!n.contains(document.activeElement)),'the hidden dock cannot keep keyboard focus');
+        await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await waitDock(false);
         if(route==='/?lang=ru'){
           await checkWelcomeSpacing(p,'24px','56px','20px');
           await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));
@@ -78,6 +105,47 @@ try{
         }
       }
     }
+    const topBar=async()=>await p.$eval('.wedding-site-header',h=>{
+      const r=h.getBoundingClientRect(),brand=h.querySelector('.wedding-site-brand'),menu=h.querySelector('button.menu'),language=h.querySelector('.mvp-language');
+      const boxes=[brand,language,menu].map(x=>x.getBoundingClientRect());
+      const m=boxes[2],hit=document.elementFromPoint(m.left+m.width/2,m.top+m.height/2);
+      return {headTop:r.top,headHeight:r.height,shown:getComputedStyle(h).visibility==='visible'&&menu.contains(hit)&&m.top>=r.top&&m.bottom<=r.bottom,
+        order:boxes[0].right<=boxes[1].left+1&&boxes[1].right<=boxes[2].left+1,
+        brandType:['font-family','font-size','line-height'].map(p=>getComputedStyle(brand).getPropertyValue(p)),menuWidth:m.width,menuHeight:m.height,
+        languages:[...language.querySelectorAll('button')].map(b=>b.dataset.lang)};
+    });
+    const checkMobileMenu=async(lang,switchLanguage=false)=>{
+      const trigger='.wedding-site-header button.menu',popup='#mobile-wedding-menu';
+      await p.waitForFunction(()=>document.querySelector('.wedding-site-header button.menu')?.getAttribute('aria-controls')==='mobile-wedding-menu');
+      await p.click(trigger);
+      await p.waitForSelector(popup+'[open]',{visible:true});
+      await p.waitForFunction(()=>document.querySelector('#mobile-wedding-menu').getBoundingClientRect().right<=innerWidth+1);
+      const labels=['Главная','Программа','Ответить','Гид (EN)'], english=['Home','Schedule','RSVP','City guide'];
+      const read=()=>p.$eval(popup,d=>({
+        text:[...d.querySelectorAll('.mwm-link')].map(e=>e.firstElementChild.textContent.trim()),
+        selected:d.querySelector('[data-menu-lang][aria-pressed=true]')?.dataset.menuLang,
+        focus:d.contains(document.activeElement)
+      }));
+      assert.deepEqual(await read(),{text:lang==='en'?english:labels,selected:lang,focus:true});
+      if(switchLanguage){
+        const next=lang==='ru'?'en':'ru',contentLanguage=await p.evaluate(()=>document.documentElement.lang);
+        await p.click(popup+' [data-menu-lang='+next+']');
+        assert.deepEqual(await read(),{text:next==='en'?english:labels,selected:next,focus:true});
+        assert.equal(await p.$eval('.wedding-site-header',h=>h.lang),next);
+        assert.equal(await p.evaluate(()=>document.documentElement.lang),contentLanguage,'switch navigation language, not the existing article language');
+        await p.click(popup+' [data-menu-lang='+lang+']');
+      }
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(()=>!document.querySelector('#mobile-wedding-menu').open);
+      assert.ok(await p.$eval(trigger,b=>b===document.activeElement&&b.getAttribute('aria-expanded')==='false'));
+    };
+    let sharedTopBar;
+    await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});
+    await p.waitForSelector('.wedding-site-header button.menu',{visible:true});
+    sharedTopBar=await topBar();
+    assert.ok(sharedTopBar.shown&&sharedTopBar.order);
+    assert.deepEqual(sharedTopBar.languages,['ru','en']);
+    if(width<=390)await checkMobileMenu('ru');
     for(const [route,active] of other){
       await p.goto(base+route,{waitUntil:'domcontentloaded'});
       await p.waitForSelector('.wedding-bottom-nav a[aria-current="page"]',{visible:true,timeout:30000});
@@ -87,15 +155,59 @@ try{
         display:getComputedStyle(bar).display
       }));
       assert.deepEqual(result,{links:['index.html','program.html','photos.html','guests.html','petersburg-guide.html'],active,display:'grid'},width+' '+route);
+      await p.waitForSelector('.wedding-site-header button.menu',{visible:true});
+      const before=await topBar();assert.deepEqual(before,sharedTopBar,'shared top controls on '+route);
+      if(active===1){
+        await p.waitForSelector('.pd-main-title');
+        const programme=await p.evaluate(()=>({
+          crossedBlock:!!document.querySelector('.hero :is(.hero-text,.hero-date,.pd-reference-kicker)'),
+          tabs:[...document.querySelectorAll('.hero .programme-tabs [role=tab]')].length,
+          title:!!document.querySelector('.hero .pd-main-title')?.getClientRects().length,
+          brand:!!document.querySelector('.wedding-site-header .wedding-site-brand')?.getClientRects().length
+        }));
+        assert.deepEqual(programme,{crossedBlock:false,tabs:4,title:true,brand:true});
+        await p.evaluate(()=>{const e=document.querySelector('.hero');window.scrollTo({top:e.getBoundingClientRect().bottom+scrollY+180,behavior:'instant'})});
+        await p.waitForSelector('.programme-sticky .pd-sticky-tabs',{visible:true});
+        assert.deepEqual(await topBar(),before,'top menu and RU/EN stay interactive after sticky programmes');
+        if(width<=390)await checkMobileMenu(route.includes('lang=en')?'en':'ru');
+        const row=await p.evaluate(()=>{
+          const h=document.querySelector('.wedding-site-header'),s=document.querySelector('.programme-sticky'),a=s.querySelector('[aria-pressed=true]');
+          return {offset:s.getBoundingClientRect().top-h.getBoundingClientRect().bottom,height:s.offsetHeight,count:s.querySelectorAll('.pd-sticky-tabs button').length,
+            active:a?.dataset.day,menu:s.querySelectorAll('.pd-sticky-menu,.pd-sticky-nav').length,topTitle:getComputedStyle(s.querySelector('.pd-sticky-green')).display,
+            primaryInert:document.querySelector('.hero .programme-tabs').inert,extraFade:getComputedStyle(s,'::after').display};
+        });
+        assert.ok(Math.abs(row.offset)<=1&&row.height<=62&&row.count===4&&row.active&&row.menu===0&&row.topTitle==='none'&&row.primaryInert&&row.extraFade==='none',JSON.stringify(row));
+        if(screenshots&&width===390&&route==='/program.html?day=19&lang=en')await p.screenshot({path:join(screenshots,'programme-sticky-shared-header.png')});
+        await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+        await p.waitForFunction(()=>document.querySelector('.programme-sticky').hidden&&!document.querySelector('.hero .programme-tabs').inert);
+      }else if(width<=390)await checkMobileMenu(route.includes('lang=en')?'en':'ru',true);
     }
-    console.log('HOME_BOTTOM_NAV_REMOVED_OTHER_ROUTES_RETAINED',width,height);
+    console.log('HOME_DOCK_AFTER_COVER_AND_OTHER_ROUTES_RETAINED',width,height);
   }
   await p.setViewport({width:1366,height:900,deviceScaleFactor:1,isMobile:false,hasTouch:false});
   await p.goto(base+'/?lang=ru',{waitUntil:'domcontentloaded'});
   await p.waitForSelector('.wedding-site-header');
+  await p.waitForSelector('.wedding-bottom-nav');
+  assert.equal(await p.$eval('.wedding-bottom-nav',n=>n.hidden&&n.inert&&getComputedStyle(n).display==='none'),true);
+  await p.evaluate(()=>window.scrollTo({top:document.querySelector('.hero').getBoundingClientRect().bottom+scrollY+50,behavior:'instant'}));
+  assert.equal(await p.$eval('.wedding-bottom-nav',n=>n.hidden&&n.inert&&getComputedStyle(n).display==='none'),true);
   await checkWelcomeSpacing(p,'80px','80px','32px');
   await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));
   await p.waitForSelector('.wedding-site-header.is-scrolled',{visible:true});
   assert.notEqual(await p.$eval('.wedding-site-header.is-scrolled',e=>getComputedStyle(e,'::after').bottom),'-14px',
     'the scoped mobile fade must not change the desktop header');
+  await p.goto(base+'/editor/index.html',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>['desktop','mobile'].every(id=>{
+    const f=document.getElementById(id);return f?.contentDocument?.documentElement?.dataset.visualEditorReady==='true'&&f.contentDocument.querySelector('.wedding-bottom-nav')?.hidden;
+  }));
+  await p.evaluate(()=>['desktop','mobile'].forEach(id=>{
+    const f=document.getElementById(id),w=f.contentWindow,hero=f.contentDocument.querySelector('.hero');
+    w.scrollTo({top:hero.getBoundingClientRect().bottom+w.scrollY+5,behavior:'instant'});
+  }));
+  await p.waitForFunction(()=>{
+    const dl=document.getElementById('desktop').contentDocument.querySelector('.wedding-bottom-nav');
+    const ml=document.getElementById('mobile').contentDocument.querySelector('.wedding-bottom-nav');
+    return dl.hidden&&dl.inert&&!ml.hidden&&!ml.inert&&ml.querySelector('a[aria-current=page]')?.getAttribute('aria-label')==='Главная';
+  });
+  console.log('HOME_DOCK_EDITOR_RESPONSIVE_PREVIEWS_OK');
 }finally{await browser.close()}

@@ -545,15 +545,6 @@
       ],
       "styles": [
         {
-          "id": "programme.brand",
-          "label": "Имена в шапке",
-          "selectors": [
-            "html.programme-view .hero .hero-text h1"
-          ],
-          "description": "Компактная шапка страницы дня",
-          "typography": "h4"
-        },
-        {
           "id": "programme.heading",
           "label": "Заголовок «Программа»",
           "selectors": [
@@ -1678,7 +1669,7 @@
     "readingMax": 850
   },
   "navigationMinimum": {
-    "selector": ".wedding-bottom-nav a,.guide-nav a,html[data-w-page-kind=\"standard\"] body>header a,.guide-top",
+    "selector": ".wedding-bottom-nav a,.guide-nav a,html[data-w-page-kind=\"standard\"] body>header:not(.wedding-site-header) a,.guide-top",
     "value": 18,
     "compactValue": 16,
     "bottomCaptionValue": 12,

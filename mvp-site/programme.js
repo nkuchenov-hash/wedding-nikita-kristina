@@ -111,14 +111,21 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  const green=document.createElement('div'),stickyContent=document.createElement('div'),stickyTabs=document.createElement('div');green.className='pd-sticky-green';stickyContent.className='pd-sticky-content';stickyTabs.className='pd-sticky-tabs';stickyTabs.setAttribute('role','group');
  stickyContent.append(stickyTitle,stickyDay);green.append(stickyContent);
  // No floating ladybird or unapproved replacement art in compact header.
- for(const day of dates){const b=document.createElement('button');b.type='button';b.dataset.day=day;b.onclick=()=>{selectDay(day,true);requestAnimationFrame(()=>{const top=article.getBoundingClientRect().top+window.scrollY-sticky.offsetHeight-(matchMedia('(min-width:701px)').matches?68:0)-16;window.scrollTo({top:Math.max(0,top,tabs.getBoundingClientRect().bottom+window.scrollY-(matchMedia('(max-width:700px)').matches?64:68)+1),behavior:'instant'})})};stickyTabs.append(b)}
- const stickyMenu=document.createElement('button'),stickyNav=document.createElement('nav');stickyMenu.type='button';stickyMenu.className='pd-sticky-menu';stickyMenu.setAttribute('aria-expanded','false');stickyMenu.setAttribute('aria-controls','pd-sticky-navigation');stickyMenu.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';stickyNav.id='pd-sticky-navigation';stickyNav.className='pd-sticky-nav';stickyNav.hidden=true;
- const closeStickyNav=()=>{stickyNav.hidden=true;stickyMenu.setAttribute('aria-expanded','false')};
- stickyMenu.onclick=()=>{stickyNav.hidden=!stickyNav.hidden;stickyMenu.setAttribute('aria-expanded',String(!stickyNav.hidden))};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!stickyNav.hidden){closeStickyNav();stickyMenu.focus()}});
- green.append(stickyMenu);sticky.append(green,stickyNav,stickyTabs);document.body.append(sticky);
+ for(const day of dates){const b=document.createElement('button');b.type='button';b.dataset.day=day;b.onclick=()=>{selectDay(day,true);requestAnimationFrame(()=>{const top=article.getBoundingClientRect().top+window.scrollY-sticky.offsetHeight-headerBottom()-16;window.scrollTo({top:Math.max(0,top,tabs.getBoundingClientRect().bottom+window.scrollY-headerBottom()+1),behavior:'instant'})})};stickyTabs.append(b)}
+ sticky.append(green,stickyTabs);document.body.append(sticky);
  function updateStickyLabel(){const i=lang()==='en'?1:0,names={'17':['Регистрация','Ceremony'],'18':['Белые ночи','White Nights'],'19':['Спокойный день','Relaxed day'],'20':['Торжество','Celebration']},longNames={'17':['Выездная регистрация','Wedding ceremony'],'18':names['18'],'19':names['19'],'20':names['20']};stickyDay.textContent=matchMedia('(max-width:700px)').matches?names[selected][i]:selected+t(' июня — ',' June — ')+longNames[selected][i]}
- const syncSticky=()=>{const mobile=matchMedia('(max-width:700px)').matches;const offset=mobile?(document.querySelector('.wedding-site-header')?.offsetHeight||64):68;const wasHidden=sticky.hidden;sticky.hidden=window.scrollY<=1||tabs.getBoundingClientRect().bottom>offset;if(sticky.hidden)closeStickyNav();else if(wasHidden)window.fitWeddingNavigation?.()};
+ const headerBottom=()=>matchMedia('(max-width:700px)').matches
+   ?(document.querySelector('.wedding-site-header')?.getBoundingClientRect().bottom||64):68;
+ const syncSticky=()=>{
+   const mobile=matchMedia('(max-width:700px)').matches,offset=headerBottom();
+   if(mobile&&sticky.style.getPropertyValue('--w-sticky-programme-top')!==offset+'px')sticky.style.setProperty('--w-sticky-programme-top',offset+'px');
+   const wasHidden=sticky.hidden,nextHidden=window.scrollY<=1||tabs.getBoundingClientRect().bottom>offset;
+   const focused=document.activeElement,day=focused?.dataset.day;
+   sticky.hidden=nextHidden;tabs.inert=mobile&&!nextHidden;
+   if(day&&mobile&&nextHidden&&!wasHidden&&stickyTabs.contains(focused))tabs.querySelector('[data-day="'+day+'"]')?.focus({preventScroll:true});
+   if(day&&mobile&&!nextHidden&&wasHidden&&tabs.contains(focused))stickyTabs.querySelector('[data-day="'+day+'"]')?.focus({preventScroll:true});
+   if(!nextHidden&&wasHidden)window.fitWeddingNavigation?.();
+ };
  stickyDay.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  window.addEventListener('scroll',syncSticky,{passive:true});window.addEventListener('resize',()=>{updateStickyLabel();syncSticky()},{passive:true});
  const displayNames={'17':['Регистрация брака','Marriage ceremony'],'18':['Белые ночи','White Nights'],'19':['Спокойный день вместе','A relaxed day together'],'20':['Торжество','Celebration']};
@@ -164,7 +171,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  for(const b of tabs.children){b.textContent=b.dataset.day+t(' июня',' June');b.setAttribute('aria-selected',String(b.dataset.day===selected));b.tabIndex=b.dataset.day===selected?0:-1}
  tabs.setAttribute('aria-label',t('Дни свадьбы','Wedding days'));article.setAttribute('aria-labelledby','programme-tab-'+selected);article.replaceChildren();
  const compactNames={'17':['Регистрация','Ceremony'],'18':['Белые ночи','White Nights'],'19':['Спокойный день','Relaxed day'],'20':['Торжество','Celebration']};
- stickyTitle.textContent=t('Программа','Schedule');updateStickyLabel();stickyMenu.setAttribute('aria-label',t('Открыть меню','Open menu'));stickyNav.setAttribute('aria-label',t('Навигация','Navigation'));stickyNav.replaceChildren();for(const [label,path,hash] of [[t('Главная','Home'),'./',''],[t('Программа','Schedule'),'program.html',''],[t('Ответить','RSVP'),'./','guest-rsvp'],[t('Гид (EN)','City guide'),'petersburg-guide.html','']]){const link=document.createElement('a');link.textContent=label;link.href=url(path,path==='program.html'?selected:null,hash);link.onclick=e=>{e.preventDefault();closeStickyNav();if(path==='program.html')window.scrollTo({top:0,behavior:'smooth'});else if(path==='petersburg-guide.html')location.href=url(path,null);else go(path,null,hash)};stickyNav.append(link)}stickyDay.setAttribute('aria-label',t('Вернуться к началу: ','Back to top: ')+stickyDay.textContent);stickyTabs.setAttribute('aria-label',t('Дни свадьбы','Wedding days'));for(const b of stickyTabs.children){b.textContent=b.dataset.day+t(' июня',' June');b.setAttribute('aria-pressed',String(b.dataset.day===selected))}requestAnimationFrame(()=>{syncSticky();window.fitWeddingNavigation?.()});
+ stickyTitle.textContent=t('Программа','Schedule');updateStickyLabel();stickyTabs.setAttribute('aria-label',t('Выбрать день','Choose a day'));stickyDay.setAttribute('aria-label',t('Вернуться к началу: ','Back to top: ')+stickyDay.textContent);stickyTabs.setAttribute('aria-label',t('Дни свадьбы','Wedding days'));for(const b of stickyTabs.children){b.textContent=b.dataset.day+t(' июня',' June');b.setAttribute('aria-pressed',String(b.dataset.day===selected))}requestAnimationFrame(()=>{syncSticky();window.fitWeddingNavigation?.()});
  const fallback=program.querySelector('[data-photo-slot="day-'+selected+'"]')?.getAttribute('src')||'assets/day-petersburg-reference.png';
  function openProgrammePhoto(source){
    let dlg=document.querySelector('dialog.pd-image-view');
@@ -283,79 +290,7 @@ html.programme-view .programme-sticky button:focus-visible{outline:2px solid #62
  window.addEventListener('click',e=>{const a=e.target.closest('.mvp-compact-nav-link,.guest-day-link,.programme-day-link,.hero-cta');if(!a)return;const text=a.textContent.trim(),isProgram=['Программа','Schedule'].includes(text)||a.matches('.guest-day-link,.programme-day-link');if(isProgram){e.preventDefault();e.stopImmediatePropagation();if(page&&['Программа','Schedule'].includes(text)){window.scrollTo({top:0,behavior:'smooth'});return;}go('program.html',a.matches('.guest-day-link,.programme-day-link')?'17':'20');return}if(page&&(['Главная','Home','Ответить','RSVP'].includes(text)||a.matches('.hero-cta'))){e.preventDefault();e.stopImmediatePropagation();go('./',null,a.matches('.hero-cta')||['Ответить','RSVP'].includes(text)?'guest-rsvp':'')}},true);
 })();
 
-;(()=>{
-  const hero=document.querySelector('.hero'),trigger=hero?.querySelector('button.menu'),nav=hero?.querySelector('nav'),links=[...document.querySelectorAll('.mvp-compact-nav-link,.mvp-guide-nav-link')];
-  if(!trigger||!nav||links.length!==4||!('showModal' in HTMLDialogElement.prototype))return;
-  const root=document.documentElement,mobile=matchMedia(root.classList.contains('programme-view')?'(min-width:0px)':'(max-width:700px)');
-  const style=document.createElement('style');
-  style.textContent=`
-@media(max-width:700px){
-  html.mvp-mobile-nav-ready .hero nav.nav{display:none!important}
-  html.mvp-mobile-nav-open,html.mvp-mobile-nav-open body{overflow:hidden!important;overscroll-behavior:none}
-}
-html.programme-view.mvp-mobile-nav-open,html.programme-view.mvp-mobile-nav-open body{overflow:hidden!important;overscroll-behavior:none}
-#mobile-wedding-menu:not([open]){display:none!important}
-#mobile-wedding-menu[open]{
-  position:fixed!important;inset:0 0 0 auto!important;display:flex!important;flex-direction:column!important;
-  width:min(80vw,420px)!important;max-width:100%!important;height:100%!important;height:100dvh!important;
-  max-height:none!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;
-  box-sizing:border-box!important;padding:0!important;background:#30442e!important;color:#faf4e5!important;
-  box-shadow:-12px 0 40px #17241640!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
-  text-align:left!important;
-}
-#mobile-wedding-menu::backdrop{background:rgba(22,31,20,.43)!important}
-#mobile-wedding-menu[open]{animation:mwm-slide-in .26s cubic-bezier(.22,.75,.22,1) both}
-@keyframes mwm-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
-@media(prefers-reduced-motion:reduce){#mobile-wedding-menu[open]{animation:none}}
-#mobile-wedding-menu *{box-sizing:border-box}
-#mobile-wedding-menu .mwm-inner{display:flex;flex-direction:column;flex:1;min-height:100%;width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));}
-#mobile-wedding-menu .mwm-top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
-#mobile-wedding-menu .mwm-languages{display:flex;gap:3px;align-items:center;border:1px solid #f8f1e580;border-radius:999px;padding:3px}
-#mobile-wedding-menu button{font-family:inherit;cursor:pointer;color:inherit}
-#mobile-wedding-menu .mwm-language{font:500 16px/1.2 system-ui,sans-serif!important;min-width:45px;min-height:44px;border:0;border-radius:999px;background:transparent;color:inherit;padding:8px}
-#mobile-wedding-menu .mwm-language[aria-pressed=true]{background:#faf4e5;color:#30442e}
-#mobile-wedding-menu .mwm-close{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;border:1px solid #faf4e580;background:transparent;color:inherit;font:400 30px/1 system-ui,sans-serif!important;padding:0}
-#mobile-wedding-menu .mwm-list{display:flex!important;flex-direction:column!important;justify-content:center;align-items:stretch!important;flex:1;gap:0!important;width:100%!important;padding:40px 0!important;margin:0!important;position:static!important;inset:auto!important;background:none!important;border:0!important;box-shadow:none!important}
-#mobile-wedding-menu .mwm-link{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left!important;padding:20px 0!important;min-height:64px;border:0;border-bottom:1px solid #faf4e540;border-radius:0;background:transparent;color:#faf4e5!important;font:400 clamp(25px,7vw,34px)/1.2 var(--serif,serif)!important;letter-spacing:-.01em!important;text-decoration:none}
-#mobile-wedding-menu .mwm-link[aria-current=page]{color:#e1e9c7!important}
-#mobile-wedding-menu .mwm-arrow{font:400 24px/1 system-ui,sans-serif;opacity:.7}
-#mobile-wedding-menu .mwm-footer{font-family:inherit!important;font-size:18px!important;font-weight:400!important;font-style:normal!important;line-height:1.45!important;letter-spacing:normal!important;color:#faf4e5cc;text-align:left;margin:0;padding:0}
-#mobile-wedding-menu button:focus-visible{outline:2px solid #faf4e5;outline-offset:3px}
-@media(max-height:480px){#mobile-wedding-menu .mwm-list{padding:20px 0!important}#mobile-wedding-menu .mwm-link{padding:12px 0!important;min-height:48px}}
-`;
-  document.head.append(style);
-  const dlg=document.createElement('dialog');dlg.id='mobile-wedding-menu';dlg.setAttribute('aria-modal','true');
-  dlg.innerHTML='<div class="mwm-inner"><div class="mwm-top"><div class="mwm-languages" role="group" aria-label="Язык / Language"><button class="mwm-language" type="button" lang="ru" data-menu-lang="ru">RU</button><button class="mwm-language" type="button" lang="en" data-menu-lang="en">EN</button></div><button class="mwm-close" type="button" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><nav class="mwm-list"></nav><p class="mwm-footer"></p></div>';
-  document.body.append(dlg);
-  const bodyCopy=document.querySelector('.welcome-text p');if(bodyCopy)dlg.style.fontFamily=getComputedStyle(bodyCopy).fontFamily;
-  const closeBtn=dlg.querySelector('.mwm-close'),list=dlg.querySelector('.mwm-list');
-  const proxies=links.map((original,i)=>{
-    const btn=document.createElement('button');btn.type='button';btn.className='mwm-link';
-    const text=document.createElement('span'),arrow=document.createElement('span');arrow.className='mwm-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='→';btn.append(text,arrow);
-    btn.addEventListener('click',()=>{closeMenu(false);original.click()});list.append(btn);return {btn,text,original,i};
-  });
-  function refresh(){
-    const en=root.lang==='en';
-    dlg.setAttribute('aria-label',en?'Navigation':'Навигация');list.setAttribute('aria-label',en?'Navigation':'Навигация');closeBtn.setAttribute('aria-label',en?'Close menu':'Закрыть меню');
-    trigger.setAttribute('aria-label',en?'Open menu':'Открыть меню');
-    for(const {btn,text,original} of proxies){text.textContent=original.textContent.trim();if(original.hasAttribute('aria-current'))btn.setAttribute('aria-current',original.getAttribute('aria-current'));else btn.removeAttribute('aria-current')}
-    for(const b of dlg.querySelectorAll('[data-menu-lang]'))b.setAttribute('aria-pressed',String(b.dataset.menuLang===root.lang));
-    dlg.querySelector('.mwm-footer').textContent=en?'17–20 June 2027 · Saint Petersburg':'17–20 июня 2027 · Санкт-Петербург';
-  }
-  function openMenu(){if(!mobile.matches||dlg.open)return;refresh();dlg.showModal();root.classList.add('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','true');closeBtn.focus({preventScroll:true})}
-  function closeMenu(restore=true){if(dlg.open)dlg.close();root.classList.remove('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','false');if(restore&&mobile.matches)trigger.focus({preventScroll:true})}
-  trigger.setAttribute('aria-controls',dlg.id);trigger.setAttribute('aria-expanded','false');
-  // Intercept the old mobile dropdown before its own event handler executes.
-  document.addEventListener('click',e=>{if(!mobile.matches||!trigger.contains(e.target))return;e.preventDefault();e.stopImmediatePropagation();openMenu()},true);
-  closeBtn.addEventListener('click',()=>closeMenu());
-  dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const b=dlg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeMenu()});
-  dlg.addEventListener('cancel',e=>{e.preventDefault();closeMenu()});
-  dlg.addEventListener('close',()=>{if(!dlg.open){root.classList.remove('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','false')}});
-  dlg.querySelectorAll('[data-menu-lang]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.mvp-language [data-lang="'+b.dataset.menuLang+'"]')?.click();refresh()}));
-  mobile.addEventListener('change',e=>{if(!e.matches)closeMenu(false)});
-  new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['lang']});
-  root.classList.add('mvp-mobile-nav-ready');refresh();
-})();
+
 
 
 /* Shared tactile feedback for the guest-facing mobile invitation.

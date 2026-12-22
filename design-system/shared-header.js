@@ -1,6 +1,84 @@
+function bindSharedMobileMenu(root,trigger,links,language,getLanguage){
+  const mobile=matchMedia('(max-width:700px)');
+  if(!links.length||!('showModal' in HTMLDialogElement.prototype)){
+    trigger.onclick=()=>trigger.setAttribute('aria-expanded',String(trigger.closest('header').classList.toggle('shared-menu-open')));
+    return ()=>{};
+  }
+  const style=document.createElement('style');
+  style.textContent=`
+@media(max-width:700px){
+  html.mvp-mobile-nav-open,html.mvp-mobile-nav-open body{overflow:hidden!important;overscroll-behavior:none}
+}
+#mobile-wedding-menu:not([open]){display:none!important}
+#mobile-wedding-menu[open]{
+  position:fixed!important;inset:0 0 0 auto!important;display:flex!important;flex-direction:column!important;
+  width:min(80vw,420px)!important;max-width:100%!important;height:100%!important;height:100dvh!important;
+  max-height:none!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;
+  box-sizing:border-box!important;padding:0!important;background:#30442e!important;color:#faf4e5!important;
+  box-shadow:-12px 0 40px #17241640!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+  text-align:left!important;
+}
+#mobile-wedding-menu::backdrop{background:rgba(22,31,20,.43)!important}
+#mobile-wedding-menu[open]{animation:mwm-slide-in .26s cubic-bezier(.22,.75,.22,1) both}
+@keyframes mwm-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){#mobile-wedding-menu[open]{animation:none}}
+#mobile-wedding-menu *{box-sizing:border-box}
+#mobile-wedding-menu .mwm-inner{display:flex;flex-direction:column;flex:1;min-height:100%;width:100%;padding:calc(18px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));}
+#mobile-wedding-menu .mwm-top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
+#mobile-wedding-menu .mwm-languages{display:flex;gap:3px;align-items:center;border:1px solid #f8f1e580;border-radius:999px;padding:3px}
+#mobile-wedding-menu button{font-family:inherit;cursor:pointer;color:inherit}
+#mobile-wedding-menu .mwm-language{font:500 16px/1.2 system-ui,sans-serif!important;min-width:45px;min-height:44px;border:0;border-radius:999px;background:transparent;color:inherit;padding:8px}
+#mobile-wedding-menu .mwm-language[aria-pressed=true]{background:#faf4e5;color:#30442e}
+#mobile-wedding-menu .mwm-close{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;border:1px solid #faf4e580;background:transparent;color:inherit;font:400 30px/1 system-ui,sans-serif!important;padding:0}
+#mobile-wedding-menu .mwm-list{display:flex!important;flex-direction:column!important;justify-content:center;align-items:stretch!important;flex:1;gap:0!important;width:100%!important;padding:40px 0!important;margin:0!important;position:static!important;inset:auto!important;background:none!important;border:0!important;box-shadow:none!important}
+#mobile-wedding-menu .mwm-link{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left!important;padding:20px 0!important;min-height:64px;border:0;border-bottom:1px solid #faf4e540;border-radius:0;background:transparent;color:#faf4e5!important;font:400 clamp(25px,7vw,34px)/1.2 var(--serif,serif)!important;letter-spacing:-.01em!important;text-decoration:none}
+#mobile-wedding-menu .mwm-link[aria-current=page]{color:#e1e9c7!important}
+#mobile-wedding-menu .mwm-arrow{font:400 24px/1 system-ui,sans-serif;opacity:.7}
+#mobile-wedding-menu .mwm-footer{font-family:inherit!important;font-size:18px!important;font-weight:400!important;font-style:normal!important;line-height:1.45!important;letter-spacing:normal!important;color:#faf4e5cc;text-align:left;margin:0;padding:0}
+#mobile-wedding-menu button:focus-visible{outline:2px solid #faf4e5;outline-offset:3px}
+@media(max-height:480px){#mobile-wedding-menu .mwm-list{padding:20px 0!important}#mobile-wedding-menu .mwm-link{padding:12px 0!important;min-height:48px}}
+`;
+  document.head.append(style);
+  const dlg=document.createElement('dialog');dlg.id='mobile-wedding-menu';dlg.setAttribute('aria-modal','true');
+  dlg.innerHTML='<div class="mwm-inner"><div class="mwm-top"><div class="mwm-languages" role="group" aria-label="Язык / Language"><button class="mwm-language" type="button" lang="ru" data-menu-lang="ru">RU</button><button class="mwm-language" type="button" lang="en" data-menu-lang="en">EN</button></div><button class="mwm-close" type="button" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><nav class="mwm-list"></nav><p class="mwm-footer"></p></div>';
+  document.body.append(dlg);
+  dlg.style.fontFamily='var(--w-type-body-font-family,serif)';
+  const closeBtn=dlg.querySelector('.mwm-close'),list=dlg.querySelector('.mwm-list');
+  const proxies=links.map((original,i)=>{
+    const btn=document.createElement('button');btn.type='button';btn.className='mwm-link';
+    const text=document.createElement('span'),arrow=document.createElement('span');arrow.className='mwm-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='→';btn.append(text,arrow);
+    btn.addEventListener('click',()=>{closeMenu(false);original.click()});list.append(btn);return {btn,text,original,i};
+  });
+  function refresh(){
+    const lang=getLanguage(),en=lang==='en';dlg.lang=lang;
+    dlg.setAttribute('aria-label',en?'Navigation':'Навигация');list.setAttribute('aria-label',en?'Navigation':'Навигация');closeBtn.setAttribute('aria-label',en?'Close menu':'Закрыть меню');
+    trigger.setAttribute('aria-label',en?'Open menu':'Открыть меню');
+    for(const {btn,text,original} of proxies){text.textContent=original.textContent.trim();if(original.hasAttribute('aria-current'))btn.setAttribute('aria-current',original.getAttribute('aria-current'));else btn.removeAttribute('aria-current')}
+    for(const b of dlg.querySelectorAll('[data-menu-lang]'))b.setAttribute('aria-pressed',String(b.dataset.menuLang===lang));
+    dlg.querySelector('.mwm-footer').textContent=en?'17–20 June 2027 · Saint Petersburg':'17–20 июня 2027 · Санкт-Петербург';
+  }
+  function openMenu(){if(!mobile.matches||dlg.open)return;refresh();dlg.showModal();root.classList.add('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','true');closeBtn.focus({preventScroll:true})}
+  function closeMenu(restore=true){if(dlg.open)dlg.close();root.classList.remove('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','false');if(restore&&mobile.matches)trigger.focus({preventScroll:true})}
+  trigger.setAttribute('aria-controls',dlg.id);trigger.setAttribute('aria-expanded','false');
+  // Intercept the old mobile dropdown before its own event handler executes.
+  document.addEventListener('click',e=>{if(!mobile.matches||!trigger.contains(e.target))return;e.preventDefault();e.stopImmediatePropagation();openMenu()},true);
+  closeBtn.addEventListener('click',()=>closeMenu());
+  dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const b=dlg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeMenu()});
+  dlg.addEventListener('cancel',e=>{e.preventDefault();closeMenu()});
+  dlg.addEventListener('close',()=>{if(!dlg.open){root.classList.remove('mvp-mobile-nav-open');trigger.setAttribute('aria-expanded','false')}});
+  dlg.querySelectorAll('[data-menu-lang]').forEach(b=>b.addEventListener('click',()=>{language.querySelector('[data-lang="'+b.dataset.menuLang+'"]')?.click();refresh()}));
+  mobile.addEventListener('change',e=>{if(!e.matches)closeMenu(false)});
+  new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['lang']});
+  root.classList.add('mvp-mobile-nav-ready');refresh();return refresh;
+}
 ;(()=>{
  const init=()=>{
  const root=document.documentElement,hero=document.querySelector('.hero');
+ const requested=new URLSearchParams(location.search).get('lang');
+ let headerLanguage=!hero&&['ru','en'].includes(requested)?requested:null;
+ const headerLang=()=>headerLanguage||(root.lang==='en'?'en':'ru');
+ let refreshMenu=()=>{};
+
 
  const style=document.createElement('style');
  style.textContent=`
@@ -12,8 +90,8 @@
  }
  html body .wedding-site-header{
    position:fixed!important;inset:0 0 auto!important;z-index:100!important;box-sizing:border-box;
-   height:var(--w-header-height);display:flex;align-items:center;justify-content:center;
-   padding-inline:var(--w-space-gutter,56px);isolation:isolate;
+   height:var(--w-header-height);display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;
+   padding-block:0;padding-inline:var(--w-space-gutter,56px);isolation:isolate;
  }
  html body .wedding-site-header nav.nav{
    position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;
@@ -89,7 +167,7 @@
    html.programme-view body .pd-sitebar{height:var(--w-header-height)}
  }
  `;
- style.textContent+="\n /* The programme uses the very same header DOM and layout as the homepage. */\n html body .wedding-site-header nav.nav a[aria-current=\"page\"]{background:#657c44!important;border-radius:999px}\n html.programme-view body .hero::before{display:none!important;content:none!important}\n @media(max-width:700px){\n   html.programme-view body:has(.programme-sticky:not([hidden])) .wedding-site-header{visibility:hidden!important;pointer-events:none!important}\n }\n";
+ style.textContent+="\n /* The programme uses the very same header DOM and layout as the homepage. */\n html body .wedding-site-header nav.nav a[aria-current=\"page\"]{background:#657c44!important;border-radius:999px}\n html.programme-view body .hero::before{display:none!important;content:none!important}\n";
  document.head.append(style);
 
  const existing=hero?.querySelector('nav.nav'),existingLanguage=hero?.querySelector('.mvp-language'),existingMenu=hero?.querySelector('button.menu');
@@ -97,14 +175,13 @@
  nav.className='nav';language.className='mvp-language';menu.className='menu';menu.type='button';
  const routes=[['index.html','Главная','Home'],['program.html','Программа','Schedule'],['index.html#guest-rsvp','Ответить','RSVP'],['petersburg-guide.html','Гид (EN)','City guide']];
  const current=location.pathname.split('/').pop()||'index.html';
- const urlFor=(file)=>{const u=new URL(file,location.href);const q=new URLSearchParams(location.search);q.delete('day');q.set('lang',root.lang==='en'?'en':'ru');u.search=q.toString();return u.href};
- if(!existing)routes.forEach(([file,ru,en],i)=>{const a=document.createElement('a');a.textContent=root.lang==='en'?en:ru;a.href=urlFor(file);if(i===0)a.id='back-home';if(i===1)a.id='back-program';if(current===file)a.setAttribute('aria-current','page');nav.append(a)});
- if(!existingLanguage){language.innerHTML='<button type="button" lang="ru" data-lang="ru">RU</button><button type="button" lang="en" data-lang="en">EN</button>';language.querySelectorAll('button').forEach(button=>{button.setAttribute('aria-pressed',String(button.lang===root.lang));button.onclick=()=>{const url=new URL(location.href);url.searchParams.set('lang',button.lang);location.href=url.href}})}
- if(!existingMenu){menu.setAttribute('aria-label','Menu');menu.setAttribute('aria-expanded','false');menu.onclick=()=>{menu.setAttribute('aria-expanded',String(header.classList.toggle('shared-menu-open')))}}
+ const urlFor=(file)=>{const u=new URL(file,location.href);const q=new URLSearchParams(location.search);q.delete('day');q.set('lang',headerLang());u.search=q.toString();return u.href};
+ if(!existing)routes.forEach(([file,ru,en],i)=>{const a=document.createElement('a');a.textContent=headerLang()==='en'?en:ru;a.href=urlFor(file);if(i===0)a.id='back-home';if(i===1)a.id='back-program';if(current===file)a.setAttribute('aria-current','page');nav.append(a)});
+ if(!existingLanguage){language.innerHTML='<button type="button" lang="ru" data-lang="ru">RU</button><button type="button" lang="en" data-lang="en">EN</button>';language.querySelectorAll('button').forEach(button=>{button.onclick=()=>{headerLanguage=button.lang;const url=new URL(location.href);url.searchParams.set('lang',headerLanguage);history.replaceState(null,'',url.href);localizeHeader()}})}
  if(!nav||!language||!menu)return;
  const header=document.createElement('header');header.className='wedding-site-header';
  const brand=document.createElement('a');brand.className='wedding-site-brand';brand.href=urlFor('index.html');const names=document.createTextNode('');const suffix=document.createElement('span');brand.append(names,suffix);
- const localizeHeader=()=>{const en=root.lang==='en';brand.href=urlFor('index.html');if(!existing)routes.forEach(([file,ru,eng],i)=>{nav.children[i].textContent=en?eng:ru;nav.children[i].href=urlFor(file)});names.nodeValue=en?'Nikita & Kristina ':'Никита и Кристина ';suffix.textContent=en?'Wedding':'Свадьба';brand.setAttribute('aria-label',names.nodeValue+suffix.textContent);nav.setAttribute('aria-label',en?'Navigation':'Навигация');language.setAttribute('aria-label',en?'Language':'Язык')};
+ const localizeHeader=()=>{const lang=headerLang(),en=lang==='en';header.lang=lang;root.dataset.wHeaderLang=lang;brand.href=urlFor('index.html');if(!existing)routes.forEach(([file,ru,eng],i)=>{nav.children[i].textContent=en?eng:ru;nav.children[i].href=urlFor(file)});names.nodeValue=en?'Nikita & Kristina ':'Никита и Кристина ';suffix.textContent=en?'Wedding':'Свадьба';brand.setAttribute('aria-label',names.nodeValue+suffix.textContent);nav.setAttribute('aria-label',en?'Navigation':'Навигация');language.setAttribute('aria-label',en?'Language':'Язык');if(!existingLanguage)language.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.lang===lang)));refreshMenu();window.dispatchEvent(new Event('wedding-header-language'))};
  document.body.prepend(header);header.append(brand,nav,language,menu);
  const syncHeader=()=>header.classList.toggle('is-scrolled',!hero||window.scrollY>16);
  window.addEventListener('scroll',syncHeader,{passive:true});window.addEventListener('pageshow',syncHeader);syncHeader();
@@ -112,7 +189,8 @@
  new MutationObserver(localizeHeader).observe(root,{attributes:true,attributeFilter:['lang']});
  const menuIcon='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7h18M3 12h18M9 17h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
  menu.innerHTML=menuIcon;
- const stickyMenu=document.querySelector('.pd-sticky-menu');if(stickyMenu)stickyMenu.innerHTML=menuIcon;
+ const sharedLinks=existing?[...nav.querySelectorAll('.mvp-compact-nav-link,.mvp-guide-nav-link')]:[...nav.querySelectorAll('a')];
+ refreshMenu=bindSharedMobileMenu(root,menu,sharedLinks,language,headerLang);
  const controls=document.createElement('style');controls.textContent=`
  /* Equal-size language segments and a matching, optically centered menu control. */
  html body .wedding-site-header .mvp-language,
@@ -136,28 +214,29 @@
  html body .wedding-site-header .mvp-language button[aria-pressed=true],
  html body #mobile-wedding-menu .mwm-languages button[aria-pressed=true]{background:#faf4e5!important;color:#30442e!important}
  @media(max-width:700px){
-   html body .wedding-site-header button.menu,
-   html body .programme-sticky button.pd-sticky-menu{
+   html body .wedding-site-header button.menu{
      box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:none!important;
      width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
      padding:0!important;border:1px solid #fff9ed80!important;border-radius:50%!important;
      background:transparent!important;color:inherit!important;box-shadow:none!important;
    }
-   html body .wedding-site-header button.menu::before,html body .wedding-site-header button.menu::after,
-   html body .programme-sticky button.pd-sticky-menu::before,html body .programme-sticky button.pd-sticky-menu::after{
+   html body .wedding-site-header button.menu::before,html body .wedding-site-header button.menu::after{
      content:none!important;display:none!important;
    }
-   html body .wedding-site-header button.menu svg,html body .programme-sticky button.pd-sticky-menu svg{
+   html body .wedding-site-header button.menu svg{
      display:block!important;width:24px!important;height:24px!important;margin:0!important;fill:none!important;
      transform:none!important;stroke:currentColor!important;
    }
-   html body .wedding-site-header button.menu svg path,html body .programme-sticky button.pd-sticky-menu svg path{
+   html body .wedding-site-header button.menu svg path{
      fill:none!important;stroke:currentColor!important;stroke-width:1.6!important;stroke-linecap:round!important;
    }
    html body .wedding-site-header .wedding-site-brand{overflow-wrap:normal;line-height:1.15!important}
  }
  `;document.head.append(controls);
+ // The complete header is ready in this same frame; don't leave it briefly
+ // untyped when the base page's initial typography pass ran before mounting.
+ window.refreshWeddingTypography?.();
  };
  if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
-;(()=>{const s=document.createElement('style');s.textContent='@media(max-width:700px){html body .wedding-site-header.shared-menu-open nav.nav{display:flex!important;position:absolute!important;inset:100% 0 auto!important;flex-direction:column!important;background:var(--w-header-surface)!important;padding:var(--w-space-gutter)!important;pointer-events:auto!important}} html[data-w-page-kind=standard] body{padding-top:68px}';document.head.append(s)})();
+;(()=>{const s=document.createElement('style');s.textContent='@media(max-width:700px){html body .wedding-site-header.shared-menu-open nav.nav{display:flex!important;position:absolute!important;inset:100% 0 auto!important;flex-direction:column!important;background:var(--w-header-surface)!important;padding:var(--w-space-gutter)!important;pointer-events:auto!important}} html[data-w-page-kind=standard] body{padding-top:var(--w-header-height,68px)}';document.head.append(s)})();

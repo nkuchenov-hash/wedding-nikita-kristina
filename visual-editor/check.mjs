@@ -245,7 +245,7 @@ try {
  assert.equal((await read('desktop',query)).role,'h1');
  console.log('HEADING_ROLE_ASSIGNMENT_OK');
  // Physical pointer input catches the whole-card overlay; element.click() would bypass it.
- const hit=async(d,q,kind)=>{
+ const hit=async(d,q,kind,selection=q)=>{
    await p.waitForFunction(({d,q})=>{const f=document.getElementById(d),doc=f.contentDocument;return doc?.querySelector(q)&&doc.documentElement.dataset.visualEditorReady==='true'&&!doc.documentElement.classList.contains('wedding-boot')},{timeout:45000},{d,q});
    const point=await p.evaluate(async({d,q})=>{
      const f=document.getElementById(d),doc=f.contentDocument,w=doc.defaultView,e=doc.querySelector(q);
@@ -264,10 +264,10 @@ try {
    },{d,q});
    assert.ok(!point.error,JSON.stringify({d,q,point}));
    await p.mouse.click(point.x,point.y);
-   const result=await p.evaluate(({d,q})=>{
-     const doc=document.getElementById(d).contentDocument,e=doc.querySelector(q);
+   const result=await p.evaluate(({d,selection})=>{
+     const doc=document.getElementById(d).contentDocument,e=doc.querySelector(selection);
      return {selection:doc.querySelector('[data-editor-selected]')===e,title:document.querySelector('#selection h2')?.textContent};
-   },{d,q});
+   },{d,selection});
    assert.ok(result.selection,JSON.stringify({d,q,point,result}));
    assert.match(result.title,kind);
  };
@@ -349,8 +349,31 @@ try {
  await p.$eval(copyField,f=>{f.value='Никита и';f.dispatchEvent(new Event('input',{bubbles:true}))});
  assert.equal(await p.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.hero-text h1').querySelectorAll('span,br').length),heroStructure);
  await p.evaluate(()=>{window.open=u=>{window.__saveTarget=u;return null}});
+ // The reported homepage headline must work from its text children, outer paragraph or wrapper.
+ const headline='.welcome-event',shownDate=headline+' .welcome-date',shownTitle=headline+' .welcome-day-title';
+ for(const [d,q,useActualPointer] of [['desktop',headline,false],['mobile',shownDate,true],['desktop',shownTitle,true],['mobile','.welcome-main-day',false]]){
+   if(useActualPointer)await hit(d,q,/H4/,headline);else await click(d,q);
+   assert.deepEqual(await p.$$eval('#fields .selected-copy-editor label>span',nodes=>nodes.map(x=>x.textContent)),['Дата в тексте','Название дня']);
+   assert.ok(await p.$('#inspector-date-time-variant'),'text and date-style controls remain separate and available');
+ }
+ const exactMarkup=async()=>p.evaluate(()=>['desktop','mobile'].map(id=>{
+   const doc=document.getElementById(id).contentDocument,e=doc.querySelector('.welcome-event');
+   return {tags:[...e.children].map(c=>c.tagName),date:e.querySelector('time')?.getAttribute('datetime'),style:e.querySelector('time')?.getAttribute('data-w-date-time-choice')};
+ }));
+ const structural=await exactMarkup(),dateOriginal=await getCopy('mobile',shownDate),titleOriginal=await getCopy('desktop',shownTitle);
+ const editFragment=(i,value)=>p.$eval('textarea[data-copy-field="'+i+'"]',(e,value)=>{e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}))},value);
+ await editFragment(0,'Суббота, 20 июня —');await editFragment(1,'главный день для нас');
+ for(const d of ['desktop','mobile']){
+   assert.equal((await getCopy(d,shownDate)).text.trim(),'Суббота, 20 июня —');
+   assert.equal((await getCopy(d,shownTitle)).text.trim(),'главный день для нас');
+ }
+ assert.deepEqual(await exactMarkup(),structural);
  const contentRequest=await saveRequest();
  assert.equal(contentRequest.textContent[original.key].value.trim(),typedCopy);
+ assert.equal(contentRequest.textContent[dateOriginal.key].value.trim(),'Суббота, 20 июня —');
+ assert.equal(contentRequest.textContent[titleOriginal.key].value.trim(),'главный день для нас');
+ assert.equal(Object.keys(contentRequest.dateTimeVariants).length,0);
+ console.log('WELCOME_MAIN_DAY_DATE_AND_TITLE_EDIT_WITH_MOBILE_POINTER_AND_SAFE_PAYLOAD_OK');
  await p.reload({waitUntil:'domcontentloaded'});await ready(sample);
  assert.equal((await getCopy('desktop',sample)).text.trim(),typedCopy);
  await click('desktop',sample);
