@@ -191,8 +191,8 @@ try{
   console.log('DATE_TYPOGRAPHY_ACTUAL_CLOCK_TIMELINE_AND_FACT_KEEP_APPEARANCE_AND_COPY_OK',JSON.stringify({before,current}));
   await p.click('#inspector-open-date-types');
   await p.waitForSelector('#date-time-typography #style-date-small .catalog-fields',{visible:true});
-  assert.deepEqual(await p.$eval('#date-time-typography .type-card h3',rows=>rows.map(e=>e.textContent.split(' · ')[0])),['Крупный','Средний','Мелкий']);
-  assert.deepEqual(await p.$eval('#style-date-small [data-property]',inputs=>inputs.map(e=>e.dataset.property)),['font-family','font-size','font-weight','font-style','line-height','letter-spacing']);
+  assert.deepEqual(await p.$$eval('#date-time-typography .type-card h3',rows=>rows.map(e=>e.textContent.split(' · ')[0])),['Крупный','Средний','Мелкий']);
+  assert.deepEqual(await p.$$eval('#style-date-small [data-property]',inputs=>inputs.map(e=>e.dataset.property)),['font-family','font-size','font-weight','font-style','line-height','letter-spacing']);
   await p.waitForSelector('#date-time-variants [data-date-time-variant=spot]',{visible:true});
   assert.deepEqual(await p.$$eval('#date-time-variants [data-date-time-variant] h3',labels=>labels.map(e=>e.textContent)),['Обычный','Пятно']);
   console.log('DATE_TIME_EDITOR_CATALOG_OK');
