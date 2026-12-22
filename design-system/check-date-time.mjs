@@ -96,6 +96,26 @@ try{
         await inspect(p,selectors+'[aria-selected=true]','spot');
         await inspect(p,selectors+'[aria-selected=false]','plain',null,3);
         await inspect(p,'.programme-description .pd-date','spot');
+        if(width===320&&day==='17'){
+          // Apply the largest date type to all four controls on an actual page.
+          await p.evaluate(()=>window.previewWeddingDateTypes({'programme.selected-day':'date-large'}));
+          await p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+          const bounds=selector=>p.$$eval(selector,buttons=>buttons.map((e,i)=>{
+            const r=e.getBoundingClientRect(),next=buttons[i+1]?.getBoundingClientRect();
+            const rr=new Range();rr.selectNodeContents(e);
+            const glyphs=[...rr.getClientRects()].map(g=>g.toJSON()),style=getComputedStyle(e);
+            return {text:e.textContent,type:e.dataset.wDateType,rect:r.toJSON(),glyphs,size:style.fontSize,leading:style.lineHeight,
+              fits:e.dataset.wDateType==='date-large'&&r.height>=43.9&&(!next||r.right<=next.left+.5)&&r.right<=innerWidth+.5&&
+              glyphs.length>0&&glyphs.every(g=>g.left>=r.left+.5&&g.right<=r.right-.5&&g.top>=r.top-1&&g.bottom<=r.bottom+1)};
+          }));
+          const cover=await bounds('.hero .programme-tabs button');
+          assert.ok(cover.length===4&&cover.every(t=>t.fits),'largest cover tabs at 320px: '+JSON.stringify(cover));
+          await p.evaluate(()=>scrollTo({top:document.querySelector('.hero').getBoundingClientRect().bottom+scrollY+180,behavior:'instant'}));
+          await p.waitForSelector('.pd-sticky-tabs button[aria-pressed=true]',{visible:true});
+          const sticky=await bounds('.pd-sticky-tabs button');
+          assert.ok(sticky.length===4&&sticky.every(t=>t.fits),'largest sticky tabs at 320px: '+JSON.stringify(sticky));
+          await p.evaluate(()=>{window.previewWeddingDateTypes(null);scrollTo({top:0,behavior:'instant'})});
+        }
         if(day==='17'||day==='20'){
           const clocks=await inspect(p,'.pd-fact-clock','spot');
           assert.match(clocks[0],day==='17'?/^14:00$/:/^16:00–23:00$/);
@@ -136,7 +156,43 @@ try{
     const active=d?.querySelector('.programme-tabs [aria-selected=true]');
     return date&&clock&&active?.dataset.day==='17'&&[date,clock,active].every(e=>{const role=w.weddingDateTimeScope?.(e);return role&&w.getComputedStyle(e).getPropertyValue('--w-date-time-variant').trim()===(choices[role.id]||role.defaultVariant)});
   }),{},deployedChoices);
-  await p.click('#mode-system');
+  const typeMetrics=()=>p.evaluate(()=>['desktop','mobile'].map(id=>{
+    const f=document.getElementById(id),d=f.contentDocument,w=f.contentWindow;
+    const read=n=>{const c=w.getComputedStyle(n);return {size:parseFloat(c.fontSize),line:parseFloat(c.lineHeight),role:n.dataset.wType,dateRole:n.dataset.wDateType||null,
+      family:c.fontFamily,weight:c.fontWeight,style:c.fontStyle,letter:c.letterSpacing,appearance:c.getPropertyValue('--w-date-time-variant').trim(),paint:c.backgroundColor,text:n.textContent.trim()}};
+    const tile=d.querySelector('.pd-steps li'),clock=tile.querySelector('time[data-date-time-kind=clock]');
+    const tokens=w.getComputedStyle(d.documentElement);
+    const expected=Object.fromEntries(['font-size','line-height','font-family','font-weight','font-style'].map(k=>[k,tokens.getPropertyValue('--w-type-date-small-'+k).trim()]));
+    return {fact:read(d.querySelector('.pd-fact-clock')),clock:read(clock),date:read(d.querySelector('.pd-date')),expected,row:tile.getBoundingClientRect().height};
+  }));
+  const before=await typeMetrics();
+  await p.evaluate(()=>document.getElementById('mobile').contentDocument.querySelector('.pd-steps time[data-date-time-kind=clock]').click());
+  await p.waitForSelector('[data-date-time-role="programme.clock"] #inspector-date-type',{visible:true});
+  assert.deepEqual(await p.$eval('#inspector-date-type',e=>[...e.options].map(n=>n.value)),['','date-large','date-medium','date-small']);
+  await p.select('#inspector-date-type','date-small');
+  const current=await typeMetrics();
+  for(const [i,result] of current.entries()){
+    const type=result.expected,size=parseFloat(type['font-size']);
+    assert.deepEqual(result.date,before[i].date,'Changing clock typography cannot change the date above the heading');
+    for(const target of ['fact','clock']){
+      assert.equal(result[target].dateRole,'date-small');
+      assert.equal(result[target].role,before[i][target].role);
+      assert.equal(result[target].text,before[i][target].text);
+      assert.equal(result[target].appearance,before[i][target].appearance);
+      assert.equal(result[target].paint,before[i][target].paint);
+      assert.equal(result[target].size,size);
+      assert.equal(result[target].family.replace(/['"\s]/g,''),type['font-family'].replace(/['"\s]/g,''));
+      assert.equal(result[target].weight,type['font-weight']);
+      assert.equal(result[target].style,type['font-style']);
+      assert.ok(Math.abs(result[target].line-size*parseFloat(type['line-height']))<.15);
+    }
+    if(!canonical)assert.ok(result.row<=before[i].row+1,'small shared typography must not enlarge the factory schedule row');
+  }
+  console.log('DATE_TYPOGRAPHY_ACTUAL_CLOCK_TIMELINE_AND_FACT_KEEP_APPEARANCE_AND_COPY_OK',JSON.stringify({before,current}));
+  await p.click('#inspector-open-date-types');
+  await p.waitForSelector('#date-time-typography #style-date-small .catalog-fields',{visible:true});
+  assert.deepEqual(await p.$eval('#date-time-typography .type-card h3',rows=>rows.map(e=>e.textContent.split(' · ')[0])),['Крупный','Средний','Мелкий']);
+  assert.deepEqual(await p.$eval('#style-date-small [data-property]',inputs=>inputs.map(e=>e.dataset.property)),['font-family','font-size','font-weight','font-style','line-height','letter-spacing']);
   await p.waitForSelector('#date-time-variants [data-date-time-variant=spot]',{visible:true});
   assert.deepEqual(await p.$$eval('#date-time-variants [data-date-time-variant] h3',labels=>labels.map(e=>e.textContent)),['Обычный','Пятно']);
   console.log('DATE_TIME_EDITOR_CATALOG_OK');

@@ -8,6 +8,9 @@ out.mkdir(parents=True,exist_ok=True)
 roles=manifest['typography']
 ids=[r['id'] for r in roles]
 assert ids==['h0','h1','h2','h3','h4','body','caption','button','label']
+date_typography=manifest['dateTime']['typography']
+date_type_ids=[r['id'] for r in date_typography]
+assert date_type_ids==['date-large','date-medium','date-small']
 keys=['font-family','font-size','font-weight','font-style','line-height','letter-spacing']
 bindings=[]
 component_typography={}
@@ -52,9 +55,9 @@ def values(role,device):
     assert set(result)==set(keys),role['id']
     return result
 def tokens(device):
-    return ':root{\n'+''.join('  --w-type-'+r['id']+'-'+k+':'+values(r,device)[k]+';\n' for r in roles for k in keys if device=='desktop' or k in ('font-size','line-height'))+'}\n'
+    return ':root{\n'+''.join('  --w-type-'+r['id']+'-'+k+':'+values(r,device)[k]+';\n' for r in roles+date_typography for k in keys if device=='desktop' or k in ('font-size','line-height'))+'}\n'
 # All roles use the same six properties. Components supply only role bindings.
-css='/* Generated from design-system/components.json. Do not edit. */\n@layer weddingVisualDraft,weddingLiveDesign,weddingElementSpacing,weddingDateTime,weddingGlobalTypography,weddingGlobalSpacing;\n'
+css='/* Generated from design-system/components.json. Do not edit. */\n@layer weddingVisualDraft,weddingLiveDesign,weddingElementSpacing,weddingDateTimeType,weddingDateTime,weddingGlobalTypography,weddingGlobalSpacing;\n'
 visual=manifest['visualTokens']
 assert all(isinstance(v,str) and not any(ch in v for ch in ';{}\n') for v in visual.values())
 css+=':root{'+''.join('--w-ui-'+k+':'+v+';' for k,v in visual.items())+'}\n'
@@ -120,6 +123,15 @@ for mark in date_time['bindings']:
     css+=selector+'{'+base+'}\n'
 css+='}\n'
 css+=tokens('desktop')+'@media(max-width:700px){\n'+tokens('mobile')+'}\n'
+css+='@layer weddingDateTimeType{\n'
+for date_type in date_type_ids:
+    selector='[data-w-date-type="'+date_type+'"]'
+    css+=selector+'{'+''.join(k+':var(--w-type-'+date_type+'-'+k+')!important;' for k in keys)+'}\n'
+    css+=':is(.programme-tabs,.pd-sticky-tabs) button'+selector+'{font-size:max(var(--w-type-nav),var(--w-type-'+date_type+'-font-size))!important;}\n'
+    # A narrow four-way navigation row has a smaller usable text width than
+    # a free-standing date, even though it uses the same chosen font face.
+    css+='@media(max-width:700px){:is(.programme-tabs,.pd-sticky-tabs) button'+selector+'{font-size:max(var(--w-type-nav),min(var(--w-type-'+date_type+'-font-size),var(--w-ui-date-time-tab-size-fit)))!important;white-space:normal!important;overflow-wrap:anywhere;}}\n'
+css+='}\n'
 css+='@layer weddingGlobalTypography{\n'
 for r in roles:
     rid=r['id']
@@ -191,6 +203,7 @@ css+='@media(max-width:700px){html.programme-view body :is(.hero .programme-tabs
 css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
+js+='const dateTypeIds='+json.dumps(date_type_ids,separators=(',',':'))+';\n'
 js+='const dateTimeMarks='+json.dumps([{'id':m['id'],'label':m['label'],'variant':m['variant'],'selectors':m.get('choiceSelectors',m['selectors'])} for m in date_time['bindings'] if m.get('editable') is True],ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const componentTypography='+json.dumps(component_typography,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
@@ -211,6 +224,8 @@ js+=r"""
 const excluded='svg,script,style,iframe,canvas,template,.material-symbols-rounded,.material-symbols-outlined,.material-icons,.pd-transport-icon,.pd-fact-icon,[aria-hidden="true"]';
 const dateTimePainted=new Set();
 let liveDateTime=Object.create(null),previewDateTime=null;
+const dateTypePainted=new Set();
+let liveDateTypes=Object.create(null),previewDateTypes=null;
 function dateTimeScope(e){
  if(!e?.closest||e.closest(excluded))return null;
  const matches=dateTimeMarks.map(role=>[role,e.closest(role.selectors.join(','))]).filter(([,owner])=>owner);
@@ -220,6 +235,25 @@ function dateTimeScope(e){
  if(!match)return null;
  const [role]=match;return {id:role.id,label:role.label,defaultVariant:role.variant};
 }
+function refreshDateType(){
+ const choices=previewDateTypes??liveDateTypes,next=new Set();let dateNavChanged=false;
+ for(const role of dateTimeMarks){
+  const value=choices[role.id];
+  if(!dateTypeIds.includes(value))continue;
+  for(const owner of document.querySelectorAll(role.selectors.join(','))){
+   if(owner.closest(excluded)||dateTimeScope(owner)?.id!==role.id)continue;
+   for(const node of [owner,...owner.querySelectorAll('span,time,strong,small,em,b,i,sup,sub')]){
+    if(node.closest(excluded)||dateTimeScope(node)?.id!==role.id)continue;
+    if(node.dataset.wDateType!==value){node.dataset.wDateType=value;if(node.matches('.programme-tabs button,.pd-sticky-tabs button'))dateNavChanged=true}
+    next.add(node);
+   }
+  }
+ }
+ for(const node of dateTypePainted)if(!next.has(node)){delete node.dataset.wDateType;dateTypePainted.delete(node);if(node.matches('.programme-tabs button,.pd-sticky-tabs button'))dateNavChanged=true}
+ for(const node of next)dateTypePainted.add(node);
+ if(dateNavChanged)window.fitWeddingNavigation?.();
+}
+window.previewWeddingDateTypes=choices=>{previewDateTypes=choices??null;if(document.body)refreshDateType()};
 function refreshDateTime(){
  const choices=previewDateTime??liveDateTime;
  const next=new Set();
@@ -429,6 +463,7 @@ function refresh(){
  if(!document.body)return;
  refreshCopy();
  refreshDateTime();
+ refreshDateType();
  document.body.querySelectorAll('*').forEach(assign);
  refreshSpacing();
  document.documentElement.dataset.wTypographyReady='true';
@@ -447,7 +482,7 @@ async function syncLiveDesign(){
   const response=await fetch(new URL('design-state.php',location.href),{cache:'no-store',credentials:'omit'});
   if(!response.ok)return;
   const {state}=await response.json();if(!state||!Number.isInteger(state.revision)||state.revision===liveRevision)return;
-  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveComponentHeadings=state.componentHeadingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};liveDateTime=state.dateTimeVariants||{};
+  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveComponentHeadings=state.componentHeadingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};liveDateTime=state.dateTimeVariants||{};liveDateTypes=state.dateTimeTypographyRoles||{};
   let style=document.getElementById('wedding-live-design');
   if(!style){style=document.createElement('style');style.id='wedding-live-design';document.head.append(style)}
   style.textContent=state.css||'';refresh();
