@@ -169,10 +169,22 @@ try {
     });
     const headings=[...document.querySelectorAll('[data-w-heading-key]')];
     const roleKeys=headings.map(e=>e.dataset.wHeadingKey);
-    const liveHeadings=liveState?.headingRoles||{};
+    const liveHeadings=liveState?.headingRoles||{},liveSlots=liveState?.componentHeadingRoles||{};
+    const roleOverride=v=>v!=='h0'&&roles.includes(v)?v:null;
     const savedHeading=key=>Object.hasOwn(liveHeadings,key)?liveHeadings[key]:headingRoles[key];
-    const headingErrors=headings.filter(e=>e.dataset.wType!==(savedHeading(e.dataset.wHeadingKey)||e.dataset.wHeadingDefault)).map(e=>e.dataset.wHeadingKey);
-    const dates=[...document.querySelectorAll('.day-copy h3')].filter(e=>visible(e)&&!savedHeading(e.dataset.wHeadingKey)).map(e=>({role:e.dataset.wType,font:getComputedStyle(e).fontFamily}));
+    // The scope resolver identifies the registered slot; the audit reads the
+    // authoritative public choices independently from the DOM's applied role.
+    const expectedHeading=(e,elementDefault=e.dataset.wHeadingDefault)=>{
+      const scope=window.weddingComponentTypographyScope?.(e);
+      const slotKey=scope&&[scope.id,scope.legacyId].find(id=>id&&Object.hasOwn(liveSlots,id));
+      if(slotKey)return roleOverride(liveSlots[slotKey])||scope.defaultRole;
+      return roleOverride(savedHeading(e.dataset.wHeadingKey))||elementDefault;
+    };
+    const headingErrors=headings.flatMap(e=>{
+      const expected=expectedHeading(e),actual=e.dataset.wType;
+      return actual===expected?[]:[{key:e.dataset.wHeadingKey,expected,actual}];
+    });
+    const dates=[...document.querySelectorAll('.day-copy h3')].filter(visible).map(e=>({role:e.dataset.wType,expected:expectedHeading(e,'h4'),font:getComputedStyle(e).fontFamily}));
     return {sections:sections.length,spacingChecked:beforeValues.length,sectionProbe,probedToken,spacingErrors,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
    },{roles:manifest.typography.map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{},liveState});
    console.log('CANONICAL_PAGE',width,r.file,r.query,JSON.stringify(report));
@@ -185,7 +197,7 @@ try {
    assert.deepEqual(report.unbound,[],JSON.stringify(report));
    assert.deepEqual(report.headingErrors,[],JSON.stringify(report));
    assert.equal(report.duplicateHeadingKeys,0,JSON.stringify(report));
-   assert.ok(report.dates.every(x=>x.role==='h4'),JSON.stringify(report.dates));
+   assert.ok(report.dates.every(x=>x.role===x.expected),JSON.stringify(report.dates));
    if(r.file===fixture){
     assert.deepEqual(report.samples,[
       ['card','rgb(255, 253, 247)','26px 26px 18px',null],

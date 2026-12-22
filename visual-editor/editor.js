@@ -148,7 +148,9 @@ function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingDate
 function applyAll(){for(const d of devs)try{apply(frame(d).contentDocument,d)}catch{}saveDraft()}
 function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0)}
 function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),out={};for(const p of ['font-family','font-size','font-weight','font-style','line-height','letter-spacing','color','text-align','background-color','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom','gap','width','max-width','height','opacity','border-color','border-width','border-style'])out[p]=c.getPropertyValue(p);return out}
-const cardSelector='.day-shell,.guide-card,.pd-activity,.pd-transport-card,.pd-fact,.pd-item,[data-ui="card"]';
+const repeatedItems=registry.components.filter(c=>c.editorWrapper||c.editorKind==='repeat-item');
+const repeatedSelector=c=>c.editorWrapper||c.selectors[0];
+const cardSelector=['.day-shell,.guide-card,.pd-activity,.pd-transport-card,.pd-fact,.pd-item,[data-ui="card"]',...repeatedItems.map(repeatedSelector)].join(',');
 const cardFor=e=>e.closest('.day-shell')||e.closest(cardSelector);
 const ownText=e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim());
 const containerStyles=styles.filter(s=>s.container);
@@ -177,7 +179,7 @@ function selectionFor(e,kind,extra={}){return {el:e,kind,address:domAddress(e),.
 function blockSelection(e,photo=false){
  return selectionFor(e,'container',{style:containerStyle(e),label:photo||e.matches(photoBlocks)?'Блок изображения':'Контейнер'});
 }
-function cardSelection(e){return selectionFor(e,'card',{style:containerStyle(e)||containerStyle(e.querySelector(':scope > .day')||e)})}
+function cardSelection(e){const family=repeatedItems.find(c=>e.matches(repeatedSelector(c)));return selectionFor(e,'card',{style:containerStyle(e)||containerStyle(e.querySelector(':scope > .day')||e),label:family?.label})}
 function imageLabel(e){
  if(e.matches('img')){
    const alt=e.getAttribute('alt')?.trim();if(alt)return alt;
@@ -288,6 +290,7 @@ function renderGap(host,fields){
 function identify(el){
  if(!el?.closest)return null;
  const card=cardFor(el);
+ if(card===el&&repeatedItems.some(c=>el.matches(repeatedSelector(c))))return cardSelection(card);
  const image=el.closest('img');
  if(image)return selectionFor(image,'image');
  if(card&&el.closest('.day-card-hit'))return cardSelection(card);
@@ -574,7 +577,7 @@ function renderSelection(){const host=$('selection'),fields=$('fields');fields.r
 if(selected.kind==='gap'){renderGap(host,fields);return;}
 const picked=matchTarget()||selected.el;if(!picked.isConnected||!picked.ownerDocument.defaultView){selected=null;return renderSelection()}
 const s=selected.style,e=picked,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
-const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
+const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?(selected.label||'Карточка'):selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
 const label=media||selected.kind==='card'||selected.kind==='container'?kindLabel:role?role.label+' · '+role.name:(s?.label||kindLabel);
 const imageCaption=media?imageLabel(e):null;
 const slot=selected.kind==='text'?e.ownerDocument.defaultView.weddingComponentTypographyScope?.(e):null;
@@ -592,7 +595,7 @@ if(layoutNode&&(media||selected.kind==='container'||selected.kind==='card')){
 }
 const enclosingCard=cardFor(e);
 if(enclosingCard&&selected.kind!=='card'){
- const button=document.createElement('button');button.type='button';button.id='inspector-select-card';button.textContent='Выбрать карточку';button.onclick=()=>pick(cardSelection(enclosingCard),target);fields.append(button);
+ const button=document.createElement('button');button.type='button';button.id='inspector-select-card';const family=repeatedItems.find(c=>enclosingCard.matches(repeatedSelector(c)));button.textContent=family?'Выбрать '+family.label.toLowerCase():'Выбрать карточку';button.onclick=()=>pick(cardSelection(enclosingCard),target);fields.append(button);
 }
 if(media){
  const css=e.ownerDocument.defaultView.getComputedStyle(e),box=document.createElement('fieldset');
@@ -657,7 +660,8 @@ if(selected.kind==='text'){
 if(slot){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent='Стиль текста компонента';select.id='heading-role-select';
- const stated=Object.hasOwn(componentHeadingDraft,slot.id)?componentHeadingDraft[slot.id]:savedComponentHeadings[slot.id];
+ const statedKey=[slot.id,slot.legacyId].find(id=>id&&(Object.hasOwn(componentHeadingDraft,id)||Object.hasOwn(savedComponentHeadings,id)));
+ const stated=statedKey?(Object.hasOwn(componentHeadingDraft,statedKey)?componentHeadingDraft[statedKey]:savedComponentHeadings[statedKey]):undefined;
  const def=roleById[slot.defaultRole];
  select.add(new Option('Система · '+def.label+' · '+def.name,''));
  for(const t of roles.filter(t=>t.id!=='h0'))select.add(new Option(t.label+' · '+t.name,t.id));

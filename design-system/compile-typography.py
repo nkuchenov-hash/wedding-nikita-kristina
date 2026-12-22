@@ -11,14 +11,17 @@ assert ids==['h0','h1','h2','h3','h4','body','caption','button','label']
 keys=['font-family','font-size','font-weight','font-style','line-height','letter-spacing']
 bindings=[]
 component_typography={}
+legacy_style={}
 for component in manifest['components']:
     for style in component['styles']:
         assert style['typography'] in ids,style['id']
         bindings.append([style['id'],style['typography'],style['selectors']])
+        if 'legacyStyle' in style:legacy_style[style['id']]=style['legacyStyle']
         if 'sharedTypography' in style:
             slot=style['sharedTypography']
             assert style['typography']!='h0' and set(slot)=={'component','label'} and all(isinstance(v,str) and v for v in slot.values()),style['id']
             component_typography[style['id']]={**slot,'defaultRole':style['typography']}
+assert all(fallback_id in {binding[0] for binding in bindings} and new_id!=fallback_id for new_id,fallback_id in legacy_style.items())
 # Scope selectors are defined by the site registry, never by a saved edit.
 scope_config=manifest['spacingScopes']
 def component_scope(id,label,selectors):
@@ -42,6 +45,7 @@ for group in ('named','layouts','text'):
     spacing_scopes.extend(scope_config[group])
 spacing_scopes=[valid_scope(s) for s in spacing_scopes]
 assert len({s['id'] for s in spacing_scopes})==len(spacing_scopes),'Duplicate spacing scope'
+assert all(c['wrapperScope'] in {s['id'] for s in spacing_scopes} for c in manifest['components'] if c.get('editorWrapper')),'Editor wrapper requires a shared spacing scope'
 def values(role,device):
     assert all(set(role[d]) <= {'font-size','line-height'} for d in ('desktop','mobile')),role['id']
     result={**role['properties'],**role[device]}
@@ -190,6 +194,7 @@ js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=
 js+='const dateTimeMarks='+json.dumps([{'id':m['id'],'label':m['label'],'variant':m['variant'],'selectors':m.get('choiceSelectors',m['selectors'])} for m in date_time['bindings'] if m.get('editable') is True],ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const componentTypography='+json.dumps(component_typography,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
+js+='const legacyComponentStyle='+json.dumps(legacy_style,separators=(',',':'))+';\n'
 js+='const spacingScopes='+json.dumps(spacing_scopes,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const spacingProps='+json.dumps(spacing_properties,separators=(',',':'))+';\n'
 heading_roles=manifest.get('headingRoles',{})
@@ -254,7 +259,7 @@ function componentTypographyScope(e){
    const binding=explicit(owner);
    if(binding){
      const id=binding[0],slot=componentTypography[id];
-     return slot?{id,...slot,owner}:null;
+     return slot?{id,...slot,owner,legacyId:legacyComponentStyle[id]}:null;
    }
    if(!owner.matches('span,strong,em,b,i,u,s,sup,sub,a,time'))return null;
  }
@@ -293,13 +298,16 @@ function refreshSpacing(){
  }
  let candidates=[];
  if(legacy.size)candidates=document.body.querySelectorAll('*');
- else if(shared.size)candidates=document.body.querySelectorAll([...shared].flatMap(([id])=>spacingScopeById.get(id).selectors).join(','));
+ else if(shared.size)candidates=document.body.querySelectorAll([...new Set([...shared].flatMap(([id])=>[...spacingScopeById.get(id).selectors,...Object.entries(legacyComponentStyle).filter(([,old])=>'component.'+old===id).flatMap(([next])=>spacingScopeById.get('component.'+next).selectors)]))].join(','));
  const next=new Set(),rules=new Set();
  const applied=new Map();
  for(const e of candidates){
   if(e.closest(excluded))continue;
   const legacyProps=legacy.size?legacy.get(headingKey(e)):undefined;
-  const sharedProps=shared.size?shared.get(spacingScope(e)?.key):undefined;
+  const scope=shared.size?spacingScope(e)?.key:undefined;
+  const old=legacyComponentStyle[scope?.slice(10)];
+  const primary=shared.get(scope),inherited=old?shared.get('component.'+old):undefined;
+  const sharedProps=primary||inherited?{...inherited,...primary}:undefined;
   if(!legacyProps&&!sharedProps)continue;
   // A shared override or explicit shared reset takes precedence only for its
   // property. Untouched legacy values remain preserved and readable.
@@ -395,8 +403,9 @@ function assign(e){
   if(!(heroOwner&&heroOwner.contains(e)))role='h1';
  }
  const slot=componentTypographyScope(e);
- const hasShared=slot&&(Object.hasOwn(componentHeadingDraft,slot.id)||Object.hasOwn(liveComponentHeadings,slot.id));
- const shared=hasShared?(Object.hasOwn(componentHeadingDraft,slot.id)?componentHeadingDraft[slot.id]:liveComponentHeadings[slot.id]):undefined;
+ const slotKey=slot&&[slot.id,slot.legacyId].find(id=>id&&(Object.hasOwn(componentHeadingDraft,id)||Object.hasOwn(liveComponentHeadings,id)));
+ const hasShared=!!slotKey;
+ const shared=hasShared?(Object.hasOwn(componentHeadingDraft,slotKey)?componentHeadingDraft[slotKey]:liveComponentHeadings[slotKey]):undefined;
  const heading=/^h[1-6]$/.test(tag);
  const nestedHeading=parent?.closest('h1,h2,h3,h4,h5,h6');
  if(selectableRoles.has(role)&&!e.closest(fixedTypography)&&(heading||!nestedHeading&&textNode(e))){

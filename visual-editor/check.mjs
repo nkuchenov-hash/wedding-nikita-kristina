@@ -596,6 +596,43 @@ try {
  assert.deepEqual(await getCards(),initialLocations,'manifest role reset masks historical local choices');
  assert.equal((await saveRequest()).componentHeadingRoles['schedule.place'],null);
  console.log('COMPONENT_TYPOGRAPHY_ALL_VISIBLE_CARD_LOCATIONS_BOTH_SCREENS_LEGACY_AND_RESET_OK');
+
+ // Audit repeat-family slots through the real routes, including the reported exact row.
+ await p.select('#page','17');await ready('.pd-steps>li');
+ const line='.pd-steps>li:first-child';
+ const auditTimeline=async()=>p.evaluate(()=>['desktop','mobile'].map(id=>{
+   const doc=document.getElementById(id).contentDocument,w=doc.defaultView;
+   const read=(n)=>({binding:n.dataset.wComponent,role:n.dataset.wType,text:n.textContent});
+   const rows=[...doc.querySelectorAll('.pd-steps>li')].map(e=>({
+     spacing:w.weddingSpacingScope(e)?.key,
+     slots:[...e.querySelectorAll(':scope>time,:scope>h5,:scope>p')].map(read)
+   }));
+   return {rows,companions:['.pd-fact','.pd-item','.pd-activity','.pd-transport-card','.pd-activity-photos'].flatMap(q=>[...doc.querySelectorAll(q)].map(n=>w.weddingSpacingScope(n)?.key||null))};
+ }));
+ const originalTimeline=await auditTimeline();
+ assert.ok(originalTimeline.every(x=>x.rows.length>=2&&x.companions.every(Boolean)));
+ assert.match(originalTimeline[0].rows[0].slots[0].text,/13:00/);
+ assert.equal(originalTimeline[0].rows[0].slots[1].text,'Прибытие гостей');
+ await click('mobile',line);
+ assert.equal(await p.$eval('#selection h2',e=>e.textContent),'Строка расписания');
+ const rowFields=await p.$$eval('[data-copy-target]',els=>els.map(e=>e.textContent));
+ assert.ok(rowFields.some(x=>x.includes('13:00'))&&rowFields.includes('Прибытие гостей'));
+ assert.match(await p.$eval('#inspector-layout-measurements legend',e=>e.textContent),/Строка расписания/);
+ await hit('desktop',line+' h5',/H3/);
+ assert.equal(await p.$eval('[data-component-typography]',e=>e.dataset.componentTypography),'timeline.title');
+ await p.select('#heading-role-select','h4');
+ const titleChanged=await auditTimeline();
+ for(const [d,screen] of titleChanged.entries())for(const [idx,row] of screen.rows.entries()){
+   assert.equal(row.spacing,'component.timeline.layout.0');
+   assert.deepEqual(row.slots,originalTimeline[d].rows[idx].slots.map((slot,i)=>i===1?{...slot,binding:'timeline.title',role:'h4'}:slot));
+ }
+ for(const day of ['18','19','20']){
+   await p.select('#page',day);await ready('.pd-steps>li');
+   const otherDay=await auditTimeline();
+   assert.ok(otherDay.every(x=>x.rows.length>0&&x.rows.every(r=>r.slots[1].binding==='timeline.title'&&r.slots[1].role==='h4')));
+ }
+ assert.equal((await saveRequest()).componentHeadingRoles['timeline.title'],'h4');
+ console.log('PROGRAMME_TIMELINE_ROW_EXACT_CLICK_SHARED_SLOT_ACROSS_DAYS_AND_FAMILY_AUDIT_OK');
  // No writes: exercise the exact real Save control and intercepted server routes.
  await p.evaluate(()=>{localStorage.clear();sessionStorage.clear()});
  published={revision:3,changes:{},headingRoles:{},componentHeadingScope:'component',componentHeadingRoles:{},textContent:{},spacingTokens:{},spacingAssignments:{},spacingScope:'component',typeFamilyScope:'shared',typeFaceScope:'shared',dateTimeScope:'component',css:''};
