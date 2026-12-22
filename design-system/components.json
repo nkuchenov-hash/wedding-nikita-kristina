@@ -512,7 +512,11 @@
             ".day-copy h3"
           ],
           "description": "Дата карточки программы: H4 на телефоне и компьютере, один шрифт и шкала H4.",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Карточка программы",
+            "label": "Дата"
+          }
         },
         {
           "id": "schedule.title",
@@ -521,7 +525,11 @@
             ".day-copy p"
           ],
           "description": "Регистрация, белые ночи, отдых, торжество",
-          "typography": "h3"
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "Карточка программы",
+            "label": "Название события"
+          }
         },
         {
           "id": "schedule.place",
@@ -530,7 +538,11 @@
             ".day-copy small"
           ],
           "description": "Место под названием события",
-          "typography": "body"
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Карточка программы",
+            "label": "Локация"
+          }
         }
       ]
     },
@@ -560,7 +572,11 @@
             ".programme-description h3"
           ],
           "description": "Главный заголовок конкретного дня",
-          "typography": "h1"
+          "typography": "h1",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Название дня"
+          }
         },
         {
           "id": "programme.date",
@@ -569,7 +585,11 @@
             ".programme-description .pd-date"
           ],
           "description": "Дата под или над названием дня",
-          "typography": "h4"
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Дата и место"
+          }
         },
         {
           "id": "programme.section",
@@ -578,7 +598,11 @@
             ".programme-description h4"
           ],
           "description": "Разделы дня: программа, как добраться",
-          "typography": "h2"
+          "typography": "h2",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Заголовок раздела"
+          }
         },
         {
           "id": "programme.sub",
@@ -588,7 +612,11 @@
             ".pd-transport-copy h5"
           ],
           "description": "Название отдельного пункта или транспорта",
-          "typography": "h3"
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Подзаголовок"
+          }
         },
         {
           "id": "programme.body",
@@ -606,7 +634,11 @@
             ".pd-fact span"
           ],
           "description": "Подписи к кратким фактам",
-          "typography": "caption"
+          "typography": "caption",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Подпись факта"
+          }
         },
         {
           "id": "programme.fact.value",
@@ -615,7 +647,11 @@
             ".pd-fact strong"
           ],
           "description": "Место, время, формат",
-          "typography": "label"
+          "typography": "label",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Значение факта"
+          }
         },
         {
           "id": "programme.time",
@@ -624,7 +660,11 @@
             ".pd-steps time"
           ],
           "description": "Время отдельных событий",
-          "typography": "label"
+          "typography": "label",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Время события"
+          }
         },
         {
           "id": "programme.link",
@@ -643,7 +683,11 @@
             ".programme-detail figcaption"
           ],
           "description": "Подпись под иллюстрациями",
-          "typography": "caption"
+          "typography": "caption",
+          "sharedTypography": {
+            "component": "День программы",
+            "label": "Подпись фотографии"
+          }
         }
       ]
     },

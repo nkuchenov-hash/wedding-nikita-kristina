@@ -10,10 +10,15 @@ ids=[r['id'] for r in roles]
 assert ids==['h0','h1','h2','h3','h4','body','caption','button','label']
 keys=['font-family','font-size','font-weight','font-style','line-height','letter-spacing']
 bindings=[]
+component_typography={}
 for component in manifest['components']:
     for style in component['styles']:
         assert style['typography'] in ids,style['id']
         bindings.append([style['id'],style['typography'],style['selectors']])
+        if 'sharedTypography' in style:
+            slot=style['sharedTypography']
+            assert style['typography']!='h0' and set(slot)=={'component','label'} and all(isinstance(v,str) and v for v in slot.values()),style['id']
+            component_typography[style['id']]={**slot,'defaultRole':style['typography']}
 # Scope selectors are defined by the site registry, never by a saved edit.
 scope_config=manifest['spacingScopes']
 def component_scope(id,label,selectors):
@@ -178,6 +183,7 @@ css+='}\n'
 (out/'typography-global.css').write_text(css)
 js=';(()=>{\nconst bindings='+json.dumps(bindings,ensure_ascii=False,separators=(',',':'))+';\nconst fallback='+json.dumps(manifest['fallbackTypography'],separators=(',',':'))+';\n'
 js+='const dateTimeMarks='+json.dumps([{'id':m['id'],'label':m['label'],'variant':m['variant'],'selectors':m.get('choiceSelectors',m['selectors'])} for m in date_time['bindings'] if m.get('editable') is True],ensure_ascii=False,separators=(',',':'))+';\n'
+js+='const componentTypography='+json.dumps(component_typography,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const layouts='+json.dumps(manifest['layoutRoles'],separators=(',',':'))+';\n'
 js+='const spacingScopes='+json.dumps(spacing_scopes,ensure_ascii=False,separators=(',',':'))+';\n'
 js+='const spacingProps='+json.dumps(spacing_properties,separators=(',',':'))+';\n'
@@ -236,6 +242,20 @@ function assignLayout(e){
 const selectableRoles=new Set(['h1','h2','h3','h4','body','caption','button','label']);
 const fixedTypography='html:not(.programme-view) .hero .hero-text h1,.wedding-site-header,.wedding-bottom-nav,.guide-nav,.guide-top,.programme-tabs,.pd-sticky-tabs,.pd-sticky-content,.day-card-hit';
 let headingDraft=Object.create(null),liveHeadings=Object.create(null),liveCopy=Object.create(null);
+let componentHeadingDraft=Object.create(null),liveComponentHeadings=Object.create(null);
+function componentTypographyScope(e){
+ if(!e?.matches||e.closest(excluded)||e.closest(fixedTypography))return null;
+ for(let owner=e;owner&&owner!==document.body;owner=owner.parentElement){
+   const binding=explicit(owner);
+   if(binding){
+     const id=binding[0],slot=componentTypography[id];
+     return slot?{id,...slot,owner}:null;
+   }
+   if(!owner.matches('span,strong,em,b,i,u,s,sup,sub,a,time'))return null;
+ }
+ return null;
+}
+window.weddingComponentTypographyScope=componentTypographyScope;
 function headingKey(e){
  const file=document.documentElement.classList.contains('programme-view')?'program.html':(location.pathname.split('/').pop()||'index.html');
  const panel=e.closest('#programme-panel');
@@ -369,6 +389,9 @@ function assign(e){
   const heroOwner=canonicalHome?document.querySelector('html:not(.programme-view) .hero .hero-text h1'):null;
   if(!(heroOwner&&heroOwner.contains(e)))role='h1';
  }
+ const slot=componentTypographyScope(e);
+ const hasShared=slot&&(Object.hasOwn(componentHeadingDraft,slot.id)||Object.hasOwn(liveComponentHeadings,slot.id));
+ const shared=hasShared?(Object.hasOwn(componentHeadingDraft,slot.id)?componentHeadingDraft[slot.id]:liveComponentHeadings[slot.id]):undefined;
  const heading=/^h[1-6]$/.test(tag);
  const nestedHeading=parent?.closest('h1,h2,h3,h4,h5,h6');
  if(selectableRoles.has(role)&&!e.closest(fixedTypography)&&(heading||!nestedHeading&&textNode(e))){
@@ -376,8 +399,9 @@ function assign(e){
    if(e.dataset.wHeadingKey!==key)e.dataset.wHeadingKey=key;
    if(e.dataset.wHeadingDefault!==role)e.dataset.wHeadingDefault=role;
    const choice=Object.hasOwn(headingDraft,key)?headingDraft[key]:Object.hasOwn(liveHeadings,key)?liveHeadings[key]:headingRoles[key];
-   if(selectableRoles.has(choice))role=choice;
+   if(!hasShared&&selectableRoles.has(choice))role=choice;
  }else if(e.hasAttribute('data-w-heading-key')){e.removeAttribute('data-w-heading-key');e.removeAttribute('data-w-heading-default');}
+ if(hasShared)role=selectableRoles.has(shared)?shared:slot.defaultRole;
  if(!role){if(e.hasAttribute('data-w-type'))e.removeAttribute('data-w-type');if(e.hasAttribute('data-w-component'))e.removeAttribute('data-w-component');return}
  if(e.dataset.wType!==role)e.dataset.wType=role;
  if(component&&e.dataset.wComponent!==component)e.dataset.wComponent=component;
@@ -399,7 +423,7 @@ function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
 new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.type==='characterData'||(r.type==='attributes'&&(['class','style','lang','aria-hidden','data-layout','data-ui','data-type'].includes(r.attributeName)))))schedule()}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','lang','aria-hidden','data-layout','data-ui','data-type']});
 window.refreshWeddingTypography=refresh;
-window.previewWeddingHeadingRoles=draft=>{headingDraft=draft||Object.create(null);refresh()};
+window.previewWeddingHeadingRoles=(draft,slots)=>{headingDraft=draft||Object.create(null);if(slots!==undefined)componentHeadingDraft=slots||Object.create(null);refresh()};
 // Live settings are independent of deploys and affect all guest pages, including open tabs.
 let liveRevision=-1,livePending=false;
 async function syncLiveDesign(){
@@ -409,7 +433,7 @@ async function syncLiveDesign(){
   const response=await fetch(new URL('design-state.php',location.href),{cache:'no-store',credentials:'omit'});
   if(!response.ok)return;
   const {state}=await response.json();if(!state||!Number.isInteger(state.revision)||state.revision===liveRevision)return;
-  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};liveDateTime=state.dateTimeVariants||{};
+  liveRevision=state.revision;liveHeadings=state.headingRoles||{};liveComponentHeadings=state.componentHeadingRoles||{};liveCopy=state.textContent||{};liveSpacing=state.spacingAssignments||{};liveDateTime=state.dateTimeVariants||{};
   let style=document.getElementById('wedding-live-design');
   if(!style){style=document.createElement('style');style.id='wedding-live-design';document.head.append(style)}
   style.textContent=state.css||'';refresh();
