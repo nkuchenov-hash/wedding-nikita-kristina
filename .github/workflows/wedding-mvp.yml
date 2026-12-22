@@ -761,32 +761,64 @@ jobs:
           css=(root/'style.css').read_text().split('.wedding-bottom-nav{display:none}',1)[1]
           (root/'navigation-shared.css').write_text('.wedding-bottom-nav{display:none}'+css)
           bottom_navigation=r'''<script>
-          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const homeCover=__WEDDING_HOME_COVER__;if(homeCover){nav.hidden=true;nav.inert=true}const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const photos=path.endsWith('photos.html'),guests=path.endsWith('guests.html');const home=!guide&&!photos&&!guests&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','План','Plan'],['photos.html','','Фото','Photos'],['guests.html','','Гости','Guests'],['petersburg-guide.html','','Гид','Guide']];const icons=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20','M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M16 8H17','M8 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M2 21V18a6 6 0 0 1 12 0V21M16 4a4 4 0 0 1 0 8M17 15a5 5 0 0 1 5 5','M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21ZM9 3V18M15 6V21'];const links=items.map((_,i)=>{const a=document.createElement('a');a.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg><span></span>';nav.append(a);return a});document.body.append(nav);
+          (()=>{const nav=document.createElement('nav');nav.className='wedding-bottom-nav';nav.setAttribute('aria-label','Navigation');const homeCover=document.documentElement.hasAttribute('data-w-home-cover');if(homeCover){nav.dataset.wHomeDock='current';nav.hidden=true;nav.inert=true;nav.style.setProperty('display','none','important')}const path=location.pathname;const guide=path.endsWith('petersburg-guide.html');const photos=path.endsWith('photos.html'),guests=path.endsWith('guests.html');const home=!guide&&!photos&&!guests&&!/(?:program|day-[0-9]+)[.]html$/.test(path);const items=[['index.html','','Главная','Home'],['program.html','','План','Plan'],['photos.html','','Фото','Photos'],['guests.html','','Гости','Guests'],['petersburg-guide.html','','Гид','Guide']];const icons=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20','M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M16 8H17','M8 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M2 21V18a6 6 0 0 1 12 0V21M16 4a4 4 0 0 1 0 8M17 15a5 5 0 0 1 5 5','M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21ZM9 3V18M15 6V21'];const links=items.map((_,i)=>{const a=document.createElement('a');a.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg><span></span>';nav.append(a);return a});document.body.append(nav);
             if(homeCover){
-              const hero=document.querySelector('.hero'),small=matchMedia('(max-width:700px)'),viewport=window.visualViewport;
-              function updateHomeDock(){
+              const root=document.documentElement,hero=document.querySelector('.hero'),small=matchMedia('(max-width:700px)'),viewport=window.visualViewport;
+              let frame=0,active=!document.hidden,clearFrames=0;
+              const coverGone=()=>{
                 const box=hero?.getBoundingClientRect();
-                const visible=!!(small.matches&&box&&box.height>0&&box.bottom<=(viewport?.offsetTop??0));
-                if(nav.hidden===!visible&&nav.inert===!visible)return;
-                if(!visible&&nav.contains(document.activeElement))document.activeElement.blur();
-                nav.inert=!visible;nav.hidden=!visible;
-                if(visible)window.fitWeddingNavigation?.();
+                const visualTop=viewport?.offsetTop??0,scale=viewport?.scale??1;
+                // The cover must be above BOTH viewports; a reported visual
+                // offset alone cannot authorize a reveal at the top or during zoom.
+                return active&&!document.hidden&&small.matches&&!!box&&box.height>0&&
+                  (document.scrollingElement?.scrollTop??0)>0&&Math.abs(scale-1)<.01&&
+                  box.bottom<=Math.min(0,visualTop);
+              };
+              function paint(visible){
+                if(!visible){
+                  delete root.dataset.wHomeDock;
+                  nav.style.setProperty('display','none','important');
+                  if(nav.contains(document.activeElement))document.activeElement.blur();
+                  nav.inert=true;nav.hidden=true;
+                }else if(nav.hidden){
+                  root.dataset.wHomeDock='revealed';
+                  nav.hidden=false;nav.inert=false;
+                  nav.style.removeProperty('display');
+                  window.fitWeddingNavigation?.();
+                }
+              }
+              function hide(){
+                clearFrames=0;
+                if(frame){cancelAnimationFrame(frame);frame=0}
+                paint(false);
+              }
+              function updateHomeDock(){
+                if(!coverGone()){hide();return}
+                if(!nav.hidden)return;
+                if(!frame)frame=requestAnimationFrame(()=>{
+                  frame=0;
+                  if(!coverGone()){hide();return}
+                  if(++clearFrames<2)updateHomeDock();
+                  else paint(true);
+                });
               }
               function followRsvpAnchor(){
-                // In the public view the personal form itself may be hidden.
-                // Keep the deep link useful without exposing a form or overriding scrollback.
+                // Keep direct RSVP links helpful when the personal form itself is hidden.
                 if(location.hash==='#guest-rsvp'&&window.scrollY<2)
                   document.querySelector('.rsvp')?.scrollIntoView({block:'start',behavior:'instant'});
                 updateHomeDock();
               }
               window.addEventListener('scroll',updateHomeDock,{passive:true});
               window.addEventListener('resize',updateHomeDock,{passive:true});
-              window.addEventListener('pageshow',updateHomeDock);
+              window.addEventListener('pagehide',()=>{active=false;hide()});
+              window.addEventListener('pageshow',()=>{active=true;hide();updateHomeDock()});
+              document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else updateHomeDock()});
               window.addEventListener('hashchange',followRsvpAnchor);
               viewport?.addEventListener('scroll',updateHomeDock,{passive:true});
               viewport?.addEventListener('resize',updateHomeDock,{passive:true});
               small.addEventListener('change',updateHomeDock);
               if(hero&&typeof ResizeObserver==='function')new ResizeObserver(updateHomeDock).observe(hero);
+              if(hero&&typeof IntersectionObserver==='function')new IntersectionObserver(updateHomeDock).observe(hero);
               updateHomeDock();requestAnimationFrame(followRsvpAnchor);
             }
             let idle;const tone=()=>{const b=nav.getBoundingClientRect();const e=document.elementsFromPoint(b.left+b.width/2,b.top+b.height/2).find(e=>!nav.contains(e)&&e!==nav);let n=e;while(n){const s=getComputedStyle(n),v=s.backgroundColor.match(/[\\d.]+/g);if(v&&v.length>=3&&(v.length===3||Number(v[3])>.5)){nav.dataset.dark=String(.2126*v[0]+.7152*v[1]+.0722*v[2]<128);break}n=n.parentElement}};window.addEventListener('scroll',()=>{nav.dataset.scrolling='true';clearTimeout(idle);idle=setTimeout(()=>{nav.dataset.scrolling='false';tone()},250);tone()},{passive:true});requestAnimationFrame(tone);const select=i=>links.forEach((a,j)=>{if(i===j){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page')}else a.removeAttribute('aria-current')});const refresh=()=>{const q=new URLSearchParams(location.search);q.delete('day');const uiLang=document.documentElement.dataset.wHeaderLang||document.documentElement.lang;const en=uiLang==='en'||(!uiLang&&q.get('lang')==='en');q.set('lang',en?'en':'ru');items.forEach(([file,hash,ru,eng],i)=>{links[i].href=file+'?'+q.toString()+hash;const label=en?eng:ru;if(links[i].getAttribute('aria-label')!==label){links[i].setAttribute('aria-label',label);links[i].querySelector('span').textContent=label;window.fitWeddingNavigation?.()}});let active=guide?4:photos?2:guests?3:home?0:1;select(active)};links.forEach((a,i)=>a.addEventListener('click',()=>select(i)));refresh();window.addEventListener('hashchange',refresh);window.addEventListener('pageshow',refresh);let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}},{passive:true});new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-w-header-lang']});})();
@@ -799,8 +831,14 @@ jobs:
               h=p.read_text()
               # Every guest page gets the same dock. The staged homepage identity
               # enables the cover gate on canonical aliases and embedded previews.
-              cover='true' if page['file']=='index.html' else 'false'
-              script=bottom_navigation.replace('__WEDDING_HOME_COVER__',cover)+navigation_layout
+              if page['file']=='index.html':
+                  # Static, fail-closed guard: it applies before guest CSS/JS and
+                  # rejects any unmarked stale or duplicate dock on this route.
+                  assert h.count('<html lang="ru">')==1
+                  h=h.replace('<html lang="ru">','<html lang="ru" data-w-home-cover>',1)
+                  h=h.replace('<head>','<head><style id="wedding-home-dock-guard">html[data-w-home-cover]:not([data-w-home-dock=revealed]) .wedding-bottom-nav,html[data-w-home-cover] .wedding-bottom-nav:not([data-w-home-dock=current]){display:none!important;visibility:hidden!important;pointer-events:none!important}</style>',1)
+                  assert 'id="wedding-home-dock-guard"' in h
+              script=bottom_navigation+navigation_layout
               p.write_text(h.replace('</body>',script+'</body>',1))
           PY
       - name: Bind and package the canonical system on every discovered page

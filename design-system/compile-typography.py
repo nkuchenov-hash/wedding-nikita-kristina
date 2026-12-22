@@ -120,6 +120,11 @@ css+='@layer weddingGlobalTypography{\n'
 for r in roles:
     rid=r['id']
     css+='[data-w-type="'+rid+'"]{'+''.join(k+':'+('var(--w-type-'+rid+'-'+k+')')+'!important;' for k in keys)+'}\n'
+# The decorative pin tracks the label's actual first line, not the
+# surrounding location row. Shared and historical inline roles both use the
+# same tokens as the visible text; the pin itself stays aria-hidden.
+for rid in ids:
+    css+='.day-copy small:has(>span[data-w-type="'+rid+'"])>.day-place-pin{font-size:var(--w-type-'+rid+'-font-size)!important;line-height:var(--w-type-'+rid+'-line-height)!important;}\n'
 nav=manifest['navigationMinimum']
 css+=':root{--w-type-nav:'+str(nav['value'])+'px;--w-type-nav-compact:'+str(nav['compactValue'])+'px;}\n'
 css+=nav['selector']+'{font-size:max(var(--w-type-nav),var(--w-type-button-font-size))!important;}\n'
