@@ -1,6 +1,8 @@
 {
   "spacingScopes": {
     "layoutLabels": {
+      "programme-activity": [], "programme-item": [], "programme-transport": [], "guide-card": [],
+      "timeline": ["Строка расписания", "Список расписания", "Блок расписания"],
       "hero": [
         "Первый экран"
       ],
@@ -547,6 +549,212 @@
       ]
     },
     {
+      "id": "timeline",
+      "label": "Строка расписания",
+      "usage": "Программа каждого дня · Как пройдёт день",
+      "editorKind": "repeat-item",
+      "selectors": [
+        ".pd-steps > li",
+        ".pd-steps",
+        ".pd-timeline"
+      ],
+      "styles": [
+        {
+          "id": "programme.time",
+          "label": "Время события",
+          "selectors": [
+            ".pd-steps > li > time"
+          ],
+          "description": "Время отдельных событий",
+          "typography": "label",
+          "sharedTypography": {
+            "component": "Строка расписания",
+            "label": "Время"
+          }
+        },
+        {
+          "id": "timeline.title",
+          "label": "Название события",
+          "selectors": [
+            ".pd-steps > li > h5"
+          ],
+          "description": "Название события",
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "Строка расписания",
+            "label": "Название события"
+          },
+          "legacyStyle": "programme.sub"
+        },
+        {
+          "id": "timeline.copy",
+          "label": "Описание события",
+          "selectors": [
+            ".pd-steps > li > p"
+          ],
+          "description": "Описание события",
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Строка расписания",
+            "label": "Описание события"
+          },
+          "legacyStyle": "programme.body"
+        }
+      ]
+    },
+    {
+      "id": "programme-activity",
+      "editorWrapper": ".pd-activity",
+      "wrapperScope": "component.generic.block.programme-activity",
+      "label": "Карточка занятия",
+      "usage": "Повторяемые карточки",
+      "selectors": [],
+      "styles": [
+        {
+          "id": "programme-activity.title",
+          "label": "Название занятия",
+          "selectors": [
+            ".pd-activity > h5"
+          ],
+          "description": "Название занятия",
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "Карточка занятия",
+            "label": "Название занятия"
+          },
+          "legacyStyle": "programme.sub"
+        },
+        {
+          "id": "programme-activity.copy",
+          "label": "Описание занятия",
+          "selectors": [
+            ".pd-activity > p"
+          ],
+          "description": "Описание занятия",
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Карточка занятия",
+            "label": "Описание занятия"
+          },
+          "legacyStyle": "programme.body"
+        }
+      ]
+    },
+    {
+      "id": "programme-item",
+      "editorWrapper": ".pd-item:not(.pd-activity)",
+      "wrapperScope": "component.generic.block.programme-item",
+      "label": "Информационная карточка",
+      "usage": "Повторяемые карточки",
+      "selectors": [],
+      "styles": [
+        {
+          "id": "programme-item.title",
+          "label": "Название карточки",
+          "selectors": [
+            ".pd-item:not(.pd-activity) > h5"
+          ],
+          "description": "Название карточки",
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "Информационная карточка",
+            "label": "Название карточки"
+          },
+          "legacyStyle": "programme.sub"
+        },
+        {
+          "id": "programme-item.copy",
+          "label": "Текст карточки",
+          "selectors": [
+            ".pd-item:not(.pd-activity) > p"
+          ],
+          "description": "Текст карточки",
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Информационная карточка",
+            "label": "Текст карточки"
+          },
+          "legacyStyle": "programme.body"
+        }
+      ]
+    },
+    {
+      "id": "programme-transport",
+      "editorWrapper": ".pd-transport-card",
+      "wrapperScope": "component.generic.block.programme-transport",
+      "label": "Карточка транспорта",
+      "usage": "Повторяемые карточки",
+      "selectors": [],
+      "styles": [
+        {
+          "id": "programme-transport.title",
+          "label": "Вид транспорта",
+          "selectors": [
+            ".pd-transport-copy > h5"
+          ],
+          "description": "Вид транспорта",
+          "typography": "h3",
+          "sharedTypography": {
+            "component": "Карточка транспорта",
+            "label": "Вид транспорта"
+          },
+          "legacyStyle": "programme.sub"
+        },
+        {
+          "id": "programme-transport.copy",
+          "label": "Описание маршрута",
+          "selectors": [
+            ".pd-transport-copy > p"
+          ],
+          "description": "Описание маршрута",
+          "typography": "body",
+          "sharedTypography": {
+            "component": "Карточка транспорта",
+            "label": "Описание маршрута"
+          },
+          "legacyStyle": "programme.body"
+        }
+      ]
+    },
+    {
+      "id": "guide-card",
+      "editorWrapper": ".guide-card",
+      "wrapperScope": "component.generic.block.guide-card",
+      "label": "Карточка гида",
+      "usage": "Повторяемые карточки",
+      "selectors": [],
+      "styles": [
+        {
+          "id": "guide-card.title",
+          "label": "Название места",
+          "selectors": [
+            ".guide-card .guide-copy h3"
+          ],
+          "description": "Название места",
+          "typography": "h4",
+          "sharedTypography": {
+            "component": "Карточка гида",
+            "label": "Название места"
+          },
+          "legacyStyle": "content.smallheading"
+        },
+        {
+          "id": "guide-card.caption",
+          "label": "Подпись фото",
+          "selectors": [
+            ".guide-card figcaption a"
+          ],
+          "description": "Подпись фото",
+          "typography": "caption",
+          "sharedTypography": {
+            "component": "Карточка гида",
+            "label": "Подпись фото"
+          },
+          "legacyStyle": "content.caption"
+        }
+      ]
+    },
+    {
       "id": "programme",
       "label": "Страница программы",
       "usage": "17–20 июня",
@@ -651,19 +859,6 @@
           "sharedTypography": {
             "component": "День программы",
             "label": "Значение факта"
-          }
-        },
-        {
-          "id": "programme.time",
-          "label": "Время события",
-          "selectors": [
-            ".pd-steps time"
-          ],
-          "description": "Время отдельных событий",
-          "typography": "label",
-          "sharedTypography": {
-            "component": "День программы",
-            "label": "Время события"
           }
         },
         {
