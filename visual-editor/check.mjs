@@ -507,18 +507,18 @@ try {
  assert.ok(Object.keys(draft.spacingAssignments).every(key=>key.startsWith('component.')&&!key.includes('~')));
  console.log('EDITOR_DAY_CARD_SHARED_SCOPE_ALL_FOUR_ON_BOTH_SCREENS_OK');
  // Physically select the nested location words, never the outer card.
- const place='.day-shell:nth-child(2) .day-copy small span';
+ const place='.day-shell:nth-child(2) .day-copy small span:not([aria-hidden=true])';
  await ready(place);
  const getCards=()=>p.evaluate(()=>['desktop','mobile'].map(d=>{
    const f=document.getElementById(d),doc=f.contentDocument,w=f.contentWindow;
    return [...doc.querySelectorAll('.day-shell .day-copy')].map(card=>{
-      const place=card.querySelector('small'),text=place.querySelector('span');
+      const place=card.querySelector('small'),text=place.querySelector('span:not([aria-hidden=true])');
       return {location:place.matches('[aria-hidden=true]')?null:{outer:place.dataset.wType,inner:text.dataset.wType,font:w.getComputedStyle(text).fontSize,text:text.textContent},
         date:card.querySelector('h3').dataset.wType,title:card.querySelector('p').dataset.wType};
    });
  }));
  const initialLocations=await getCards();
- assert.ok(initialLocations.every(cards=>cards.length===4&&cards.filter(x=>x.location).length===3));
+ assert.ok(initialLocations.every(cards=>cards.length===4&&cards.filter(x=>x.location).length===4));
  await p.evaluate(q=>['desktop','mobile'].forEach(d=>{
    const f=document.getElementById(d),n=f.contentDocument.querySelector(q);
    const id=n.dataset.wHeadingKey;
