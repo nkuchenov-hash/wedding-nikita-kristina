@@ -584,22 +584,34 @@ html.programme-view body .programme-detail .pd-hero .pd-fact strong{width:auto!i
 ;(()=>{
  if(!document.documentElement.classList.contains('programme-view'))return;
  const hero=document.querySelector('.hero');if(!hero)return;
- const background=document.createElement('img');background.className='pd-mobile-background';background.src='assets/programme-mobile-field.webp';background.alt='';background.setAttribute('aria-hidden','true');
+ hero.setAttribute('data-w-programme-cover','');
+ const cover=document.createElement('picture');cover.className='pd-cover-art';cover.setAttribute('aria-hidden','true');
+ const narrow=document.createElement('source');narrow.media='(max-width:700px)';narrow.srcset='assets/programme-mobile-field.webp';
+ const background=document.createElement('img');background.src='assets/programme-reference-background.webp';background.alt='';
+ cover.append(narrow,background);
  const plant=document.createElement('div');plant.className='pd-mobile-plant';plant.setAttribute('aria-hidden','true');
- const branch=document.createElement('img');branch.className='pd-mobile-branch';branch.src='assets/programme-mobile-branch.webp';branch.alt='';plant.append(branch);hero.prepend(background,plant);
+ const branch=document.createElement('img');branch.className='pd-mobile-branch';branch.src='assets/programme-mobile-branch.webp';branch.alt='';plant.append(branch);hero.prepend(cover,plant);
  const style=document.createElement('style');style.textContent=`
-html.programme-view body .hero :is(.pd-mobile-background,.pd-mobile-plant){display:none!important}
+/* The approved artwork contour belongs to the raster, not to the
+   interactive header or the hero box. An unclipped parent fill must not
+   paint behind its transparent lower edge. */
+html.programme-view body .hero[data-w-programme-cover]{background:transparent!important}
+html.programme-view body .hero[data-w-programme-cover]>.pd-cover-art{
+ display:block!important;position:absolute!important;inset:0!important;z-index:0!important;
+ background:#202e16;pointer-events:none;
+ clip-path:polygon(0 0,100% 0,100% 87%,97% 88.4%,94% 89.2%,90% 90%,85% 90.5%,80% 90.8%,75% 91%,70% 91.2%,65% 91.3%,60% 91.5%,55% 91.7%,50% 92%,45% 92.4%,40% 93%,35% 93.6%,30% 94.4%,25% 95.2%,20% 96%,15% 97%,10% 98%,5% 99%,0 100%);
+}
+html.programme-view body .hero[data-w-programme-cover]>.pd-cover-art>img{
+ display:block!important;width:100%!important;height:100%!important;
+ max-width:none!important;object-fit:cover!important;object-position:center!important;
+}
+html.programme-view body .hero .pd-mobile-plant{display:none!important}
 @media(max-width:700px){
  html.programme-view body .hero{
   position:relative!important;z-index:4!important;isolation:isolate;overflow:visible!important;
-  background:none!important;min-height:320px!important;
+  min-height:320px!important;
   padding:calc(var(--w-header-height,64px) + var(--w-space-xl,24px)) var(--w-space-gutter,20px) calc(var(--w-space-xl,24px) + 22px)!important;
   justify-content:center!important;gap:var(--w-space-md,12px)!important;
- }
- html.programme-view body .hero .pd-mobile-background{
-  display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
-  max-width:none!important;object-fit:cover!important;object-position:center!important;z-index:0!important;pointer-events:none;
-  clip-path:polygon(0 0,100% 0,100% 87%,97% 88.4%,94% 89.2%,90% 90%,85% 90.5%,80% 90.8%,75% 91%,70% 91.2%,65% 91.3%,60% 91.5%,55% 91.7%,50% 92%,45% 92.4%,40% 93%,35% 93.6%,30% 94.4%,25% 95.2%,20% 96%,15% 97%,10% 98%,5% 99%,0 100%)!important;
  }
  html.programme-view body .hero .pd-mobile-plant{
   display:block!important;position:absolute!important;inset:0 0 -38px!important;overflow:hidden!important;pointer-events:none;z-index:1!important;
