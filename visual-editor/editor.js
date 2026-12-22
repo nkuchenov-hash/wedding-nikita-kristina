@@ -189,11 +189,16 @@ const containsPoint=(r,x,y)=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
 function textAtPoint(el,x,y){
  const holder=el.closest('[data-w-type],h1,h2,h3,h4,h5,h6,p,li,figcaption,label');
  if(!holder)return false;
- const range=el.ownerDocument.createRange();range.selectNodeContents(holder);
- return [...range.getClientRects()].some(r=>r.width>0&&r.height>0&&containsPoint(r,x,y));
+ const doc=el.ownerDocument,range=doc.createRange(),walker=doc.createTreeWalker(holder,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode()){
+  if(!walker.currentNode.data.trim())continue;range.selectNodeContents(walker.currentNode);
+  if([...range.getClientRects()].some(r=>r.width>0&&r.height>0&&containsPoint(r,x,y)))return true;
+ }
+ return false;
 }
 function gapPair(a,b,axis){
  const r=a.getBoundingClientRect(),s=b.getBoundingClientRect();
+ if(!r.width||!r.height||!s.width||!s.height)return null;
  const start=axis==='y'?r.bottom:r.right,end=axis==='y'?s.top:s.left;
  const crossStart=axis==='y'?Math.max(r.left,s.left):Math.max(r.top,s.top),crossEnd=axis==='y'?Math.min(r.right,s.right):Math.min(r.bottom,s.bottom);
  return end-start>=3&&crossEnd>crossStart?{start,end,crossStart,crossEnd,value:end-start}:null;
@@ -201,7 +206,7 @@ function gapPair(a,b,axis){
 function gapTarget(el,x,y){
  if(!el?.closest||el.closest('img,svg,button,a,input,time,textarea,select,dialog,form,nav,.wedding-site-header,.programme-sticky,[role=tab],[contenteditable]')||textAtPoint(el,x,y))return null;
  const doc=el.ownerDocument;
- const boxes=[...doc.querySelectorAll(gapPeer)].filter(n=>visible(n));
+ const boxes=[...doc.querySelectorAll(gapPeer)].filter(n=>visible(n)&&parseFloat(doc.defaultView.getComputedStyle(n).opacity)>0);
  let best=null,score=Infinity;
  for(const axis of ['y','x']){
   const main=axis==='y'?y:x,cross=axis==='y'?x:y;
