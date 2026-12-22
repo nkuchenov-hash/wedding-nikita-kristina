@@ -103,7 +103,8 @@ try {
      const css=getComputedStyle(section);
      const shared=window.weddingSpacingScope?.(section)?.key,legacy=window.weddingElementIdentity?.(section);
      const map=state?.spacingAssignments||{};
-     const changes={...map[window.weddingVisualMigrations?.spacing?.[shared]],...map[shared]};
+     const migration=window.weddingVisualMigrations?.spacing?.[shared];
+     const changes={...(migration===legacy?map[migration]:{}),...map[shared]};
      const active=changes['padding-top']||'welcome-top';
      return {binding:css.getPropertyValue('--w-bound-padding-top').trim(),value:css.paddingTop,
       expected:css.getPropertyValue('--w-space-'+active).trim(),fallback:css.getPropertyValue('--w-space-welcome-top').trim(),
@@ -132,7 +133,7 @@ try {
      const key=window.weddingSpacingScope?.(e)?.key;
      const legacyKey=window.weddingElementIdentity?.(e);
      const old=window.weddingVisualMigrations?.spacing?.[key];
-     const expected={...assignments[old],...assignments[key]};
+     const expected={...(old===legacyKey?assignments[old]:{}),...assignments[key]};
      const targets=sectionSet.has(e)?['padding-top','padding-bottom']:[];
      for(const prop of spacingProps){
       const assigned=Object.hasOwn(expected,prop)?expected[prop]:null;
@@ -180,7 +181,7 @@ try {
       const scope=window.weddingComponentTypographyScope?.(e);
       const slotKey=scope&&[scope.id,scope.legacyId].find(id=>id&&Object.hasOwn(liveSlots,id));
       if(slotKey)return roleOverride(liveSlots[slotKey])||scope.defaultRole;
-      const migrated=scope&&migration[scope.id]?.find(k=>Object.hasOwn(liveHeadings,k));
+      const migrated=scope&&migration[scope.id]?.find(k=>k===e.dataset.wHeadingKey&&Object.hasOwn(liveHeadings,k));
       const safe=window.weddingRepeatedVisual?.(e)?null:roleOverride(migrated?liveHeadings[migrated]:headingRoles[e.dataset.wHeadingKey]);
       return safe||elementDefault;
     };

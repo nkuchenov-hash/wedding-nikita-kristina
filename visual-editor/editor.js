@@ -696,7 +696,7 @@ if(slot&&!hasDateType){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent=dateRole?'Базовый стиль текста компонента':'Стиль текста компонента';select.id='heading-role-select';
  const statedKey=[slot.id,slot.legacyId].find(id=>id&&(Object.hasOwn(componentHeadingDraft,id)||Object.hasOwn(savedComponentHeadings,id)));
- const migratedKey=registry.singletonVisualMigrations?.heading?.[slot.id]?.find(key=>Object.hasOwn(savedHeadings,key));
+ const migratedKey=registry.singletonVisualMigrations?.heading?.[slot.id]?.find(key=>key===e.dataset.wHeadingKey&&Object.hasOwn(savedHeadings,key));
  const stated=statedKey?(Object.hasOwn(componentHeadingDraft,statedKey)?componentHeadingDraft[statedKey]:savedComponentHeadings[statedKey]):migratedKey?savedHeadings[migratedKey]:undefined;
  const def=roleById[slot.defaultRole];
  select.add(new Option('Система · '+def.label+' · '+def.name,''));

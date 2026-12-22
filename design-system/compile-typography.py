@@ -342,7 +342,8 @@ function refreshSpacing(){
  const applied=new Map();
  for(const e of candidates){
   if(e.closest(excluded))continue;
-  const legacyProps=legacy.get(singletonVisualMigrations.spacing[spacingScope(e)?.key]);
+  const legacyMigration=singletonVisualMigrations.spacing[spacingScope(e)?.key];
+  const legacyProps=legacyMigration&&headingKey(e)===legacyMigration?legacy.get(legacyMigration):undefined;
   const scope=spacingScope(e)?.key;
   const old=legacyComponentStyle[scope?.slice(10)];
   const primary=shared.get(scope),inherited=old?shared.get('component.'+old):undefined;
@@ -452,7 +453,7 @@ function assign(e){
    if(e.dataset.wHeadingKey!==key)e.dataset.wHeadingKey=key;
    if(e.dataset.wHeadingDefault!==role)e.dataset.wHeadingDefault=role;
    const singletonKeys=slot&&singletonVisualMigrations.heading[slot.id];
-   const migrated=singletonKeys?.find(old=>Object.hasOwn(liveHeadings,old));
+   const migrated=singletonKeys?.find(old=>old===key&&Object.hasOwn(liveHeadings,old));
    const choice=migrated?liveHeadings[migrated]:headingRoles[key];
    if(!hasShared&&!repeatedVisual(e)&&selectableRoles.has(choice))role=choice;
  }else if(e.hasAttribute('data-w-heading-key')){e.removeAttribute('data-w-heading-key');e.removeAttribute('data-w-heading-default');}

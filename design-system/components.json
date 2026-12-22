@@ -1,7 +1,6 @@
 {
   "spacingScopes": {
     "layoutLabels": {
-      "locations": ["Секция мест встречи"],
       "programme-activity": [], "programme-item": [], "programme-transport": [], "guide-card": [],
       "timeline": ["Строка расписания", "Список расписания", "Блок расписания"],
       "hero": [
@@ -1157,42 +1156,6 @@
           "sharedTypography": {
             "component": "Анкета гостя",
             "label": "Заголовок реакции"
-          }
-        }
-      ]
-    },
-    {
-      "id": "locations",
-      "label": "Места встречи",
-      "usage": "Совместимость предыдущих публикаций",
-      "selectors": [
-        "body #locations"
-      ],
-      "styles": [
-        {
-          "id": "locations.title",
-          "label": "Заголовок мест встречи",
-          "description": "Заголовок секции",
-          "selectors": [
-            "body #locations h2:first-of-type"
-          ],
-          "typography": "h1",
-          "sharedTypography": {
-            "component": "Места встречи",
-            "label": "Заголовок мест встречи"
-          }
-        },
-        {
-          "id": "locations.intro",
-          "label": "Описание места встречи",
-          "description": "Одно введение секции",
-          "selectors": [
-            "body #locations .location-lead"
-          ],
-          "typography": "body",
-          "sharedTypography": {
-            "component": "Места встречи",
-            "label": "Описание места встречи"
           }
         }
       ]
@@ -2419,15 +2382,15 @@
         "index.html~all~id-guest-rsvp-heading",
         "index.html~all~id-guest-rsvp.div1.div1.h31"
       ],
-      "locations.title": [
+      "welcome.title": [
         "index.html~all~id-locations.div2.div2.h21"
       ],
-      "locations.intro": [
+      "welcome.call": [
         "index.html~all~id-locations.div2.div2.div2.div1.p1"
       ]
     },
     "spacing": {
-      "component.locations.layout.0": "index.html~all~id-locations"
+      "component.welcome.layout.0": "index.html~all~id-locations"
     }
   }
 }

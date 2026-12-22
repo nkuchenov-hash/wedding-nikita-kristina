@@ -569,6 +569,18 @@ try {
         date:card.querySelector('h3').dataset.wType,title:card.querySelector('p').dataset.wType};
    });
  }));
+ const verifiedSingleton=await p.evaluate(()=>['desktop','mobile'].map(id=>{
+   const f=document.getElementById(id),doc=f.contentDocument,w=f.contentWindow,section=doc.querySelector('.welcome');
+   const key=w.weddingElementIdentity(section),scope=w.weddingSpacingScope(section)?.key;
+   w.previewWeddingSpacing({[key]:{'margin-top':'md'}});
+   const migrated=section.getAttribute('data-w-space-margin-top');
+   w.previewWeddingSpacing({[key]:{'margin-top':'md'},[scope]:{'margin-top':'sm'}});
+   const shared=section.getAttribute('data-w-space-margin-top');
+   w.previewWeddingSpacing({});
+   return {key,scope,migrated,shared};
+ }));
+ assert.deepEqual(verifiedSingleton,Array(2).fill({key:'index.html~all~id-locations',scope:'component.welcome.layout.0',migrated:'md',shared:'sm'}));
+ console.log('SINGLETON_WELCOME_MIGRATION_EXACT_OLD_ID_AND_SHARED_WINS_OK');
  const initialLocations=await getCards();
  assert.ok(initialLocations.every(cards=>cards.length===4&&cards.filter(x=>x.location).length===4));
  const readRowSpacing=()=>p.evaluate(()=>['desktop','mobile'].map(d=>{
