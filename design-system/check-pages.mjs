@@ -200,16 +200,31 @@ try {
     ];
     const repeatedFamilies=Object.fromEntries(semanticFamilies.map(([id,q])=>[id,[...document.querySelectorAll(q)].filter(visible).length]));
     const orphanedFamilies=semanticFamilies.flatMap(([id,q])=>[...document.querySelectorAll(q)].filter(e=>visible(e)&&!window.weddingRepeatedVisual?.(e)).map(e=>[id,e.className]));
-    const compound=new Map();
-    for(const node of document.querySelectorAll('main article,main li,main [data-component-family],section article,section li')){
-     if(!visible(node)||node.closest('nav,footer,header,form,dialog')||window.weddingRepeatedVisual?.(node))continue;
-     const childTags=[...node.children].filter(x=>x.textContent.trim()||x.matches('img,figure,time')).map(x=>x.localName);
-     if(childTags.length<2||!childTags.some(t=>/^h[1-6]$|^(time|img|figure)$/.test(t)))continue;
-     const family=node.getAttribute('data-component-family')||[node.localName,[...node.classList].filter(x=>!x.startsWith('is-')).sort().join('.'),childTags.join('/')].join(':');
-     compound.set(family,(compound.get(family)||0)+1);
+    const candidateSelector='main article,main li,main div[class],main section[class],section article,section li,section div[class],section section[class],[data-component-family]';
+    function discoverCompounds(){
+     const compound=new Map();
+     for(const node of document.querySelectorAll(candidateSelector)){
+      if(!visible(node)||node.closest('nav,footer,header,form,dialog,[hidden],[aria-hidden=true]')||window.weddingRepeatedVisual?.(node))continue;
+      const scope=window.weddingSpacingScope?.(node)?.key;
+      if(scope&&(/\.layout\.\d+$/.test(scope)||scope.startsWith('component.generic.block.')))continue;
+      const childTags=[...node.children].filter(x=>x.textContent.trim()||x.matches('img,figure,time')).map(x=>x.localName);
+      if(childTags.length<2||!childTags.some(t=>/^h[1-6]$|^(time|img|figure)$/.test(t)))continue;
+      const family=node.getAttribute('data-component-family')||[node.localName,[...node.classList].filter(x=>!x.startsWith('is-')).sort().join('.'),childTags.join('/')].join(':');
+      compound.set(family,(compound.get(family)||0)+1);
+     }
+     return compound;
+    }
+    const compound=discoverCompounds();
+    let syntheticRepeatAudit=null;
+    if(location.pathname.endsWith('/__design-system-acceptance.html')){
+     const sample=document.createElement('section');
+     sample.innerHTML='<div class="qa-authored-card"><h2>Title</h2><p>Text</p></div>'.repeat(3);
+     document.querySelector('main').append(sample);
+     syntheticRepeatAudit=discoverCompounds().get('div:qa-authored-card:h2/p')||0;
+     sample.remove();
     }
     const unregisteredRepeaters=[...compound].filter(([,n])=>n>=3);
-    return {repeatedFamilies,orphanedFamilies,unregisteredRepeaters,compoundCandidates:[...compound],sections:sections.length,spacingChecked:beforeValues.length,sectionProbe,probedToken,spacingErrors,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
+    return {repeatedFamilies,orphanedFamilies,unregisteredRepeaters,syntheticRepeatAudit,compoundCandidates:[...compound],sections:sections.length,spacingChecked:beforeValues.length,sectionProbe,probedToken,spacingErrors,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
    },{roles:manifest.typography.map(x=>x.id),dateRoles:(manifest.dateTime.typography||[]).map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{},liveState});
    console.log('CANONICAL_PAGE',width,r.file,r.query,JSON.stringify(report));
    assert.ok(report.sections>0&&report.typed>0,JSON.stringify(report));
@@ -232,6 +247,7 @@ try {
    assert.equal(report.duplicateHeadingKeys,0,JSON.stringify(report));
    assert.ok(report.dates.every(x=>x.role===x.expected),JSON.stringify(report.dates));
    if(r.file===fixture){
+    assert.equal(report.syntheticRepeatAudit,3,'Three authored div groups must be detected');
     assert.deepEqual(report.samples,[
       ['card','rgb(255, 253, 247)','26px 26px 18px',null],
       ['button','rgb(52, 72, 47)','30px','54px'],
