@@ -76,6 +76,18 @@ foreach([
 ] as $unsafe){
  try{designMerge($dateState,['schema'=>3,'changes'=>[],'dateTimeVariants'=>$unsafe],$m);throw new Exception('Invalid date and time variant accepted');}catch(InvalidArgumentException $expected){}
 }
+$typeBase=designMerge($dateState,['schema'=>3,'changes'=>['type.date-large'=>['desktop'=>['font-size'=>'31px'],'mobile'=>['font-family'=>'"Lora",serif','font-size'=>'25px']]],'dateTimeTypographyRoles'=>['programme.heading-date'=>'date-large','programme.clock'=>'date-small']],$m);
+if($typeBase['dateTimeTypographyScope']!=='component'||$typeBase['dateTimeTypographyRoles']!==['programme.heading-date'=>'date-large','programme.clock'=>'date-small']||
+   $typeBase['dateTimeVariants']!==['programme.clock'=>'plain']||$typeBase['changes']['type.date-large']!==['desktop'=>['font-size'=>'31px','font-family'=>'"Lora",serif'],'mobile'=>['font-size'=>'25px']])
+    throw new Exception('Date typography and appearance must remain separate, with shared font and adaptive sizes');
+$typeBase=designMerge($typeBase,['schema'=>3,'changes'=>[],'dateTimeTypographyRoles'=>['programme.clock'=>null]],$m);
+if($typeBase['dateTimeTypographyRoles']!==['programme.heading-date'=>'date-large']||$typeBase['dateTimeVariants']!==['programme.clock'=>'plain'])
+    throw new Exception('Reset of date text style must not reset date appearance or another date text style');
+foreach([['programme.clock'=>'h2'],['programme.unselected-day'=>'date-small'],['programme.heading-date'=>['desktop'=>'date-small']],['index.html~all~main1.h21'=>'date-large']] as $unsafe){
+ try{designMerge($typeBase,['schema'=>3,'changes'=>[],'dateTimeTypographyRoles'=>$unsafe],$m);throw new Exception('Invalid date text role accepted');}catch(InvalidArgumentException $expected){}
+}
+try{designMerge($typeBase,['schema'=>3,'changes'=>[],'headingRoles'=>['index.html~all~main1.h21'=>'date-large']],$m);throw new Exception('Date role accepted as ordinary heading');}catch(InvalidArgumentException $expected){}
+if(!in_array('--spacing-fixture',$argv??[],true))echo "DATE_TIME_TYPOGRAPHY_SEPARATE_ASSIGNMENTS_ADAPTIVE_SIZE_AND_SHARED_FACE_OK\n";
 if(in_array('--spacing-fixture',$argv??[],true)){
  echo json_encode([$first,$second,$third],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),"\n";
 }else echo "LIVE_DESIGN_VALIDATION_OK\nDATE_TIME_VARIANT_ALLOWLIST_AND_DEFAULT_RESET_PASS\n";

@@ -40,11 +40,11 @@ const fontKey=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 async function verifyPaintedFonts(p,label){
  const targets=await p.evaluate(()=>{
   let index=0;
-  return [...document.querySelectorAll('[data-w-type]')].flatMap(e=>{
+  return [...document.querySelectorAll('[data-w-type],[data-w-date-type]')].flatMap(e=>{
    const css=getComputedStyle(e),family=css.fontFamily.split(',')[0].replace(/["']/g,'').trim();
    if(!e.getClientRects().length||css.visibility!=='visible'||!/^(?:Cormorant Garamond|Great Vibes|Literata)$/i.test(family)||![...e.childNodes].some(n=>n.nodeType===3&&/\p{L}/u.test(n.nodeValue)))return [];
    const id=e.dataset.wQaGlyph='g'+(++index);
-   return [{id,family,role:e.dataset.wType}];
+   return [{id,family,role:e.dataset.wDateType||e.dataset.wType}];
   });
  });
  const session=await p.createCDPSession();
@@ -117,7 +117,7 @@ try {
     assert.ok(locations.every(x=>Math.abs(x.offset)<=0.5),`Location pin must center on the first line at ${width}px: ${JSON.stringify(locations)}`);
    }
    await verifyPaintedFonts(p,`${width} ${r.file}?${r.query}`);
-   const report=await p.evaluate(({roles,nav,headingRoles,liveState})=>{
+   const report=await p.evaluate(({roles,dateRoles,nav,headingRoles,liveState})=>{
     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none';
     const sections=[...document.querySelectorAll('[data-w-layout~=section]')].filter(visible);
     const spacingProps=['margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','row-gap','column-gap'];
@@ -161,9 +161,9 @@ try {
     const type=[...document.querySelectorAll('[data-w-type]')].filter(visible);
     const h0Roots=type.filter(e=>e.dataset.wType==='h0'&&!e.parentElement?.closest('[data-w-type=h0]'));
     if(h0Roots.some(e=>!e.matches('html:not(.programme-view) .hero .hero-text h1'))||h0Roots.length>1)throw Error('H0 reserved for homepage hero title');
-    const errors=type.flatMap(e=>{const c=getComputedStyle(e),role=e.dataset.wType;if(!roles.includes(role))return [role];const token=parseFloat(c.getPropertyValue('--w-type-'+role+'-font-size')),scale=1;const expected=innerWidth<=700&&e.matches(nav.bottomCaptionSelector)?nav.bottomCaptionValue:innerWidth>700&&nav.desktopHeaderSelector&&e.matches(nav.desktopHeaderSelector)?Math.max(nav.desktopHeaderMin,Math.min(nav.desktopHeaderMax,innerWidth*nav.desktopHeaderFluidVw/100)):innerWidth<=700&&e.matches(nav.compactSelector)?nav.compactValue:e.matches(nav.selector)?Math.max(nav.value,parseFloat(c.getPropertyValue('--w-type-button-font-size'))*scale):token*scale;const failures=[];if(!Number.isFinite(expected)||Math.abs(expected-parseFloat(c.fontSize))>=.1)failures.push({property:'font-size',expected,actual:c.fontSize});const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;';for(const prop of ['font-family','font-weight','font-style','line-height','letter-spacing'])probe.style.setProperty(prop,c.getPropertyValue('--w-type-'+role+'-'+prop).trim());probe.style.fontSize=c.fontSize;document.body.append(probe);const reference=getComputedStyle(probe);for(const prop of ['font-family','font-weight','font-style','line-height','letter-spacing']){const actual=c.getPropertyValue(prop),wanted=reference.getPropertyValue(prop);if(actual!==wanted)failures.push({property:prop,expected:wanted,actual});}probe.remove();return failures.map(f=>({...f,role,selector:e.className?.toString().slice(0,100)}))});
+    const errors=type.flatMap(e=>{const c=getComputedStyle(e),dateRole=e.dataset.wDateType,role=dateRole||e.dataset.wType;if(!(dateRole?dateRoles:roles).includes(role))return [role];if(dateRole){const scope=window.weddingDateTimeScope?.(e);if(!scope||liveState?.dateTimeTypographyRoles?.[scope.id]!==dateRole)return [{dateRole,slot:scope?.id,reason:'Date typography must equal saved shared slot'}];}const token=parseFloat(c.getPropertyValue('--w-type-'+role+'-font-size')),scale=1;const tab=e.matches('.programme-tabs button,.pd-sticky-tabs button'),tabLimit=innerWidth<=700?Math.max(18,Math.min(innerWidth*.05,28)):Infinity;const expected=dateRole?tab?Math.max(parseFloat(c.getPropertyValue('--w-type-nav')),Math.min(token,tabLimit)):token:innerWidth<=700&&e.matches(nav.bottomCaptionSelector)?nav.bottomCaptionValue:innerWidth>700&&nav.desktopHeaderSelector&&e.matches(nav.desktopHeaderSelector)?Math.max(nav.desktopHeaderMin,Math.min(nav.desktopHeaderMax,innerWidth*nav.desktopHeaderFluidVw/100)):innerWidth<=700&&e.matches(nav.compactSelector)?nav.compactValue:e.matches(nav.selector)?Math.max(nav.value,parseFloat(c.getPropertyValue('--w-type-button-font-size'))*scale):token*scale;const failures=[];if(!Number.isFinite(expected)||Math.abs(expected-parseFloat(c.fontSize))>=.1)failures.push({property:'font-size',expected,actual:c.fontSize});const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;';for(const prop of ['font-family','font-weight','font-style','line-height','letter-spacing'])probe.style.setProperty(prop,c.getPropertyValue('--w-type-'+role+'-'+prop).trim());probe.style.fontSize=c.fontSize;document.body.append(probe);const reference=getComputedStyle(probe);for(const prop of ['font-family','font-weight','font-style','line-height','letter-spacing']){const actual=c.getPropertyValue(prop),wanted=reference.getPropertyValue(prop);if(actual!==wanted)failures.push({property:prop,expected:wanted,actual});}probe.remove();return failures.map(f=>({...f,role,selector:e.className?.toString().slice(0,100)}))});
     const owning=[...document.querySelectorAll('body *')].filter(e=>visible(e)&&!e.closest(exclusions)&&([...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())||e.matches('input[placeholder],textarea[placeholder]')));
-    const unbound=owning.filter(e=>!roles.includes(e.dataset.wType)).map(e=>[e.tagName,e.id,String(e.className)]);
+    const unbound=owning.filter(e=>!roles.includes(e.dataset.wType)&&!dateRoles.includes(e.dataset.wDateType)).map(e=>[e.tagName,e.id,String(e.className)]);
     const samples=[...document.querySelectorAll('[data-ui]')].map(e=>{
       const c=getComputedStyle(e),cs=e.dataset.ui;return [cs,c.backgroundColor,c.borderRadius,cs==='card'?null:c.minHeight];
     });
@@ -186,7 +186,7 @@ try {
     });
     const dates=[...document.querySelectorAll('.day-copy h3')].filter(visible).map(e=>({role:e.dataset.wType,expected:expectedHeading(e,'h4'),font:getComputedStyle(e).fontFamily}));
     return {sections:sections.length,spacingChecked:beforeValues.length,sectionProbe,probedToken,spacingErrors,typed:type.length,ownedText:owning.length,unbound,errors,samples,dates,headingErrors,duplicateHeadingKeys:roleKeys.length-new Set(roleKeys).size,overflow:document.documentElement.scrollWidth>innerWidth+1};
-   },{roles:manifest.typography.map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{},liveState});
+   },{roles:manifest.typography.map(x=>x.id),dateRoles:(manifest.dateTime.typography||[]).map(x=>x.id),nav:manifest.navigationMinimum,headingRoles:manifest.headingRoles||{},liveState});
    console.log('CANONICAL_PAGE',width,r.file,r.query,JSON.stringify(report));
    assert.ok(report.sections>0&&report.typed>0,JSON.stringify(report));
    assert.ok(report.spacingChecked>=report.sections*2,JSON.stringify(report));

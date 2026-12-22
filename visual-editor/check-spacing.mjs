@@ -7,7 +7,7 @@ const canonical='https://nikitakristina.ru';
 const browser=await puppeteer.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--disable-dev-shm-usage']});
 const fixture='<!doctype html><html data-w-page-kind=standard lang=ru><head><meta charset=utf-8><link rel=stylesheet href=typography-global.css><script src=typography-bindings.js defer></script></head><body><main><section id=first data-layout=section><h2 id=heading data-type=h1>Проверка</h2></section><section id=second data-layout=section style="display:grid"><h2 id=second-heading data-type=h1>Другой раздел</h2><section id=fixture-card data-ui=card>Карточка для проверки</section></section></main><section class="day-copy"><h3 id="date-a">17 июня</h3></section><section class="day-copy"><h3 id="date-b">18 июня</h3></section><div class="hero"><p class="hero-date">17–20 июня</p><div class="programme-tabs"><button id="active-day" type="button" aria-selected="true">17 июня</button><button id="inactive-day" type="button" aria-selected="false">18 июня</button></div></div></body></html>';
 const mime={html:'text/html',css:'text/css',js:'application/javascript',txt:'text/plain'};
-let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',dateTimeScope:'component',dateTimeVariants:{},css:''};
+let saved={revision:0,changes:{},headingRoles:{},textContent:{},spacingAssignments:{},spacingTokens:{},spacingScope:'component',dateTimeScope:'component',dateTimeTypographyScope:'component',dateTimeTypographyRoles:{},dateTimeVariants:{},css:''};
 let captured=null;
 try{
  const page=await browser.newPage();
@@ -33,7 +33,11 @@ try{
     for(const [role,id] of Object.entries(captured.dateTimeVariants)){
       if(dateRules.find(rule=>rule.id===role).variant===id)delete dateTimeVariants[role];else dateTimeVariants[role]=id;
     }
-    saved={...saved,revision:saved.revision+1,css,spacingTokens:tokens,spacingAssignments:all,dateTimeVariants};
+    const dateTimeTypographyRoles={...saved.dateTimeTypographyRoles};
+    for(const [role,id] of Object.entries(captured.dateTimeTypographyRoles||{})){
+      if(id===null)delete dateTimeTypographyRoles[role];else dateTimeTypographyRoles[role]=id;
+    }
+    saved={...saved,revision:saved.revision+1,css,spacingTokens:tokens,spacingAssignments:all,dateTimeVariants,dateTimeTypographyRoles};
     return json({ok:true,state:saved});
   }
   if(['/', '/index.html','/program.html'].includes(u.pathname))return req.respond({status:200,contentType:'text/html',body:fixture});
@@ -179,7 +183,7 @@ try{
  assert.deepEqual(await paint('#date-a'),['plain','plain']);
  assert.deepEqual(await paint('#active-day'),['plain','plain']);
  // Choosing the named default restores all date-card instances; active tab remains ordinary.
- await pickDate('#date-a');const reset='[data-date-time-role="schedule.card-date"] button';
+ await pickDate('#date-a');const reset='[data-date-time-role="schedule.card-date"] #inspector-reset-date-appearance';
  assert.equal(await page.$eval(reset,e=>e.textContent),'Вернуть «Пятно»');
  await page.click(reset);
  assert.deepEqual(await paint('#date-a'),['spot','spot']);
@@ -190,5 +194,18 @@ try{
  assert.deepEqual(saved.dateTimeVariants,{'programme.selected-day':'plain'},'reset removes the persisted role override');
  assert.deepEqual(await paint('#date-a'),['spot','spot']);
  assert.deepEqual(await paint('#active-day'),['plain','plain']);
+ await pickDate('#date-a');await page.select('#inspector-date-type','date-medium');
+ assert.deepEqual(await pair('#date-a','font-size'),['22px','20px']);
+ assert.deepEqual(await pair('#date-b','font-size'),['22px','20px']);
+ assert.deepEqual(await paint('#date-a'),['spot','spot']);
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();
+ assert.deepEqual(captured.dateTimeTypographyRoles,{'schedule.card-date':'date-medium'});
+ assert.deepEqual(captured.dateTimeVariants,{});
+ assert.deepEqual(await pair('#date-b','font-size'),['22px','20px']);
+ await pickDate('#date-a');await page.select('#inspector-date-type','');
+ await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.click('#save')]);await ready();
+ assert.deepEqual(captured.dateTimeTypographyRoles,{'schedule.card-date':null});
+ assert.deepEqual(saved.dateTimeTypographyRoles,{});
+ assert.deepEqual(saved.dateTimeVariants,{'programme.selected-day':'plain'});
  console.log('DATE_TIME_PICKER_SHARED_ROLES_SAVE_RESET_AND_RELOAD_PASS');
 }finally{await browser.close()}

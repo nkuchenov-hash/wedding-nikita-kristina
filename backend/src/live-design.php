@@ -4,7 +4,7 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'componentHeadingScope'=>'component','componentHeadingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'componentHeadingScope'=>'component','componentHeadingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeTypographyScope'=>'component','dateTimeTypographyRoles'=>[],'dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
 // Schema 3 keeps shared face properties in the desktop wire slot.
 function designFaceKeys(bool $weightException): array {
     return $weightException?['font-family','font-style','letter-spacing']:['font-family','font-style','letter-spacing','font-weight'];
@@ -78,7 +78,9 @@ function designValidate(string $property,mixed $v): string {
 }
 function designMerge(array $state,array $patch,array $manifest): array {
     if(($patch['schema']??null)!==3||!is_array($patch['changes']??null))throw new \InvalidArgumentException('Invalid schema');
-    $types=array_column($manifest['typography'],'id');$spaces=array_column($manifest['spacing'],'id');$selectors=designSelectors($manifest);
+    $genericTypes=array_column($manifest['typography'],'id');
+    $dateTypes=array_column($manifest['dateTime']['typography']??[],'id');
+    $types=array_merge($genericTypes,$dateTypes);$spaces=array_column($manifest['spacing'],'id');$selectors=designSelectors($manifest);
     $typeProps=['font-family','font-size','font-weight','font-style','line-height','letter-spacing'];
     $count=0;
     $dateBindings=[];
@@ -92,6 +94,16 @@ function designMerge(array $state,array $patch,array $manifest): array {
         // A named reset drops the override so future system defaults inherit as usual.
         if($variant===$dateBindings[$id])unset($state['dateTimeVariants'][$id]);
         else $state['dateTimeVariants'][$id]=$variant;
+        ++$count;
+    }
+    $dateTypePatch=$patch['dateTimeTypographyRoles']??[];
+    if(!is_array($dateTypePatch)||count($dateTypePatch)>count($dateBindings))throw new \InvalidArgumentException('Invalid date typography assignments');
+    $state['dateTimeTypographyScope']='component';$state['dateTimeTypographyRoles']??=[];
+    foreach($dateTypePatch as $id=>$role){
+        if(!isset($dateBindings[$id])||($role!==null&&!in_array($role,$dateTypes,true)))
+            throw new \InvalidArgumentException('Invalid date typography role');
+        if($role===null)unset($state['dateTimeTypographyRoles'][$id]);
+        else $state['dateTimeTypographyRoles'][$id]=$role;
         ++$count;
     }
     $state['spacingTokens']??=[];$state['spacingAssignments']??=[];$state['spacingScope']='component';$state['typeFamilyScope']='shared';
@@ -168,7 +180,7 @@ function designMerge(array $state,array $patch,array $manifest): array {
         throw new \InvalidArgumentException('Invalid shared typography assignments');
     $state['componentHeadingScope']='component';$state['componentHeadingRoles']??=[];
     foreach($componentHeadings as $id=>$role){
-        if(!isset($componentHeadingSlots[$id])||($role!==null&&($role==='h0'||!in_array($role,$types,true))))
+        if(!isset($componentHeadingSlots[$id])||($role!==null&&($role==='h0'||!in_array($role,$genericTypes,true))))
             throw new \InvalidArgumentException('Invalid shared typography slot or role');
         // Null follows the manifest default and masks, but never deletes, older per-element choices.
         $state['componentHeadingRoles'][$id]=$role;$count++;
@@ -178,7 +190,7 @@ function designMerge(array $state,array $patch,array $manifest): array {
         foreach($items as $k=>$v){
             $pattern=$field==='headingRoles'?'/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+$/D':'/^[A-Za-z0-9_-]+\.html~(?:all|17|18|19|20)~[A-Za-z0-9_.-]+~(?:ru|en)~[0-9]{1,3}$/D';
             if(strlen($k)>540||!preg_match($pattern,$k))throw new \InvalidArgumentException('Invalid identity');
-            if($field==='headingRoles'&&$v!==null&&($v==='h0'||!in_array($v,$types,true)))throw new \InvalidArgumentException('H0 reserved for hero');
+            if($field==='headingRoles'&&$v!==null&&($v==='h0'||!in_array($v,$genericTypes,true)))throw new \InvalidArgumentException('H0 reserved for hero');
             if($field==='textContent'&&$v!==null){if(!is_array($v)||count($v)!==2||!isset($v['source'],$v['value']))throw new \InvalidArgumentException('Invalid text');foreach($v as $t)if(!is_string($t)||strlen($t)>8000||trim($t)===''||str_contains($t,"\0"))throw new \InvalidArgumentException('Invalid text');}
             $state[$field][$k]=$v;$count++;
         }

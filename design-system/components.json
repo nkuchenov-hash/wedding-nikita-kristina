@@ -1920,6 +1920,71 @@
     "desktopHeaderFluidVw": 1.1
   },
   "dateTime": {
+    "typography": [
+      {
+        "id": "date-large",
+        "label": "Крупный",
+        "name": "Заглавная дата",
+        "description": "Самостоятельная дата над названием дня или в приглашении.",
+        "sample": "17 июня",
+        "properties": {
+          "font-family": "\"PT Serif\",serif",
+          "font-size": "30px",
+          "font-weight": "500",
+          "font-style": "italic",
+          "line-height": "1.18",
+          "letter-spacing": "0em"
+        },
+        "desktop": {
+          "font-size": "30px"
+        },
+        "mobile": {
+          "font-size": "24px"
+        }
+      },
+      {
+        "id": "date-medium",
+        "label": "Средний",
+        "name": "Дата события",
+        "description": "Даты карточек, фактов и отдельных событий.",
+        "sample": "20 июня · 16:00",
+        "properties": {
+          "font-family": "\"PT Serif\",serif",
+          "font-size": "22px",
+          "font-weight": "500",
+          "font-style": "normal",
+          "line-height": "1.25",
+          "letter-spacing": "0em"
+        },
+        "desktop": {
+          "font-size": "22px"
+        },
+        "mobile": {
+          "font-size": "20px"
+        }
+      },
+      {
+        "id": "date-small",
+        "label": "Мелкий",
+        "name": "Время расписания",
+        "description": "Время и даты в плотных строках.",
+        "sample": "14:00–16:30",
+        "properties": {
+          "font-family": "\"PT Serif\",serif",
+          "font-size": "18px",
+          "font-weight": "500",
+          "font-style": "normal",
+          "line-height": "1.2",
+          "letter-spacing": "0em"
+        },
+        "desktop": {
+          "font-size": "18px"
+        },
+        "mobile": {
+          "font-size": "16px"
+        }
+      }
+    ],
     "variants": {
       "plain": {
         "label": "Обычный"
@@ -2066,6 +2131,7 @@
     "date-time-highlight": "#dce5ca",
     "date-time-ink": "#34452c",
     "date-time-padding-inline": ".28em",
+    "date-time-tab-size-fit": "clamp(18px,5vw,28px)",
     "nav-highlight": "rgba(117,139,88,.32)",
     "nav-radius": "999px",
     "nav-item-min-height": "44px",

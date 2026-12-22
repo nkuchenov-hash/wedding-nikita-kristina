@@ -88,8 +88,9 @@ try {
  const another=await read('mobile','.program>h2');
  assert.equal(another.role,'h1');assert.equal(another.line,updated.line);
  await p.click('#open-style');
- await p.waitForFunction(()=>document.querySelectorAll('.type-card[id^="style-"]').length===9&&document.querySelectorAll('.type-card[id^="space-"]').length>0);
- assert.deepEqual(await p.$$eval('.type-card[id^="style-"]',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
+ await p.waitForFunction(()=>document.querySelectorAll('.type-card[id^="style-"]:not([id^="style-date-"])').length===9&&document.querySelectorAll('.type-card[id^="space-"]').length>0);
+ assert.deepEqual(await p.$$eval('.type-card[id^="style-"]:not([id^="style-date-"])',e=>e.map(x=>x.id)),['style-h0','style-h1','style-h2','style-h3','style-h4','style-body','style-caption','style-button','style-label']);
+ assert.deepEqual(await p.$$eval('#date-time-typography .type-card',e=>e.map(x=>x.id)),['style-date-large','style-date-medium','style-date-small']);
  // Both previews must actually use the section token. A draft must change real CSS,
  // not just the number displayed in the design-system inspector.
  const readSections=async d=>p.evaluate(d=>{const doc=document.getElementById(d).contentDocument;const css=doc.defaultView.getComputedStyle(doc.documentElement);const token=css.getPropertyValue('--w-space-section').trim(),welcome=css.getPropertyValue('--w-space-welcome-top').trim();return {token,welcome,paddings:[...doc.querySelectorAll('.welcome,.program,.rsvp')].map(e=>{const s=doc.defaultView.getComputedStyle(e);return [s.paddingTop,s.paddingBottom]})}},d);
