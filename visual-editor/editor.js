@@ -182,6 +182,100 @@ function imageLabel(e){
  }
  return 'Изображение';
 }
+const gapMedia='.hero,.hero-approved,.welcome-collage,.welcome-card-estate,.welcome-card-city,.welcome-program-divider,.bridge-scene,.day-photo,.pd-photo,.pd-activity-photos,.guide-hero,figure';
+const gapPeer=gapMedia+',.welcome,.welcome-grid,.welcome-text,.welcome-text h2,.hero-cta,.program,.program>h2,.rsvp,.pd-activity,.pd-activity>p,.pd-section>h4,.pd-section>p,.guide-card,.guide-card>p';
+const gapNumber=n=>String(Math.round(n*10)/10)+' px';
+const containsPoint=(r,x,y)=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+function textAtPoint(el,x,y){
+ const holder=el.closest('[data-w-type],h1,h2,h3,h4,h5,h6,p,li,figcaption,label');
+ if(!holder)return false;
+ const range=el.ownerDocument.createRange();range.selectNodeContents(holder);
+ return [...range.getClientRects()].some(r=>r.width>0&&r.height>0&&containsPoint(r,x,y));
+}
+function gapPair(a,b,axis){
+ const r=a.getBoundingClientRect(),s=b.getBoundingClientRect();
+ const start=axis==='y'?r.bottom:r.right,end=axis==='y'?s.top:s.left;
+ const crossStart=axis==='y'?Math.max(r.left,s.left):Math.max(r.top,s.top),crossEnd=axis==='y'?Math.min(r.right,s.right):Math.min(r.bottom,s.bottom);
+ return end-start>=3&&crossEnd>crossStart?{start,end,crossStart,crossEnd,value:end-start}:null;
+}
+function gapTarget(el,x,y){
+ if(!el?.closest||el.closest('img,svg,button,a,input,time,textarea,select,dialog,form,nav,.wedding-site-header,.programme-sticky,[role=tab],[contenteditable]')||textAtPoint(el,x,y))return null;
+ const doc=el.ownerDocument;
+ const boxes=[...doc.querySelectorAll(gapPeer)].filter(n=>visible(n));
+ let best=null,score=Infinity;
+ for(const axis of ['y','x']){
+  const main=axis==='y'?y:x,cross=axis==='y'?x:y;
+  const before=[],after=[];
+  for(const node of boxes){
+   const b=node.getBoundingClientRect();
+   const lo=axis==='y'?b.top:b.left,hi=axis==='y'?b.bottom:b.right;
+   const c1=axis==='y'?b.left:b.top,c2=axis==='y'?b.right:b.bottom;
+   if(cross<c1||cross>c2)continue;
+   if(main>hi&&main-hi<240)before.push({node,delta:main-hi});
+   if(main<lo&&lo-main<240)after.push({node,delta:lo-main});
+  }
+  before.sort((a,b)=>a.delta-b.delta);after.sort((a,b)=>a.delta-b.delta);
+  for(const a of before.slice(0,6))for(const b of after.slice(0,6)){
+   if(!a.node.matches(gapMedia)&&!b.node.matches(gapMedia))continue;
+   if(a.node.contains(b.node)||b.node.contains(a.node))continue;
+   if(a.delta+b.delta>=score||!gapPair(a.node,b.node,axis))continue;
+   score=a.delta+b.delta;best={before:a.node,after:b.node,axis};
+  }
+ }
+ if(!best)return null;
+ const pair=[domAddress(best.before),domAddress(best.after)];
+ if(!pair.every(Boolean))return null;
+ return selectionFor(best.before,'gap',{pair,axis:best.axis});
+}
+function renderGap(host,fields){
+ let current=null;
+ for(const d of devs){
+  const doc=frame(d).contentDocument;
+  const nodes=selected.pair.map(q=>doc?.querySelector(q));
+  const box=nodes.every(visible)&&gapPair(nodes[0],nodes[1],selected.axis);
+  const p=document.createElement('p');p.className='usage-note';p.dataset.gapDevice=d;
+  if(box){p.dataset.gapPx=box.value.toFixed(3);p.dataset.gapBefore=selected.pair[0];p.dataset.gapAfter=selected.pair[1];p.dataset.gapAxis=selected.axis;}
+  p.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(box?gapNumber(box.value):'на этом экране такого промежутка нет');
+  fields.append(p);
+  if(d===target&&box)current=nodes;
+ }
+ host.innerHTML='<h2>Промежуток между блоками</h2><p>Фактическое расстояние от края до края, в CSS-пикселях. Это не один отступ из дизайн-системы.</p>';
+ $('controls').hidden=false;$('open-style').hidden=true;$('reset-style').hidden=true;
+ document.querySelectorAll('[data-target]').forEach(b=>{b.classList.toggle('active',b.dataset.target===target);b.setAttribute('aria-pressed',String(b.dataset.target===target))});
+ const desc=document.createElement('p');desc.className='usage-note';desc.textContent='Прозрачное место внутри файла изображения и декоративная обрезка не входят в этот замер. Если отступы соседей схлопываются, их нельзя просто сложить.';fields.append(desc);
+ if(!current)return;
+ const [before,after]=current,axis=selected.axis;
+ let parent=before.parentElement;while(parent&&!parent.contains(after))parent=parent.parentElement;
+ const sideA=axis==='y'?'bottom':'right',sideB=axis==='y'?'top':'left';
+ const candidates=[],seen=new Set();
+ const offer=(node,prop,label)=>{
+  if(!node||!visible(node))return;
+  const key=domAddress(node)+' '+prop;if(seen.has(key))return;seen.add(key);
+  const css=node.ownerDocument.defaultView.getComputedStyle(node),scope=spacingScopeFor(node);
+  const token=knownSpacingId(node.getAttribute('data-w-space-'+prop)||css.getPropertyValue('--w-bound-'+prop).trim());
+  const value=css.getPropertyValue(prop).trim();
+  if(!Number.isFinite(parseFloat(value))||Math.abs(parseFloat(value))<.05)return;
+  candidates.push({node,prop,label,token,value,scope});
+ };
+ const child=(node)=>{while(node.parentElement&&node.parentElement!==parent)node=node.parentElement;return node};
+ const a=parent?child(before):before,b=parent?child(after):after;
+ offer(before,'margin-'+sideA,'Отступ первого блока');
+ offer(after,'margin-'+sideB,'Отступ второго блока');
+ if(a!==before){offer(a,'margin-'+sideA,'Отступ контейнера первого блока');offer(a,'padding-'+sideA,'Внутренний отступ контейнера первого блока');}
+ if(b!==after){offer(b,'margin-'+sideB,'Отступ контейнера второго блока');offer(b,'padding-'+sideB,'Внутренний отступ контейнера второго блока');}
+ if(parent&&a!==b&&/(grid|flex)/.test(parent.ownerDocument.defaultView.getComputedStyle(parent).display))
+   offer(parent,axis==='y'?'row-gap':'column-gap','Интервал общего контейнера');
+ const section=document.createElement('fieldset');section.className='group';section.innerHTML='<legend>Связанные настройки</legend>';
+ const explanation=document.createElement('p');explanation.className='usage-note';explanation.textContent=candidates.length?'Значения около выбранных границ. Итог также зависит от геометрии и размещения блоков.':'У выбранных краёв нет ненулевого отступа или интервала. Расстояние может задаваться размерами, расположением или пустой областью внутри контейнера.';section.append(explanation);
+ for(const {node,prop,label,token,value,scope} of candidates){
+   const row=document.createElement(scope.key?'button':'p');row.dataset.gapControl=prop;
+   row.textContent=label+' · '+value+(token?' · '+spacingById[token].label:'');
+   if(scope.key){row.type='button';row.onclick=()=>{pick(blockSelection(node),target);spacingSide={key:scope.key,prop};renderSelection();fields.querySelector('[data-spacing-property="'+prop+'"]')?.focus();};}
+   else row.className='usage-note';
+   section.append(row);
+ }
+ fields.append(section);
+}
 function identify(el){
  if(!el?.closest)return null;
  const card=cardFor(el);
@@ -238,7 +332,7 @@ function intercept(ev){
  // Leave touch scrolling native. Cancel activation and mouse focus, not gestures.
  if(ev.cancelable&&!ev.type.startsWith('touch'))ev.preventDefault();
  if(ev.type!=='click'&&!(ev.type==='keydown'&&!ev.repeat))return;
- const found=identify(ev.target);
+ const found=(ev.type==='click'&&ev.detail>0?gapTarget(ev.target,ev.clientX,ev.clientY):null)||identify(ev.target);
  if(found){pick(found,d);status('');return}
  selected?.el?.removeAttribute('data-editor-selected');
  selected=null;
@@ -254,7 +348,7 @@ setInterval(()=>{for(const d of devs)try{const f=frame(d),doc=f.contentDocument;
 function load(p){page=p;$('page').value=p;$('copy-language').options[0].textContent='Язык страницы · '+(p==='petersburg-guide.html'?'English':'Русский');selected?.el?.removeAttribute('data-editor-selected');selected=null;renderSelection();for(const d of devs){const f=frame(d),href=url(p).href;if(f.src!==href)f.src=href;}}
 window.showWeddingPage=(path,day,hash)=>{const file=new URL(path,location.href).pathname.split('/').pop();load(discovered.some(x=>x.file===file&&!['index.html','program.html','day-17.html'].includes(file))?file:path.includes('program')?(day||'20'):hash?.includes('rsvp')?'rsvp':'home')};
 window.syncWeddingDay=(day,source)=>{if(page===day)return;if(selected?.el?.closest('#programme-panel')){selected.el.removeAttribute('data-editor-selected');selected=null;renderSelection()}page=day;$('page').value=day;for(const d of devs){const w=frame(d).contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}};
-function pick(found,d){if(!found?.el?.isConnected||!found.el.ownerDocument.defaultView||found.el.ownerDocument!==frame(d).contentDocument)return;selected?.el?.removeAttribute('data-editor-selected');spacingSide=null;selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
+function pick(found,d){if(!found?.el?.isConnected||!found.el.ownerDocument.defaultView||found.el.ownerDocument!==frame(d).contentDocument)return;selected?.el?.removeAttribute('data-editor-selected');spacingSide=null;selected=found;target=d;if(found.kind!=='gap')found.el.setAttribute('data-editor-selected','');renderSelection()}
 function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(!doc?.defaultView)return null;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.welcomePart){const part=doc.querySelector(selected.welcomePart);return visible(part)?part:null;}if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card'||selected.kind==='container')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
 const typography=[['font-family','Шрифт · общий для ПК и телефона','font'],['font-size','Размер, px','px'],['font-weight','Насыщенность','weight'],['font-style','Начертание','style'],['line-height','Межстрочный, %','line'],['letter-spacing','Межбуквенный, em','em']];
 const layout=[['color','Цвет текста','color'],['text-align','Выравнивание','align'],['max-width','Макс. ширина','max'],['background-color','Фон','color'],['border-radius','Скругление','px0'],['opacity','Прозрачность, %','opacity']];
@@ -468,6 +562,7 @@ function dateTimeFields(e,fields){
  label.append(caption,select);box.append(title,note,label,reset);fields.append(box);return true;
 }
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
+if(selected.kind==='gap'){renderGap(host,fields);return;}
 const picked=matchTarget()||selected.el;if(!picked.isConnected||!picked.ownerDocument.defaultView){selected=null;return renderSelection()}
 const s=selected.style,e=picked,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
 const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
@@ -495,7 +590,7 @@ if(media){
  details.textContent='Размер на экране: '+Math.round(e.offsetWidth)+' × '+Math.round(e.offsetHeight)+' px';
  if(e.matches('img'))details.textContent+=' · Исходник: '+(e.naturalWidth?e.naturalWidth+' × '+e.naturalHeight+' px':'не загружен')+' · Вписывание: '+css.objectFit;
  else details.textContent+=' · Фон: '+css.backgroundSize;
- box.append(details);fields.append(box);
+ box.append(details);if(e.matches('img')){const note=document.createElement('p');note.className='usage-note';note.textContent='Пустое место внутри самого фото не является отступом; для проверки расстояния нажмите между блоками.';box.append(note);}fields.append(box);
 }
 if(selected.kind==='text'){
  const parts=e.ownerDocument.defaultView.getWeddingTextFragments?.(e)||[];

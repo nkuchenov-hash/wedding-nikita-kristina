@@ -1,7 +1,7 @@
 name: Verify wedding homepage navigation without publishing
 on:
   push:
-    branches: [dot/wedding-home-navbar, dot/wedding-shared-font-families, dot/wedding-shared-font-face]
+    branches: [dot/wedding-home-navbar, dot/wedding-shared-font-families, dot/wedding-shared-font-face, dot/wedding-measure-photo-gaps]
   pull_request:
     paths:
       - '.github/workflows/wedding-mvp.yml'
