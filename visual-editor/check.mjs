@@ -618,8 +618,8 @@ try {
    assert.notEqual(result.location.font,original.location.font);
  }
  const slotRequest=await saveRequest();
- assert.deepEqual(slotRequest.componentHeadingRoles,{'schedule.place':'h2'});
- assert.ok(!Object.keys(slotRequest.headingRoles).some(k=>k.includes('small')&&k.endsWith('span1')));
+ assert.equal(slotRequest.componentHeadingRoles['schedule.place'],'h2');
+ assert.deepEqual(slotRequest.headingRoles,{},'All visual role writes must be shared, including earlier Welcome and Guide edits');
  await p.select('#heading-role-select','');
  assert.deepEqual(await getCards(),initialLocations,'manifest role reset masks historical local choices');
  assert.equal((await saveRequest()).componentHeadingRoles['schedule.place'],null);
