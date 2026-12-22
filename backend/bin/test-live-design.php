@@ -79,3 +79,20 @@ foreach([
 if(in_array('--spacing-fixture',$argv??[],true)){
  echo json_encode([$first,$second,$third],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),"\n";
 }else echo "LIVE_DESIGN_VALIDATION_OK\nDATE_TIME_VARIANT_ALLOWLIST_AND_DEFAULT_RESET_PASS\n";
+
+$slotLegacy='index.html~all~main1.section3.div1.small1.span1';
+$slotState=designEmpty();
+$slotState['headingRoles'][$slotLegacy]='h4';
+$slotState=designMerge($slotState,['schema'=>3,'changes'=>[],'componentHeadingRoles'=>['schedule.place'=>'h2']],$m);
+if($slotState['componentHeadingScope']!=='component'||$slotState['componentHeadingRoles']!==['schedule.place'=>'h2']||
+   $slotState['headingRoles'][$slotLegacy]!=='h4'||$slotState['revision']!==1)
+    throw new Exception('Missing shared component typography or legacy choice was lost');
+$slotState=designMerge($slotState,['schema'=>3,'changes'=>[],'componentHeadingRoles'=>['schedule.place'=>null]],$m);
+if(!array_key_exists('schedule.place',$slotState['componentHeadingRoles'])||$slotState['componentHeadingRoles']['schedule.place']!==null||
+   $slotState['headingRoles'][$slotLegacy]!=='h4'||$slotState['revision']!==2)
+    throw new Exception('Reset must mask but preserve the old choice');
+foreach([[$slotLegacy=>'h3'],['schedule.unknown'=>'h2'],['content.heading'=>'h3'],['schedule.place'=>'h0'],['schedule.place'=>['mobile'=>'h2']]] as $bad){
+  try{designMerge($slotState,['schema'=>3,'changes'=>[],'componentHeadingRoles'=>$bad],$m);throw new Exception('Accepted arbitrary slot or type');}
+  catch(InvalidArgumentException $expected){}
+}
+if(!in_array('--spacing-fixture',$argv??[],true))echo "SHARED_COMPONENT_TYPOGRAPHY_ALLOWLIST_RESET_LEGACY_OK\n";

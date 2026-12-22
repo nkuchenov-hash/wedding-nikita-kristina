@@ -4,7 +4,7 @@ namespace Wedding;
 require_once __DIR__.'/core.php';
 
 const DESIGN_KEY='live_design_system_v1';
-function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
+function designEmpty(): array {return ['revision'=>0,'changes'=>[],'headingRoles'=>[],'componentHeadingScope'=>'component','componentHeadingRoles'=>[],'textContent'=>[],'spacingTokens'=>[],'spacingAssignments'=>[],'spacingScope'=>'component','dateTimeScope'=>'component','dateTimeVariants'=>[],'typeFamilyScope'=>'shared','typeFaceScope'=>'shared','weightExceptions'=>[],'css'=>''];}
 // Schema 3 keeps shared face properties in the desktop wire slot.
 function designFaceKeys(bool $weightException): array {
     return $weightException?['font-family','font-style','letter-spacing']:['font-family','font-style','letter-spacing','font-weight'];
@@ -159,6 +159,20 @@ function designMerge(array $state,array $patch,array $manifest): array {
         }
     }
     foreach($face as $id=>$byKey)foreach($byKey as $key=>$byDevice)$state['changes'][$id]['desktop'][$key]=$byDevice['desktop']??$byDevice['mobile'];
+    $componentHeadingSlots=[];
+    foreach($manifest['components']??[] as $component)
+        foreach($component['styles']??[] as $style)
+            if(is_array($style['sharedTypography']??null)&&($style['typography']??null)!=='h0')$componentHeadingSlots[$style['id']]=true;
+    $componentHeadings=$patch['componentHeadingRoles']??[];
+    if(!is_array($componentHeadings)||count($componentHeadings)>count($componentHeadingSlots))
+        throw new \InvalidArgumentException('Invalid shared typography assignments');
+    $state['componentHeadingScope']='component';$state['componentHeadingRoles']??=[];
+    foreach($componentHeadings as $id=>$role){
+        if(!isset($componentHeadingSlots[$id])||($role!==null&&($role==='h0'||!in_array($role,$types,true))))
+            throw new \InvalidArgumentException('Invalid shared typography slot or role');
+        // Null follows the manifest default and masks, but never deletes, older per-element choices.
+        $state['componentHeadingRoles'][$id]=$role;$count++;
+    }
     foreach(['headingRoles','textContent'] as $field){
         $items=$patch[$field]??[];if(!is_array($items)||count($items)>160)throw new \InvalidArgumentException('Invalid overrides');
         foreach($items as $k=>$v){

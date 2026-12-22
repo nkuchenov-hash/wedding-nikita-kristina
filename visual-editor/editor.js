@@ -76,6 +76,10 @@ const headingDraftKey='wedding-visual-heading-draft-v1';
 let headingDraft={};
 try{headingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(headingDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||(v!=='h0'&&Object.hasOwn(roleById,v)))))}catch{}
 const savedHeadings=registry.headingRoles||{};
+const componentHeadingKey='wedding-component-heading-draft-v1';
+const savedComponentHeadings=liveState.componentHeadingRoles||{};
+let componentHeadingDraft={};
+try{componentHeadingDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(componentHeadingKey)||'{}')).filter(([id,v])=>byId[id]?.sharedTypography&&(v===null||(v!=='h0'&&Object.hasOwn(roleById,v)))&&(!Object.hasOwn(savedComponentHeadings,id)||savedComponentHeadings[id]!==v)))}catch{}
 const copyDraftKey='wedding-visual-copy-draft-v1';
 let copyDraft={};
 try{copyDraft=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(copyDraftKey)||'{}')).filter(([k,v])=>k.includes('~')&&(v===null||typeof v?.source==='string'&&typeof v?.value==='string')))}catch{}
@@ -138,9 +142,9 @@ for(const d of devs){
  $('zoom-auto-'+d).addEventListener('click',()=>setPreviewZoom(d,null));
 }
 new ResizeObserver(fit).observe($('canvas'));addEventListener('resize',fit);
-function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(weightDraftKey,JSON.stringify(weightDraft));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft));localStorage.setItem(dateTimeDraftKey,JSON.stringify(dateTimeDraft))}catch{}$('save').disabled=!Object.keys(dateTimeDraft).length&&!Object.keys(weightDraft).length&&!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
+function saveDraft(){try{localStorage.setItem(key,JSON.stringify(changes));localStorage.setItem(weightDraftKey,JSON.stringify(weightDraft));localStorage.setItem(headingDraftKey,JSON.stringify(headingDraft));localStorage.setItem(componentHeadingKey,JSON.stringify(componentHeadingDraft));localStorage.setItem(copyDraftKey,JSON.stringify(copyDraft));localStorage.setItem(spacingDraftKey,JSON.stringify(spacingDraft));localStorage.setItem(tokenDraftKey,JSON.stringify(tokenDraft));localStorage.setItem(dateTimeDraftKey,JSON.stringify(dateTimeDraft))}catch{}$('save').disabled=!Object.keys(dateTimeDraft).length&&!Object.keys(weightDraft).length&&!Object.keys(tokenDraft).length&&!Object.keys(spacingDraft).length&&!Object.keys(copyDraft).length&&!Object.keys(headingDraft).length&&!Object.keys(componentHeadingDraft).length&&!Object.values(changes).some(ds=>Object.values(ds).some(p=>Object.keys(p).length));}
 function css(d){const newTokens=Object.entries(tokenDraft).map(([id,t])=>'--w-space-'+id+':'+(changes['space.'+id]?.[d]?.value??t[d]+'px')+'!important;').join('');return (newTokens?':root{'+newTokens+'}\n':'')+Object.entries(changes).flatMap(([id,ds])=>{const props=id.startsWith('type.')&&roleById[id.slice(5)]?roleValues(id.slice(5),d):ds[d];if(!props||!Object.keys(props).length)return[];if(id.startsWith('type.')&&roleById[id.slice(5)])return ':root{'+Object.entries(props).filter(([k])=>typeProps.includes(k)).map(([k,v])=>'--w-type-'+id.slice(5)+'-'+k+':'+v+'!important').join(';')+'}';if(id.startsWith('space.')&&spacingById[id.slice(6)])return ':root{--w-space-'+id.slice(6)+':'+props.value+'!important}';const s=byId[id];if(!s)return[];return s.selectors.join(',')+'{'+Object.entries(props).filter(([k])=>!typeProps.includes(k)&&!spacingProps.test(k)).map(([k,v])=>k+':'+v+'!important').join(';')+'}'}).join('\n')}
-function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingDateTime&&doc._wDateTimeDraft!==dateTimeDraft){doc._wDateTimeDraft=dateTimeDraft;doc.defaultView.previewWeddingDateTime({...savedDateTime,...dateTimeDraft})}if(doc.defaultView.previewWeddingSpacing&&doc._wSpacingDraft!==spacingDraft){doc._wSpacingDraft=spacingDraft;doc.defaultView.previewWeddingSpacing(spacingDraft)}if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&doc._wHeadingDraft!==headingDraft){doc._wHeadingDraft=headingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft)}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>familyOf(ds));let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
+function apply(doc,d){if(!doc?.head)return;if(doc.defaultView.previewWeddingDateTime&&doc._wDateTimeDraft!==dateTimeDraft){doc._wDateTimeDraft=dateTimeDraft;doc.defaultView.previewWeddingDateTime({...savedDateTime,...dateTimeDraft})}if(doc.defaultView.previewWeddingSpacing&&doc._wSpacingDraft!==spacingDraft){doc._wSpacingDraft=spacingDraft;doc.defaultView.previewWeddingSpacing(spacingDraft)}if(doc.defaultView.previewWeddingCopy&&doc._wCopyDraft!==copyDraft){doc._wCopyDraft=copyDraft;doc.defaultView.previewWeddingCopy(copyDraft)}if(doc.defaultView.previewWeddingHeadingRoles&&(doc._wHeadingDraft!==headingDraft||doc._wComponentHeadingDraft!==componentHeadingDraft)){doc._wHeadingDraft=headingDraft;doc._wComponentHeadingDraft=componentHeadingDraft;doc.defaultView.previewWeddingHeadingRoles(headingDraft,{...savedComponentHeadings,...componentHeadingDraft})}let st=doc.getElementById('visual-editor-override');if(!st){st=doc.createElement('style');st.id='visual-editor-override';doc.head.prepend(st)}const rules='@layer weddingVisualDraft{'+css(d)+'}';if(st.textContent!==rules)st.textContent=rules;const requires=Object.values(changes).some(ds=>familyOf(ds));let link=doc.getElementById('visual-editor-fonts');if(requires&&!link){link=doc.createElement('link');link.rel='stylesheet';link.id='visual-editor-fonts';link.href=new URL('../fonts/fonts.css',location.href).href;doc.head.append(link)}else if(!requires&&link)link.remove()}
 function applyAll(){for(const d of devs)try{apply(frame(d).contentDocument,d)}catch{}saveDraft()}
 function visible(el){return !!(el&&el.getClientRects().length&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0)}
 function computed(el){const c=el.ownerDocument.defaultView.getComputedStyle(el),out={};for(const p of ['font-family','font-size','font-weight','font-style','line-height','letter-spacing','color','text-align','background-color','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom','gap','width','max-width','height','opacity','border-color','border-width','border-style'])out[p]=c.getPropertyValue(p);return out}
@@ -181,6 +185,105 @@ function imageLabel(e){
    if(!src.startsWith('data:'))try{return decodeURIComponent(new URL(src,e.baseURI).pathname.split('/').pop())||'Изображение'}catch{}
  }
  return 'Изображение';
+}
+const gapMedia='.hero,.hero-approved,.welcome-collage,.welcome-card-estate,.welcome-card-city,.welcome-program-divider,.bridge-scene,.day-photo,.pd-photo,.pd-activity-photos,.guide-hero,figure';
+const gapPeer=gapMedia+',.welcome,.welcome-grid,.welcome-text,.welcome-text h2,.hero-cta,.program,.program>h2,.rsvp,.pd-activity,.pd-activity>p,.pd-section>h4,.pd-section>p,.guide-card,.guide-card>p';
+const gapNumber=n=>String(Math.round(n*10)/10)+' px';
+const containsPoint=(r,x,y)=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+function textAtPoint(el,x,y){
+ const holder=el.closest('[data-w-type],h1,h2,h3,h4,h5,h6,p,li,figcaption,label');
+ if(!holder)return false;
+ const doc=el.ownerDocument,range=doc.createRange(),walker=doc.createTreeWalker(holder,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode()){
+  if(!walker.currentNode.data.trim())continue;range.selectNodeContents(walker.currentNode);
+  if([...range.getClientRects()].some(r=>r.width>0&&r.height>0&&containsPoint(r,x,y)))return true;
+ }
+ return false;
+}
+function gapPair(a,b,axis){
+ const r=a.getBoundingClientRect(),s=b.getBoundingClientRect();
+ if(!r.width||!r.height||!s.width||!s.height)return null;
+ const start=axis==='y'?r.bottom:r.right,end=axis==='y'?s.top:s.left;
+ const crossStart=axis==='y'?Math.max(r.left,s.left):Math.max(r.top,s.top),crossEnd=axis==='y'?Math.min(r.right,s.right):Math.min(r.bottom,s.bottom);
+ return end-start>=3&&crossEnd>crossStart?{start,end,crossStart,crossEnd,value:end-start}:null;
+}
+function gapTarget(el,x,y){
+ if(!el?.closest||el.closest('img,svg,button,a,input,time,textarea,select,dialog,form,nav,.wedding-site-header,.programme-sticky,[role=tab],[contenteditable]')||textAtPoint(el,x,y))return null;
+ const doc=el.ownerDocument;
+ const boxes=[...doc.querySelectorAll(gapPeer)].filter(n=>visible(n)&&parseFloat(doc.defaultView.getComputedStyle(n).opacity)>0);
+ let best=null,score=Infinity;
+ for(const axis of ['y','x']){
+  const main=axis==='y'?y:x,cross=axis==='y'?x:y;
+  const before=[],after=[];
+  for(const node of boxes){
+   const b=node.getBoundingClientRect();
+   const lo=axis==='y'?b.top:b.left,hi=axis==='y'?b.bottom:b.right;
+   const c1=axis==='y'?b.left:b.top,c2=axis==='y'?b.right:b.bottom;
+   if(cross<c1||cross>c2)continue;
+   if(main>hi&&main-hi<240)before.push({node,delta:main-hi});
+   if(main<lo&&lo-main<240)after.push({node,delta:lo-main});
+  }
+  before.sort((a,b)=>a.delta-b.delta);after.sort((a,b)=>a.delta-b.delta);
+  for(const a of before.slice(0,6))for(const b of after.slice(0,6)){
+   if(!a.node.matches(gapMedia)&&!b.node.matches(gapMedia))continue;
+   if(a.node.contains(b.node)||b.node.contains(a.node))continue;
+   if(a.delta+b.delta>=score||!gapPair(a.node,b.node,axis))continue;
+   score=a.delta+b.delta;best={before:a.node,after:b.node,axis};
+  }
+ }
+ if(!best)return null;
+ const pair=[domAddress(best.before),domAddress(best.after)];
+ if(!pair.every(Boolean))return null;
+ return selectionFor(best.before,'gap',{pair,axis:best.axis});
+}
+function renderGap(host,fields){
+ let current=null;
+ for(const d of devs){
+  const doc=frame(d).contentDocument;
+  const nodes=selected.pair.map(q=>doc?.querySelector(q));
+  const box=nodes.every(visible)&&gapPair(nodes[0],nodes[1],selected.axis);
+  const p=document.createElement('p');p.className='usage-note';p.dataset.gapDevice=d;
+  if(box){p.dataset.gapPx=box.value.toFixed(3);p.dataset.gapBefore=selected.pair[0];p.dataset.gapAfter=selected.pair[1];p.dataset.gapAxis=selected.axis;}
+  p.textContent=(d==='desktop'?'ПК: ':'Телефон: ')+(box?gapNumber(box.value):'на этом экране такого промежутка нет');
+  fields.append(p);
+  if(d===target&&box)current=nodes;
+ }
+ host.innerHTML='<h2>Промежуток между блоками</h2><p>Фактическое расстояние от края до края, в CSS-пикселях. Это не один отступ из дизайн-системы.</p>';
+ $('controls').hidden=false;$('open-style').hidden=true;$('reset-style').hidden=true;
+ document.querySelectorAll('[data-target]').forEach(b=>{b.classList.toggle('active',b.dataset.target===target);b.setAttribute('aria-pressed',String(b.dataset.target===target))});
+ const desc=document.createElement('p');desc.className='usage-note';desc.textContent='Прозрачное место внутри файла изображения и декоративная обрезка не входят в этот замер. Если отступы соседей схлопываются, их нельзя просто сложить.';fields.append(desc);
+ if(!current)return;
+ const [before,after]=current,axis=selected.axis;
+ let parent=before.parentElement;while(parent&&!parent.contains(after))parent=parent.parentElement;
+ const sideA=axis==='y'?'bottom':'right',sideB=axis==='y'?'top':'left';
+ const candidates=[],seen=new Set();
+ const offer=(node,prop,label)=>{
+  if(!node||!visible(node))return;
+  const key=domAddress(node)+' '+prop;if(seen.has(key))return;seen.add(key);
+  const css=node.ownerDocument.defaultView.getComputedStyle(node),scope=spacingScopeFor(node);
+  const token=knownSpacingId(node.getAttribute('data-w-space-'+prop)||css.getPropertyValue('--w-bound-'+prop).trim());
+  const value=css.getPropertyValue(prop).trim();
+  if(!Number.isFinite(parseFloat(value))||Math.abs(parseFloat(value))<.05)return;
+  candidates.push({node,prop,label,token,value,scope});
+ };
+ const child=(node)=>{while(node.parentElement&&node.parentElement!==parent)node=node.parentElement;return node};
+ const a=parent?child(before):before,b=parent?child(after):after;
+ offer(before,'margin-'+sideA,'Отступ первого блока');
+ offer(after,'margin-'+sideB,'Отступ второго блока');
+ if(a!==before){offer(a,'margin-'+sideA,'Отступ контейнера первого блока');offer(a,'padding-'+sideA,'Внутренний отступ контейнера первого блока');}
+ if(b!==after){offer(b,'margin-'+sideB,'Отступ контейнера второго блока');offer(b,'padding-'+sideB,'Внутренний отступ контейнера второго блока');}
+ if(parent&&a!==b&&/(grid|flex)/.test(parent.ownerDocument.defaultView.getComputedStyle(parent).display))
+   offer(parent,axis==='y'?'row-gap':'column-gap','Интервал общего контейнера');
+ const section=document.createElement('fieldset');section.className='group';section.innerHTML='<legend>Связанные настройки</legend>';
+ const explanation=document.createElement('p');explanation.className='usage-note';explanation.textContent=candidates.length?'Значения около выбранных границ. Итог также зависит от геометрии и размещения блоков.':'У выбранных краёв нет ненулевого отступа или интервала. Расстояние может задаваться размерами, расположением или пустой областью внутри контейнера.';section.append(explanation);
+ for(const {node,prop,label,token,value,scope} of candidates){
+   const row=document.createElement(scope.key?'button':'p');row.dataset.gapControl=prop;
+   row.textContent=label+' · '+value+(token?' · '+spacingById[token].label:'');
+   if(scope.key){row.type='button';row.onclick=()=>{pick(blockSelection(node),target);spacingSide={key:scope.key,prop};renderSelection();fields.querySelector('[data-spacing-property="'+prop+'"]')?.focus();};}
+   else row.className='usage-note';
+   section.append(row);
+ }
+ fields.append(section);
 }
 function identify(el){
  if(!el?.closest)return null;
@@ -238,7 +341,7 @@ function intercept(ev){
  // Leave touch scrolling native. Cancel activation and mouse focus, not gestures.
  if(ev.cancelable&&!ev.type.startsWith('touch'))ev.preventDefault();
  if(ev.type!=='click'&&!(ev.type==='keydown'&&!ev.repeat))return;
- const found=identify(ev.target);
+ const found=(ev.type==='click'&&ev.detail>0?gapTarget(ev.target,ev.clientX,ev.clientY):null)||identify(ev.target);
  if(found){pick(found,d);status('');return}
  selected?.el?.removeAttribute('data-editor-selected');
  selected=null;
@@ -254,7 +357,7 @@ setInterval(()=>{for(const d of devs)try{const f=frame(d),doc=f.contentDocument;
 function load(p){page=p;$('page').value=p;$('copy-language').options[0].textContent='Язык страницы · '+(p==='petersburg-guide.html'?'English':'Русский');selected?.el?.removeAttribute('data-editor-selected');selected=null;renderSelection();for(const d of devs){const f=frame(d),href=url(p).href;if(f.src!==href)f.src=href;}}
 window.showWeddingPage=(path,day,hash)=>{const file=new URL(path,location.href).pathname.split('/').pop();load(discovered.some(x=>x.file===file&&!['index.html','program.html','day-17.html'].includes(file))?file:path.includes('program')?(day||'20'):hash?.includes('rsvp')?'rsvp':'home')};
 window.syncWeddingDay=(day,source)=>{if(page===day)return;if(selected?.el?.closest('#programme-panel')){selected.el.removeAttribute('data-editor-selected');selected=null;renderSelection()}page=day;$('page').value=day;for(const d of devs){const w=frame(d).contentWindow;if(w!==source&&typeof w.setWeddingProgrammeDay==='function')w.setWeddingProgrammeDay(day)}};
-function pick(found,d){if(!found?.el?.isConnected||!found.el.ownerDocument.defaultView||found.el.ownerDocument!==frame(d).contentDocument)return;selected?.el?.removeAttribute('data-editor-selected');spacingSide=null;selected=found;target=d;found.el.setAttribute('data-editor-selected','');renderSelection()}
+function pick(found,d){if(!found?.el?.isConnected||!found.el.ownerDocument.defaultView||found.el.ownerDocument!==frame(d).contentDocument)return;selected?.el?.removeAttribute('data-editor-selected');spacingSide=null;selected=found;target=d;if(found.kind!=='gap')found.el.setAttribute('data-editor-selected','');renderSelection()}
 function matchTarget(){if(!selected)return null;const doc=frame(target).contentDocument;if(!doc?.defaultView)return null;if(selected.el.ownerDocument===doc&&selected.el.isConnected)return selected.el;if(selected.welcomePart){const part=doc.querySelector(selected.welcomePart);return visible(part)?part:null;}if(selected.headingKey)return [...doc.querySelectorAll('[data-w-heading-key]')].find(e=>e.dataset.wHeadingKey===selected.headingKey&&visible(e))||null;const same=selected.address&&doc.querySelector(selected.address);if(visible(same))return same;if(selected.kind==='image'||selected.kind==='background'||selected.kind==='card'||selected.kind==='container')return null;const selectors=selected.style?.selectors.join(',')||('[data-w-type="'+selected.role+'"]');return [...doc.querySelectorAll(selectors)].find(visible)}
 const typography=[['font-family','Шрифт · общий для ПК и телефона','font'],['font-size','Размер, px','px'],['font-weight','Насыщенность','weight'],['font-style','Начертание','style'],['line-height','Межстрочный, %','line'],['letter-spacing','Межбуквенный, em','em']];
 const layout=[['color','Цвет текста','color'],['text-align','Выравнивание','align'],['max-width','Макс. ширина','max'],['background-color','Фон','color'],['border-radius','Скругление','px0'],['opacity','Прозрачность, %','opacity']];
@@ -468,12 +571,15 @@ function dateTimeFields(e,fields){
  label.append(caption,select);box.append(title,note,label,reset);fields.append(box);return true;
 }
 function renderSelection(){const host=$('selection'),fields=$('fields');fields.replaceChildren();if(!selected){host.innerHTML='<h2>Выберите элемент</h2><p>Нажмите на текст или компонент сайта.</p>';$('controls').hidden=true;return}
+if(selected.kind==='gap'){renderGap(host,fields);return;}
 const picked=matchTarget()||selected.el;if(!picked.isConnected||!picked.ownerDocument.defaultView){selected=null;return renderSelection()}
 const s=selected.style,e=picked,role=roleById[selected.role],media=selected.kind==='image'||selected.kind==='background';
 const kindLabel=media?(selected.kind==='background'?'Фоновое изображение':'Изображение'):selected.kind==='card'?'Карточка':selected.kind==='container'?(selected.label||'Контейнер'):'Текст сайта';
 const label=media||selected.kind==='card'||selected.kind==='container'?kindLabel:role?role.label+' · '+role.name:(s?.label||kindLabel);
 const imageCaption=media?imageLabel(e):null;
-host.innerHTML='<div class="crumb">'+esc(s?s.component.label+' / '+s.label:kindLabel)+(role?' / '+esc(role.label):'')+'</div><h2>'+esc(label)+'</h2><p>'+esc(role?.description||s?.description||'')+'</p>'+(imageCaption?'<p class="usage-note">'+esc(imageCaption)+'</p>':'');
+const slot=selected.kind==='text'?e.ownerDocument.defaultView.weddingComponentTypographyScope?.(e):null;
+const breadcrumb=slot?slot.component+' → '+slot.label:s?s.component.label+' / '+s.label:kindLabel;
+host.innerHTML='<div class="crumb">'+esc(breadcrumb)+(role?' / '+esc(role.label):'')+'</div><h2>'+esc(label)+'</h2><p>'+esc(role?.description||s?.description||'')+'</p>'+(imageCaption?'<p class="usage-note">'+esc(imageCaption)+'</p>':'');
 $('controls').hidden=false;$('open-style').hidden=!role;$('reset-style').hidden=!role&&!s;
 document.querySelectorAll('[data-target]').forEach(b=>(b.classList.toggle('active',b.dataset.target===target),b.setAttribute('aria-pressed',String(b.dataset.target===target))));
 dateTimeFields(e,fields);
@@ -495,7 +601,7 @@ if(media){
  details.textContent='Размер на экране: '+Math.round(e.offsetWidth)+' × '+Math.round(e.offsetHeight)+' px';
  if(e.matches('img'))details.textContent+=' · Исходник: '+(e.naturalWidth?e.naturalWidth+' × '+e.naturalHeight+' px':'не загружен')+' · Вписывание: '+css.objectFit;
  else details.textContent+=' · Фон: '+css.backgroundSize;
- box.append(details);fields.append(box);
+ box.append(details);if(e.matches('img')){const note=document.createElement('p');note.className='usage-note';note.textContent='Пустое место внутри самого фото не является отступом; для проверки расстояния нажмите между блоками.';box.append(note);}fields.append(box);
 }
 if(selected.kind==='text'){
  const parts=e.ownerDocument.defaultView.getWeddingTextFragments?.(e)||[];
@@ -548,7 +654,33 @@ if(selected.kind==='text'){
  }
  fields.prepend(box);
 }
-if(selected.headingKey){
+if(slot){
+ const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
+ field.className='field wide';caption.textContent='Стиль текста компонента';select.id='heading-role-select';
+ const stated=Object.hasOwn(componentHeadingDraft,slot.id)?componentHeadingDraft[slot.id]:savedComponentHeadings[slot.id];
+ const def=roleById[slot.defaultRole];
+ select.add(new Option('Система · '+def.label+' · '+def.name,''));
+ for(const t of roles.filter(t=>t.id!=='h0'))select.add(new Option(t.label+' · '+t.name,t.id));
+ select.value=stated||'';
+ const setSlot=value=>{
+   componentHeadingDraft={...componentHeadingDraft};
+   if(Object.hasOwn(savedComponentHeadings,slot.id)&&value===savedComponentHeadings[slot.id])delete componentHeadingDraft[slot.id];
+   else componentHeadingDraft[slot.id]=value;
+   applyAll();
+   const current=matchTarget()||selected.el;
+   if(current?.dataset.wType)selected.role=current.dataset.wType;
+   renderSelection();
+   status('Стиль слота изменён во всех экземплярах компонента в предпросмотре.');
+ };
+ select.onchange=()=>setSlot(select.value||null);
+ field.append(caption,select);fields.append(field);
+ const note=document.createElement('p');note.className='usage-note';note.dataset.componentTypography=slot.id;
+ note.textContent='Общий стиль элемента «'+slot.label+'»: меняется во всех экземплярах компонента на обеих версиях. Текст и остальные элементы не меняются.';
+ fields.append(note);
+ if(stated||stated===undefined&&role?.id!==slot.defaultRole){
+   const reset=document.createElement('button');reset.type='button';reset.textContent='Вернуть системный стиль · '+def.label;reset.onclick=()=>setSlot(null);fields.append(reset);
+ }
+}else if(selected.headingKey){
  const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
  field.className='field wide';caption.textContent='Стиль элемента';select.id='heading-role-select';
  const headingKey=selected.headingKey;
@@ -661,7 +793,7 @@ async function publishJson(response){
  if(!response.headers.get('content-type')?.includes('application/json'))return null;
  try{return await response.json()}catch{return null}
 }
-function makePublishPayload(){return {schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft,dateTimeVariants:dateTimeDraft}}
+function makePublishPayload(){return {schema:3,revision:liveState.revision,changes,weightExceptions:weightDraft,headingRoles:headingDraft,componentHeadingRoles:componentHeadingDraft,textContent:copyDraft,spacingTokens:tokenDraft,spacingAssignments:spacingDraft,dateTimeVariants:dateTimeDraft}}
 function reloadEditor(){
  try{sessionStorage.setItem(publishViewKey,JSON.stringify({page,lang:$('copy-language').value,view,mode}))}catch{}
  location.reload();
@@ -672,7 +804,7 @@ function clearAcknowledgedDraft(payload){
  const remove=(now,ack)=>{for(const [k,v] of Object.entries(ack||{}))if(Object.hasOwn(now,k)&&same(now[k],v))delete now[k]};
  for(const [id,byDevice] of Object.entries(payload.changes||{}))for(const [d,props] of Object.entries(byDevice))remove(changes[id]?.[d]||{},props);
  for(const [id,props] of Object.entries(payload.spacingAssignments||{}))remove(spacingDraft[id]||{},props);
- for(const [now,ack] of [[weightDraft,payload.weightExceptions],[headingDraft,payload.headingRoles],[copyDraft,payload.textContent],[tokenDraft,payload.spacingTokens],[dateTimeDraft,payload.dateTimeVariants]])remove(now,ack);
+ for(const [now,ack] of [[weightDraft,payload.weightExceptions],[headingDraft,payload.headingRoles],[componentHeadingDraft,payload.componentHeadingRoles],[copyDraft,payload.textContent],[tokenDraft,payload.spacingTokens],[dateTimeDraft,payload.dateTimeVariants]])remove(now,ack);
  for(const [id,byDevice] of Object.entries(changes)){
   for(const d of devs)if(byDevice[d]&&!Object.keys(byDevice[d]).length)delete byDevice[d];
   if(!Object.keys(byDevice).length)delete changes[id];
@@ -704,6 +836,7 @@ $('save').onclick=async()=>{
  if(!pendingPublish){
   if(production&&liveState.typeFaceScope!=='shared'&&(Object.keys(weightDraft).length||Object.entries(changes).some(([id,ds])=>id.startsWith('type.')&&faceKeys.some(k=>fromBoth(ds,k)!==undefined))))return error('Сервер ещё не поддерживает сохранение общих шрифтов. Черновик сохранён.', 'refresh');
   if(!liveAvailable)return error('Публичная версия настроек недоступна. Черновик сохранён.', 'refresh');
+  if(Object.keys(componentHeadingDraft).length&&production&&liveState.componentHeadingScope!=='component')return error('Сервер ещё не поддерживает сохранение общих стилей компонентов. Черновик сохранён.', 'refresh');
   if(Object.keys(dateTimeDraft).length&&production&&liveState.dateTimeScope!=='component')return error('Сервер ещё не поддерживает сохранение оформления дат. Черновик сохранён.', 'refresh');
   if((Object.keys(tokenDraft).length||Object.keys(spacingDraft).length)&&production&&(!Object.hasOwn(liveState,'spacingAssignments')||!Object.hasOwn(liveState,'spacingTokens')||(Object.keys(spacingDraft).length&&liveState.spacingScope!=='component')))return error('Сервер ещё не поддерживает сохранение общих отступов. Черновик сохранён.','refresh');
  }
