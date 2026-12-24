@@ -71,4 +71,22 @@ try {
  await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.welcome-text h2')));
  assert.deepEqual(errors,[],'No external network requests allowed');
  console.log('STANDALONE_TYPOGRAPHY_BROWSER_OK');
+ const workshopErrors=[];
+ p.on('pageerror',e=>workshopErrors.push(e.message));
+ const response=await p.goto(base+'wedding-typography-workshop.html',{waitUntil:'networkidle0'});
+ assert.equal(response.status(),200);
+ await p.waitForSelector('#roleRows tr');
+ assert.equal(await p.$eval('#roleRows tr',rows=>rows.length),11);
+ assert.ok(await p.$eval('#preset option',options=>options.length)>1);
+ await p.click('#viewport [data-v="both"]');
+ await p.click('#screen [data-v="day"]');
+ await p.$eval('#preset',e=>{e.selectedIndex=2;e.dispatchEvent(new Event('change',{bubbles:true}))});
+ await p.click('#editDevice [data-v="desktop"]');
+ await p.$eval('input[aria-label="H1 size"]',e=>{e.value=60;e.dispatchEvent(new Event('change',{bubbles:true}))});
+ assert.equal(await p.$eval('input[aria-label="H1 size"]',e=>e.value),'60');
+ await p.evaluate(()=>document.fonts.ready);
+ assert.ok(await p.$eval('#previews',e=>e.textContent.length)>100);
+ assert.deepEqual(workshopErrors,[]);
+ assert.deepEqual(errors,[],'Workshop must not request external assets');
+ console.log('TYPOGRAPHY_WORKSHOP_BROWSER_OK');
 }finally{await b.close()}

@@ -4,6 +4,9 @@ set -euo pipefail
 rm -rf _type-lab
 mkdir -p _type-lab/fonts
 cp typography-lab/index.html _type-lab/index.html
+# Preserve the standalone workshop without replacing the existing shared editor.
+cp typography-lab/wedding-typography-workshop.html _type-lab/wedding-typography-workshop.html
+cmp typography-lab/wedding-typography-workshop.html _type-lab/wedding-typography-workshop.html
 bash design-system/build-fonts.sh _type-lab/fonts
 
 set -euo pipefail
