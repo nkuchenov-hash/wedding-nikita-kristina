@@ -76,8 +76,8 @@ try {
  const response=await p.goto(base+'wedding-typography-workshop.html',{waitUntil:'networkidle0'});
  assert.equal(response.status(),200);
  await p.waitForSelector('#roleRows tr');
- assert.equal(await p.$eval('#roleRows tr',rows=>rows.length),11);
- assert.ok(await p.$eval('#preset option',options=>options.length)>1);
+ await p.waitForFunction(()=>document.querySelectorAll('#roleRows tr').length===11);
+ await p.waitForFunction(()=>document.querySelectorAll('#preset option').length>1);
  await p.click('#viewport [data-v="both"]');
  await p.click('#screen [data-v="day"]');
  await p.$eval('#preset',e=>{e.selectedIndex=2;e.dispatchEvent(new Event('change',{bubbles:true}))});
