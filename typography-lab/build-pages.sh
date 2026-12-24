@@ -15,3 +15,6 @@ python3 typography-lab/stage-demo.py
 rm -rf _pages/typography-lab
 cp -a _type-lab _pages/typography-lab
 printf '%s\n' "${GITHUB_SHA:0:12}" > _pages/typography-lab/version.txt
+
+# Confirm the exact source is present in the final Pages artifact.
+cmp typography-lab/wedding-typography-workshop.html _pages/typography-lab/wedding-typography-workshop.html
