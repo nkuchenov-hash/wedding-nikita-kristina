@@ -13,7 +13,7 @@ try {
  p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
  await p.goto(base,{waitUntil:'networkidle0'});
  await p.waitForFunction(()=>['desktop','mobile'].every(d=>document.getElementById(d).contentDocument?.querySelector('.programme-description h3')));
- const snap=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{const doc=document.getElementById(d).contentDocument;return[d,['.programme-description h3','.program>h2','.programme-description h5','.programme-description .pd-lead'].map(q=>{const c=doc.defaultView.getComputedStyle(doc.querySelector(q));return {family:c.fontFamily,weight:c.fontWeight,style:c.fontStyle,size:c.fontSize,tracking:c.letterSpacing,line:c.lineHeight}})]})));
+ const snap=()=>p.evaluate(()=>Object.fromEntries(['desktop','mobile'].map(d=>{const doc=document.getElementById(d).contentDocument;return[d,['.programme-description h3','.program>h2,.pd-main-title','.programme-description h5','.programme-description .pd-lead'].map(q=>{const c=doc.defaultView.getComputedStyle(doc.querySelector(q));return {family:c.fontFamily,weight:c.fontWeight,style:c.fontStyle,size:c.fontSize,tracking:c.letterSpacing,line:c.lineHeight}})]})));
  const set=async(id,v)=>p.$eval(id,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
  const a=await snap();
  // A text click must select the correct device and role without changing typography.

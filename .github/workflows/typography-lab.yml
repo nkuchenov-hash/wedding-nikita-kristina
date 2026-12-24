@@ -45,7 +45,7 @@ jobs:
             node tools/stage-guest-online.mjs
             mkdir -p _pages/design-preview
             cp design-preview/index.html _pages/design-preview/index.html
-            printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Сайт готовится</title>Сайт готовится' > _pages/index.html
+            printf '%s\n' '<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Никита и Кристина</title><link rel="canonical" href="https://nikitakristina.ru/"><script>location.replace("https://nikitakristina.ru/"+location.search+location.hash)</script><meta http-equiv="refresh" content="0;url=https://nikitakristina.ru/"></head><body><a href="https://nikitakristina.ru/">Открыть свадебное приглашение</a></body></html>' > _pages/index.html
             # Preserve the portrait preview rather than silently deleting it.
             python3 hero-test/stage.py
             cp hero-test/compare.html _pages/hero-test/compare.html
@@ -84,7 +84,7 @@ jobs:
           set -euo pipefail
           BASE=https://nkuchenov-hash.github.io/wedding-nikita-kristina/typography-lab
           for i in $(seq 1 12); do
-            if curl -fsSL --max-time 15 "$BASE/version.txt?v=${GITHUB_SHA:0:12}" | grep -Fxq "${GITHUB_SHA:0:12}" && curl -fsSL --max-time 15 "$BASE/demo/program.html" | grep -Fq 'programme.js' && curl -fsSL --max-time 15 "$BASE/fonts/fonts.css" >/dev/null; then
+            if curl -fsSL --max-time 15 "$BASE/version.txt?v=${GITHUB_SHA:0:12}" | grep -Fxq "${GITHUB_SHA:0:12}" && curl -fsSL --max-time 15 "$BASE/demo/program.html" | grep -Fq 'programme.js' && curl -fsSL --max-time 15 "$BASE/fonts/fonts.css" >/dev/null && curl -fsSL --max-time 30 "$BASE/wedding-typography-workshop.html?v=${GITHUB_SHA:0:12}" -o /tmp/published-workshop.html && cmp typography-lab/wedding-typography-workshop.html /tmp/published-workshop.html; then
               echo TYPOGRAPHY_GITHUB_PAGES_VERIFIED
               exit 0
             fi

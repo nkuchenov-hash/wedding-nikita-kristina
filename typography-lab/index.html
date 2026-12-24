@@ -80,7 +80,7 @@ function persist(){try{localStorage.setItem(storeKey,JSON.stringify(state));loca
 function status(s){$('status').textContent=s}
 const pageSelectors={
  title:['html:not(.programme-view) body .hero .hero-text h1','.programme-detail .programme-description h3'],
- section:['html:not(.programme-view) body .welcome .welcome-text h2','html:not(.programme-view) body .rsvp .rsvp-content h2','.program>h2','.programme-detail .pd-section h4'],
+ section:['html:not(.programme-view) body .welcome .welcome-text h2','html:not(.programme-view) body .rsvp .rsvp-content h2','.program>h2','.pd-main-title','.programme-detail .pd-section h4'],
  sub:['html:not(.programme-view) body .program .day-copy h3','html:not(.programme-view) body .program .day-copy p','html.programme-view body .programme-detail .programme-description h5','html.programme-view body .programme-detail .pd-transport-copy h5'],
  body:['html:not(.programme-view) body .welcome .welcome-text p','html:not(.programme-view) body .rsvp .rsvp-content>p','html.programme-view body .programme-detail .programme-description :is(p:not(.pd-date),.pd-fact strong)'],
  brand:['html.programme-view .hero .hero-text h1'],
