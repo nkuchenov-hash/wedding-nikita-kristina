@@ -77,7 +77,15 @@ try {
  assert.equal(response.status(),200);
  await p.waitForSelector('#roleRows tr');
  await p.waitForFunction(()=>document.querySelectorAll('#roleRows tr').length===11);
- await p.waitForFunction(()=>document.querySelectorAll('#preset option').length>1);
+ await p.waitForFunction(()=>document.querySelectorAll('#preset option').length===20);
+ await p.waitForFunction(()=>document.querySelectorAll('#cards button').length===20);
+ await p.waitForFunction(()=>new Set([...document.querySelectorAll('#cards .cardHeading')].map(e=>getComputedStyle(e).fontFamily)).size===20);
+ await p.click('#filters button[data-group="Рукописные"]');
+ await p.waitForFunction(()=>document.querySelectorAll('#cards button:not([hidden])').length===4);
+ await p.click('#filters button[data-group="all"]');
+ await p.waitForFunction(()=>document.querySelectorAll('#cards button:not([hidden])').length===20);
+ await p.click('#screen [data-v="hero"]');
+ await p.waitForSelector('.paper .heroSample h1[data-role="H0"]');
  await p.click('#viewport [data-v="both"]');
  await p.click('#screen [data-v="day"]');
  await p.$eval('#preset',e=>{e.selectedIndex=2;e.dispatchEvent(new Event('change',{bubbles:true}))});
